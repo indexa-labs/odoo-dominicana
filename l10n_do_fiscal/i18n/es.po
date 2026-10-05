@@ -1,0 +1,1420 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_do_fiscal
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-30 10:38+0000\n"
+"PO-Revision-Date: 2026-09-30 10:38+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_withholding_review
+msgid ""
+".\n"
+"                    Review the existing withholding with your accountant before making a refund or offset."
+msgstr ""
+".\n"
+"                    Revisa la retención con tu contador antes de hacer un reembolso o compensación."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A B01 tax-credit invoice requires the customer's valid Dominican RNC or "
+"cédula."
+msgstr ""
+"La factura B01 de crédito fiscal requiere que el cliente tenga un RNC o una "
+"cédula dominicanos válidos."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A B02 invoice at or above DOP 250,000 requires a valid Dominican RNC or "
+"cédula; foreign-identity cases are not supported."
+msgstr ""
+"La factura B02 por un importe igual o superior a DOP 250,000 requiere un RNC"
+" o una cédula dominicanos válidos; no se admiten casos con identidad "
+"extranjera."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
+msgid "A module operation is in progress. Retry when it finishes."
+msgstr ""
+"Hay una operación del módulo en curso. Vuelve a intentarlo cuando finalice."
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_chart_template
+msgid "Account Chart Template"
+msgstr "Plantilla de plan contable"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Activate"
+msgstr "Activar"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Activating lets posted invoices use this range. Continue?"
+msgstr ""
+"La activación permite que las facturas registradas usen esta secuencia. "
+"¿Continuar?"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__active
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Active"
+msgstr "Activa"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "An accepted authorization cannot be deleted."
+msgstr "No se puede eliminar una autorización aceptada."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"An accepted authorization is immutable. Register a new authorization to "
+"correct it."
+msgstr ""
+"Una autorización aceptada es inmutable. Registra una nueva autorización para"
+" corregirla."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid "An additional Dominican tax cannot also be a base tax treatment."
+msgstr ""
+"Un impuesto adicional dominicano no puede ser también un tratamiento "
+"tributario base."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"An assigned fiscal number cannot be deleted or returned to available "
+"capacity."
+msgstr ""
+"No se puede eliminar un número fiscal asignado ni devolverlo a la "
+"disponibilidad."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"An invoice with an assigned NCF cannot be changed or reset to draft. Keep it"
+" posted and use the supported fiscal correction workflow."
+msgstr ""
+"Una factura con un NCF asignado no se puede modificar ni devolver a "
+"borrador. Manténla registrada y usa el flujo de corrección fiscal admitido."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "An invoice with an assigned NCF cannot be deleted."
+msgstr "No se puede eliminar una factura con un NCF asignado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"An invoice with an assigned NCF cannot be reset to draft. Keep it posted and"
+" use the supported fiscal correction workflow."
+msgstr ""
+"Una factura con un NCF asignado no se puede devolver a borrador. Manténla "
+"registrada y usa el flujo de corrección fiscal admitido."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Another payment or credit is being processed for this bill. Retry after it "
+"finishes."
+msgstr ""
+"Se está procesando otro pago o nota de crédito para esta factura. Intenta de"
+" nuevo cuando termine."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Another posting attempt is in progress for this invoice. Retry after it "
+"finishes."
+msgstr ""
+"Ya hay otro intento de registro para esta factura. Vuelve a intentarlo "
+"cuando termine."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid "Apply the linked credit to this bill before registering withholding."
+msgstr ""
+"Aplica la nota de crédito a esta factura antes de registrar la retención."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__assigned_at
+msgid "Assigned on"
+msgstr "Asignado el"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__state__assigned
+msgid "Assigned to a posted invoice"
+msgstr "Asignado a una factura registrada"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Attach the DGII evidence and enter its reference before activating this "
+"authorization."
+msgstr ""
+"Adjunta la evidencia de la DGII e indica su referencia antes de activar esta"
+" autorización."
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_ir_attachment
+msgid "Attachment"
+msgstr "Archivo adjunto"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__authorization_id
+msgid "Authorization"
+msgstr "Autorización"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authorized_on
+msgid "Authorization date"
+msgstr "Fecha de autorización"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_number_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_number_id
+msgid "B NCF assignment"
+msgstr "Asignación de NCF serie B"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_number_ids
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_number_ids
+msgid "B NCF assignments"
+msgstr "Asignaciones de NCF serie B"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "B-number assignment supports B01 and B02 customer invoices only."
+msgstr ""
+"La asignación de NCF serie B admite únicamente facturas de cliente B01 y "
+"B02."
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ncf_number
+msgid "B-series NCF assignment"
+msgstr "Asignación de NCF serie B"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ncf_authorization
+msgid "B-series NCF authorization"
+msgstr "Autorización de NCF serie B"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "B-series NCF type"
+msgstr "Tipo de NCF serie B"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "B-series authorization"
+msgstr "Autorización de serie B"
+
+#. module: l10n_do_fiscal
+#: model:ir.module.module,summary:base.module_l10n_do_fiscal
+msgid "B-series authorization records and online invoice assignment"
+msgstr "Autorizaciones de serie B y asignación en línea a facturas"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid "B-series buyer policy supports B01 and B02 documents only."
+msgstr ""
+"La política de compradores de la serie B solo admite documentos B01 y B02."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"B02 consumer invoices in a foreign currency are not supported until the DGII"
+" threshold basis is qualified."
+msgstr ""
+"Los comprobantes B02 de consumidor final en moneda extranjera no están "
+"disponibles hasta que la base del umbral se determine con la DGII."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "B02 sequences do not have a manually entered expiry date."
+msgstr ""
+"Las secuencias B02 no llevan una fecha de vencimiento ingresada manualmente."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_additional_tax__none
+msgid "Base tax"
+msgstr "Impuesto fiscal base"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
+msgid "Billed ITBIS"
+msgstr "ITBIS facturado"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Billed ITBIS differs from the withholding calculation. Review manual tax "
+"adjustments before withholding."
+msgstr ""
+"El ITBIS facturado no coincide con el cálculo de la retención. Revisa los "
+"ajustes manuales del impuesto antes de retener."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Clear the manually entered document number before assigning an authorized "
+"B-series NCF."
+msgstr ""
+"Borra el número de documento ingresado manualmente antes de asignar un NCF "
+"autorizado de serie B."
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_res_company
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__company_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__company_id
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Company"
+msgstr "Empresa"
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e41
+msgid "Comprobante Electrónico de Compras"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e43
+msgid "Comprobante Electrónico para Gastos Menores"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e47
+msgid "Comprobante Electrónico para Pagos al Exterior"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Confirm the payer's ordinary tax regime and the resident individual "
+"supplier's ordinary tax regime and tax ID on their contacts."
+msgstr ""
+"Confirma en los contactos el régimen ordinario del pagador y del proveedor "
+"persona física residente, y la identificación tributaria del proveedor."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_fiscal_tax_regime
+msgid ""
+"Confirmed tax regime of this taxpayer. A fiscal position or RNC does not "
+"establish the regime."
+msgstr ""
+"Régimen tributario confirmado del contribuyente. Una posición fiscal o un "
+"RNC no determina el régimen."
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_res_partner
+msgid "Contact"
+msgstr "Contacto"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Create authorizations as drafts and let the system derive the issuer RNC and"
+" database owner."
+msgstr ""
+"Crea las autorizaciones como borrador; el sistema obtiene el RNC del emisor "
+"y asigna la base de datos propietaria."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_tax_treatment
+msgid "DGII Tax Treatment"
+msgstr "Tratamiento fiscal para la DGII"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_attachment_id
+msgid "DGII evidence"
+msgstr "Evidencia de la DGII"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authority_reference
+msgid "DGII reference"
+msgstr "Referencia de la DGII"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_default_income_type
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__l10n_do_fiscal_default_income_type
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid "Default Income Type"
+msgstr "Tipo de ingreso predeterminado"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register_withholding_line__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_withholding_line__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_attachment__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__state
+msgid "Disposition"
+msgstr "Disposición"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_type_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__document_type_id
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Document type"
+msgstr "Tipo de documento"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_additional_tax
+msgid "Dominican Additional Tax"
+msgstr "Impuesto adicional dominicano"
+
+#. module: l10n_do_fiscal
+#: model:ir.module.module,shortdesc:base.module_l10n_do_fiscal
+msgid "Dominican Republic Fiscal Extension"
+msgstr "Extensión fiscal de República Dominicana"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_fiscal_tax_regime
+msgid "Dominican tax regime"
+msgstr "Régimen tributario dominicano"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_tax_treatment
+msgid ""
+"Dominican tax treatment used by accounting and fiscal document consumers."
+msgstr ""
+"Tratamiento fiscal dominicano usado por contabilidad y los comprobantes "
+"fiscales."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_role
+msgid "Dominican withholding"
+msgstr "Retención dominicana"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__draft
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Draft"
+msgstr "Borrador"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Enable LATAM documents on this journal before posting the invoice."
+msgstr ""
+"Activa los documentos LATAM en este diario antes de registrar la factura."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Enter the expiry date shown on the DGII B01 authorization."
+msgstr ""
+"Indica la fecha de vencimiento que aparece en la autorización B01 de la "
+"DGII."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Every service line and linked credit must use the same professional-services"
+" tax group and a positive quantity."
+msgstr ""
+"Cada línea de servicio y nota de crédito vinculada debe usar el mismo grupo "
+"de impuestos de servicios profesionales y una cantidad positiva."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
+msgid ""
+"Evidence linked to an accepted NCF authorization is retained and cannot be "
+"changed."
+msgstr ""
+"La evidencia vinculada a una autorización NCF aceptada se conserva y no se "
+"puede modificar."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
+msgid ""
+"Evidence linked to an accepted NCF authorization is retained and cannot be "
+"deleted."
+msgstr ""
+"La evidencia vinculada a una autorización NCF aceptada se conserva y no se "
+"puede eliminar."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_excess_amount_currency
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_excess_amount_currency
+msgid "Excess withholding"
+msgstr "Retención en exceso"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__exempt
+msgid "Exempt"
+msgstr "Exento"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__exhausted
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Exhausted"
+msgstr "Agotada"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__03
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__03
+msgid "Extraordinary income"
+msgstr "Ingresos extraordinarios"
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e45
+msgid "Factura Gubernamental Electrónica"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e46
+msgid "Factura de Exportación Electrónica"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__02
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__02
+msgid "Financial income"
+msgstr "Ingresos financieros"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
+msgid "Finish or cancel module removal before recording new fiscal facts."
+msgstr ""
+"Finaliza o cancela la eliminación del módulo antes de registrar nuevos datos"
+" fiscales."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_start
+msgid "First number"
+msgstr "Número inicial"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_line.py:0
+msgid "Fiscal invoice lines cannot be changed after an NCF has been assigned."
+msgstr ""
+"No se pueden modificar las líneas de la factura fiscal después de asignar un"
+" NCF."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__fiscal_number
+msgid "Fiscal number"
+msgstr "Número fiscal"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__payload_json
+msgid "Fiscal source payload"
+msgstr "Datos fiscales de origen"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register_withholding_line__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_withholding_line__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_attachment__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__id
+msgid "ID"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__itbis_16
+msgid "ITBIS 16%"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__itbis_18
+msgid "ITBIS 18%"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_additional_tax
+msgid ""
+"Identifies a Dominican additional tax separately from the line's base "
+"treatment."
+msgstr ""
+"Identifica un impuesto adicional dominicano por separado del tratamiento "
+"base de la línea."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__05
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__05
+msgid "Income from sale of depreciable assets"
+msgstr "Ingresos por venta de activos depreciables"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_income_type
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_income_type
+msgid "Income type"
+msgstr "Tipo de ingreso"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid ""
+"Initial income classification for Dominican sales; choose the transaction's "
+"actual type when it differs."
+msgstr ""
+"Clasificación inicial de ingresos para ventas dominicanas; elige el tipo "
+"real de la operación cuando sea distinto."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__move_id
+msgid "Invoice"
+msgstr "Factura"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__issuer_rnc
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__issuer_rnc
+msgid "Issuer RNC"
+msgstr "RNC del emisor"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_move
+msgid "Journal Entry"
+msgstr "Asiento contable"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_move_line
+msgid "Journal Item"
+msgstr "Apunte contable"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"Keep posted withholding lines unchanged. Review a correction with your "
+"accountant."
+msgstr ""
+"Conserva las líneas de retención registradas. Revisa cualquier corrección "
+"con tu contador."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"Keep the financial details of a posted withholding payment unchanged. Review"
+" a correction with your accountant."
+msgstr ""
+"Conserva los datos financieros del pago con retención registrado. Revisa "
+"cualquier corrección con tu contador."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid "Keep the posted supplier credit linked to its original bill."
+msgstr ""
+"Conserva la nota de crédito registrada vinculada a su factura original."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__l10n_do_fiscal_full_settlement
+msgid "L10N Do Fiscal Full Settlement"
+msgstr "Retención al saldar la factura"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_issue
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_issue
+msgid "L10N Do Fiscal Withholding Issue"
+msgstr "Revisión de retención"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_supported
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_supported
+msgid "L10N Do Fiscal Withholding Supported"
+msgstr "Retención compatible"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_end
+msgid "Last number"
+msgstr "Número final"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_additional_tax__legal_tip
+msgid "Legal tip"
+msgstr "Propina legal"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_line.py:0
+msgid "Lines cannot be added to an invoice with an assigned NCF."
+msgstr "No se pueden añadir líneas a una factura con un NCF asignado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_line.py:0
+msgid "Lines cannot be deleted from an invoice with an assigned NCF."
+msgstr "No se pueden eliminar líneas de una factura con un NCF asignado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Linked credits exceed the original professional-services base. Review the "
+"correction before withholding."
+msgstr ""
+"Las notas de crédito vinculadas superan la base original de los servicios "
+"profesionales. Revisa la corrección antes de retener."
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_ir_module_module
+msgid "Module"
+msgstr "Módulo"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
+msgid ""
+"Modules with retained fiscal or authority evidence cannot be uninstalled."
+msgstr ""
+"No se pueden desinstalar módulos con historial fiscal o evidencia de "
+"autorización que deba conservarse."
+
+#. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_ncf_authorizations
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_ncf_authorizations
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "NCF Authorizations"
+msgstr "Autorizaciones NCF"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "NCF assignments can only be created by the invoice posting workflow."
+msgstr "Las asignaciones NCF solo se pueden crear al registrar la factura."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__next_number
+msgid "Next number"
+msgstr "Próximo número"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"No active %(document_type)s authorization matches this issuer and company. "
+"Record the DGII authorization and its evidence before posting."
+msgstr ""
+"No hay una autorización %(document_type)s activa para este emisor y esta "
+"compañía. Registra la autorización de la DGII y adjunta su evidencia antes "
+"de contabilizar."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__non_billable
+msgid "Not billable"
+msgstr "No facturable"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Only Dominican B01 and B02 invoice authorizations are supported."
+msgstr "Solo se admiten autorizaciones de factura dominicanas B01 y B02."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Only active authorizations can be suspended."
+msgstr "Solo se pueden suspender autorizaciones activas."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Only draft authorizations can be activated."
+msgstr "Solo se pueden activar autorizaciones en borrador."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__01
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__01
+msgid "Operating income (non-financial)"
+msgstr "Ingresos por operaciones (no financieros)"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__ordinary
+msgid "Ordinary regime"
+msgstr "Régimen ordinario"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__06
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__06
+msgid "Other income"
+msgstr "Otros ingresos"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__other
+msgid "Other regime"
+msgstr "Otro régimen"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__owner_database_uuid
+msgid "Owning database UUID"
+msgstr "UUID de la base de datos propietaria"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_payment_register
+msgid "Pay"
+msgstr "Pagar"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_payment
+msgid "Payment"
+msgstr "Pago"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_payment_register_withholding_line
+msgid "Payment register withholding line"
+msgstr "Línea de retención al registrar pago"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_payment_withholding_line
+msgid "Payment withholding line"
+msgstr "Línea de retención del pago"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_withholding_role__professional_isr
+msgid "Professional services: ISR"
+msgstr "Servicios profesionales: ISR"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_withholding_role__professional_itbis
+msgid "Professional services: ITBIS"
+msgstr "Servicios profesionales: ITBIS"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__rst
+msgid "RST"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Reconcile the existing payment with this bill before registering another "
+"payment."
+msgstr ""
+"Concilia el pago existente con esta factura antes de registrar otro pago."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid ""
+"Register professional-services withholding for one supplier bill in DOP at a"
+" time."
+msgstr ""
+"Registra la retención de servicios profesionales para una sola factura de "
+"proveedor en DOP a la vez."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Register this withholding for one expense account and analytic allocation "
+"per bill."
+msgstr ""
+"Registra esta retención con una sola cuenta de gasto y distribución "
+"analítica por factura."
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e44
+msgid "Regímenes Especiales Electrónico"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__04
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__04
+msgid "Rental income"
+msgstr "Ingresos por arrendamientos"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Review the bill and linked credits: their ITBIS rounding is unsupported for "
+"this withholding treatment."
+msgstr ""
+"Revisa la factura y las notas de crédito vinculadas: el redondeo de su ITBIS"
+" no permite aplicar este tratamiento de retención."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Review the linked credit's company, supplier, and currency before "
+"withholding."
+msgstr ""
+"Revisa la empresa, el proveedor y la moneda de la nota de crédito vinculada "
+"antes de retener."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Select a valid company and document type."
+msgstr "Selecciona una empresa y un tipo de documento válidos."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid "Select one customer before applying the B-series buyer policy."
+msgstr ""
+"Selecciona un único cliente antes de aplicar la política de compradores de "
+"la serie B."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__sequence_number
+msgid "Sequence number"
+msgstr "Número de secuencia"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
+msgid "Sorry, you are not allowed to access this document."
+msgstr "No tienes permiso para acceder a este documento."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__source_digest
+msgid "Source digest"
+msgstr "Huella del origen"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__state
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Status"
+msgstr "Estado"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__suspended
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
+msgid "Suspended"
+msgstr "Suspendida"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_tax
+msgid "Tax"
+msgstr "Impuesto"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The %(document_type)s authorization has expired. Enter a currently valid "
+"DGII sequence before posting."
+msgstr ""
+"La autorización %(document_type)s ha vencido. Registra una secuencia vigente"
+" de la DGII antes de contabilizar."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"The 15% professional-services treatment applies from July 1, 2026. Review "
+"earlier bills separately."
+msgstr ""
+"El tratamiento del 15% para servicios profesionales aplica desde el 1 de "
+"julio de 2026. Revisa las facturas anteriores por separado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
+msgid ""
+"The DGII evidence is being changed. Retry after the other operation "
+"finishes."
+msgstr ""
+"La evidencia de la DGII está en proceso de cambio. Vuelve a intentarlo "
+"cuando termine la otra operación."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The Odoo database identity is unavailable. The authorization cannot be "
+"activated."
+msgstr ""
+"No se pudo obtener la identidad de la base de datos de Odoo. No se puede "
+"activar la autorización."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"The assigned number does not match its authorization and posted invoice."
+msgstr ""
+"El número asignado no coincide con su autorización y factura registrada."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
+msgid "The attachment company must match the NCF authorization company."
+msgstr "La empresa del archivo debe coincidir con la de la autorización NCF."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The authorization changed during activation. Refresh the record and try "
+"again."
+msgstr ""
+"La autorización cambió durante la activación. Actualiza el registro y vuelve"
+" a intentarlo."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The authorization changed while being suspended. Refresh and try again."
+msgstr ""
+"La autorización cambió durante la suspensión. Actualiza el registro y vuelve"
+" a intentarlo."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The authorization database owner can only be stamped once at activation."
+msgstr ""
+"La base de datos propietaria solo se puede asignar una vez, al activar la "
+"autorización."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The authorization issuer must be a Dominican Republic company."
+msgstr ""
+"La empresa emisora de la autorización debe estar en República Dominicana."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+#: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_authorization_sequence_bounds
+msgid "The authorized range must be between 1 and 99,999,999."
+msgstr "El rango autorizado debe estar entre 1 y 99.999.999."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The company RNC must contain nine digits."
+msgstr "El RNC de la empresa debe tener nueve dígitos."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The database owner is assigned by Odoo and cannot be supplied by a caller."
+msgstr ""
+"Odoo asigna la base de datos propietaria. No puedes proporcionar este dato."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The expiry date cannot precede the authorization date."
+msgstr ""
+"La fecha de vencimiento no puede ser anterior a la fecha de autorización."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "The identity and fiscal content of an NCF assignment are immutable."
+msgstr ""
+"La identidad y el contenido fiscal de una asignación NCF son inmutables."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The income type of a posted Dominican document cannot change."
+msgstr ""
+"El tipo de ingreso de un documento dominicano registrado no puede cambiar."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The invoice was not posted, so its NCF reservation was rolled back. Retry "
+"posting later."
+msgstr ""
+"La factura no se registró y se revirtió la reserva del NCF. Vuelve a "
+"intentar el registro más tarde."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"The linked credit does not match the bill's withholding account and analytic"
+" allocation."
+msgstr ""
+"La nota de crédito vinculada no coincide con la cuenta y la distribución "
+"analítica de retención de la factura."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_authorization_next_number_bounds
+msgid ""
+"The next number must remain inside the authorized range or mark it "
+"exhausted."
+msgstr ""
+"El próximo número debe estar dentro del rango autorizado o marcar la "
+"secuencia como agotada."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The range start cannot exceed its end."
+msgstr "El inicio del rango no puede ser mayor que el final."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
+msgid "The required fiscal module is not installed for new fiscal facts."
+msgstr ""
+"El módulo fiscal requerido no está instalado para registrar nuevos datos "
+"fiscales."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The saved NCF snapshot failed its integrity or native invoice identity "
+"check."
+msgstr ""
+"La copia guardada del NCF no superó la comprobación de integridad o de "
+"identidad de la factura nativa."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The saved RNC no longer matches the validated company RNC."
+msgstr "El RNC guardado ya no coincide con el RNC validado de la empresa."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"The withholding proposal changed. Reopen Register Payment to use the current"
+" bill and credits."
+msgstr ""
+"La propuesta de retención cambió. Abre de nuevo Registrar pago para usar la "
+"factura y las notas de crédito actuales."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This B document type has no issuer. Supplier credit notes can be recorded "
+"without issuing a new NCF."
+msgstr ""
+"Este tipo de comprobante B no tiene un emisor configurado. Puedes registrar "
+"notas de crédito de proveedores sin emitir un nuevo NCF."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"This RNC and document type already have an active authorization in another "
+"Odoo company. Shared use requires an approved ownership mapping."
+msgstr ""
+"Este RNC y tipo de documento ya tienen una autorización activa en otra "
+"empresa de Odoo. El uso compartido requiere un mapeo de titularidad "
+"aprobado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"This RNC and document type are assigned to another Odoo company. Shared use "
+"requires an approved ownership mapping."
+msgstr ""
+"Este RNC y tipo de documento están asignados a otra empresa de Odoo. El uso "
+"compartido requiere un mapeo de titularidad aprobado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"This authorization belongs to a different Odoo database copy. Stop NCF "
+"issuance and reconcile its original owner before continuing."
+msgstr ""
+"Esta autorización pertenece a otra copia de la base de datos de Odoo. Detén "
+"la asignación de NCF y reconcilia cuál es la base de datos original antes de"
+" continuar."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"This bill already has withholding. Review the existing payment before "
+"creating another withholding entry."
+msgstr ""
+"Esta factura ya tiene una retención. Revisa el pago existente antes de crear"
+" otro asiento de retención."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This document type is not eligible for the invoice's customer and "
+"configuration."
+msgstr ""
+"Este tipo de comprobante no corresponde al cliente y la configuración de la "
+"factura."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This electronic document type has no issuer. Choose a supported B document "
+"or install its electronic issuance integration."
+msgstr ""
+"Este tipo de documento electrónico no tiene un emisor. Selecciona un "
+"documento B compatible o instala su integración de emisión electrónica."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This invoice has multiple NCF assignments. Stop and ask a fiscal "
+"administrator to review it."
+msgstr ""
+"Esta factura tiene varias asignaciones NCF. Detén el proceso y pide a un "
+"administrador fiscal que la revise."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This invoice was posted without a B-series assignment. Do not issue another "
+"NCF; ask a fiscal administrator to review it."
+msgstr ""
+"Esta factura se registró sin una asignación de serie B. No emitas otro NCF; "
+"pide a un administrador fiscal que la revise."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_payment_register_full_settlement
+msgid ""
+"This professional-services treatment applies withholding at full settlement.\n"
+"                    For an ordinary partial payment, choose Payment Only."
+msgstr ""
+"Este tratamiento de servicios profesionales aplica la retención al saldar la factura.\n"
+"                    Para un abono sin retención, elige Solo pago."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"This range overlaps another authorization for the same RNC and document "
+"type. Correct the range before activation."
+msgstr ""
+"Este rango se superpone con otra autorización del mismo RNC y tipo de "
+"documento. Corrige el rango antes de activarlo."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"This treatment supports only tax-excluded professional services with 18% "
+"billed ITBIS."
+msgstr ""
+"Este tratamiento solo admite servicios profesionales con precios sin "
+"impuesto y un ITBIS facturado del 18%."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid ""
+"This withholding treatment has been used on a posted bill. Create a new tax "
+"for a different treatment."
+msgstr ""
+"Este tratamiento de retención ya se usó en una factura registrada. Crea un "
+"impuesto nuevo para un tratamiento distinto."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"This withholding treatment requires a posted supplier bill in DOP, with DOP "
+"as the company currency."
+msgstr ""
+"Este tratamiento de retención requiere una factura de proveedor registrada "
+"en DOP y DOP como moneda de la empresa."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid ""
+"Use payment-stage ITBIS 100% and ISR 15% taxes for this professional-service"
+" treatment."
+msgstr ""
+"Usa los impuestos de retención al pagar de ITBIS 100% e ISR 15% para este "
+"tratamiento de servicios profesionales."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Use the authorization actions; issuer, state, number capacity, and database "
+"owner cannot be edited directly."
+msgstr ""
+"Usa las acciones de autorización; no puedes editar directamente el emisor, "
+"el estado, la capacidad ni la base de datos propietaria."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
+msgid ""
+"Use the professional-services tax group with one ITBIS and one ISR "
+"withholding tax."
+msgstr ""
+"Usa el grupo de impuestos de servicios profesionales con una retención de "
+"ITBIS y una de ISR."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
+msgid "Valid through"
+msgstr "Válida hasta"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Valid through (B01 only)"
+msgstr "Válida hasta (solo B01)"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Validate the company RNC before registering an authorization."
+msgstr "Valida el RNC de la empresa antes de registrar una autorización."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"Withhold Only requires the cash balance to have been paid first. Use "
+"Withhold and Pay to settle the bill."
+msgstr ""
+"Para usar Solo retener, primero debe pagarse el saldo sin retención. Usa "
+"Retener y pagar para saldar la factura."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_excess_amount_currency
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_excess_amount_currency
+msgid ""
+"Withholding above the credit-adjusted amount. Review it with your "
+"accountant; it is not an automatic refund or offset."
+msgstr ""
+"Retención que supera el importe ajustado por notas de crédito. Revísala con "
+"tu contador; no genera un reembolso o compensación automática."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_target_amount_currency
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_target_amount_currency
+msgid "Withholding after credits"
+msgstr "Retención después de notas de crédito"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_withholding_review
+msgid "Withholding exceeds the credit-adjusted amount by"
+msgstr "La retención supera el importe ajustado por notas de crédito en"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"Withholding requires full settlement of the current bill balance. Use "
+"Payment Only for an ordinary partial payment."
+msgstr ""
+"La retención requiere saldar la factura. Usa Solo pago para un abono sin "
+"retención."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "You cannot post invoices or assign a fiscal number."
+msgstr "No puedes registrar facturas ni asignar un número fiscal."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__zero_rated
+msgid "Zero-rated"
+msgstr "Tasa cero"

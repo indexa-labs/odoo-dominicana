@@ -1,0 +1,15 @@
+from . import (
+    account_chart_template,
+    account_move,
+    account_move_line,
+    account_move_withholding,
+    account_payment_withholding,
+    account_tax,
+    ir_attachment,
+    module_lifecycle,
+    ncf_authorization,
+    ncf_number,
+    res_company,
+    res_config_settings,
+    res_partner,
+)

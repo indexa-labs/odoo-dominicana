@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_income_type" model="ir.ui.view">
+        <field name="name">account.move.form.dominican.income.type</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_date']" position="after">
+                <field name="l10n_do_fiscal_income_type"
+                       invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund']"
+                       readonly="state != 'draft' or posted_before"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_move_form_withholding_review" model="ir.ui.view">
+        <field name="name">account.move.form.dominican.withholding.review</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_account_withholding_tax.account_move_view_form_inherit_l10n_account_withholding_tax"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning" role="alert" invisible="not l10n_do_fiscal_withholding_issue">
+                    <field name="l10n_do_fiscal_withholding_issue" nolabel="1"/>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not l10n_do_fiscal_withholding_excess_amount_currency">
+                    Withholding exceeds the credit-adjusted amount by
+                    <field name="l10n_do_fiscal_withholding_excess_amount_currency" nolabel="1"/>.
+                    Review the existing withholding with your accountant before making a refund or offset.
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

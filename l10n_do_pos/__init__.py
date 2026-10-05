@@ -1,0 +1,8 @@
+# Copyright 2026 Timbro contributors
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+from . import models
+
+
+def uninstall_hook(env):
+    env["ir.module.module"]._l10n_do_pos_assert_no_retained_history()

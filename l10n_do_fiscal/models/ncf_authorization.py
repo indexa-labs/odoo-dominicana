@@ -1,0 +1,429 @@
+import re
+
+from odoo import SUPERUSER_ID, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+_RNC_PATTERN = re.compile(r"\d{9}")
+_B_DOCUMENT_TYPES = {"B01": "01", "B02": "02"}
+_MAX_NCF_SEQUENCE = 99_999_999
+
+
+class L10nDoFiscalNcfAuthorization(models.Model):
+    _name = "l10n_do_fiscal.ncf.authorization"
+    _description = "B-series NCF authorization"
+    _order = "authorized_on, id"
+    _check_company_auto = True
+
+    _sequence_bounds = models.Constraint(
+        "CHECK(sequence_start > 0 AND sequence_start <= sequence_end AND sequence_end <= 99999999)",
+        "The authorized range must be between 1 and 99,999,999.",
+    )
+    _next_number_bounds = models.Constraint(
+        "CHECK(next_number >= sequence_start AND next_number <= sequence_end + 1)",
+        "The next number must remain inside the authorized range or mark it exhausted.",
+    )
+
+    company_id = fields.Many2one("res.company", required=True, index=True, ondelete="restrict")
+    issuer_rnc = fields.Char(string="Issuer RNC", required=True, readonly=True, copy=False, index=True)
+    document_type_id = fields.Many2one(
+        "l10n_latam.document.type",
+        string="Document type",
+        required=True,
+        readonly=True,
+        copy=False,
+        ondelete="restrict",
+        domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02'])]",
+    )
+    sequence_start = fields.Integer(string="First number", required=True, readonly=True, copy=False)
+    sequence_end = fields.Integer(string="Last number", required=True, readonly=True, copy=False)
+    next_number = fields.Integer(string="Next number", required=True, readonly=True, copy=False)
+    owner_database_uuid = fields.Char(string="Owning database UUID", readonly=True, copy=False)
+    authorized_on = fields.Date(string="Authorization date", required=True, readonly=True, copy=False)
+    valid_through = fields.Date(string="Valid through", readonly=True, copy=False)
+    authority_reference = fields.Char(string="DGII reference", required=True, readonly=True, copy=False)
+    evidence_attachment_id = fields.Many2one(
+        "ir.attachment", string="DGII evidence", readonly=True, copy=False, ondelete="restrict"
+    )
+    state = fields.Selection(
+        [
+            ("draft", "Draft"),
+            ("active", "Active"),
+            ("suspended", "Suspended"),
+            ("exhausted", "Exhausted"),
+        ],
+        string="Status",
+        required=True,
+        default="draft",
+        readonly=True,
+        copy=False,
+        index=True,
+    )
+
+    @api.model
+    def _validated_company_rnc(self, company):
+        if not company or company.account_fiscal_country_id.code != "DO" or company.partner_id.country_id.code != "DO":
+            raise ValidationError(self.env._("The authorization issuer must be a Dominican Republic company."))
+        partner = company.partner_id.commercial_partner_id
+        if not partner._l10n_do_has_rnc():
+            raise ValidationError(self.env._("Validate the company RNC before registering an authorization."))
+        rnc_value = partner._get_all_identifiers().get("DO_RNC", "")
+        rnc = partner._validate_identifier("DO_RNC", rnc_value, validation="error")["value"]
+        rnc = re.sub(r"\D", "", rnc)
+        if not _RNC_PATTERN.fullmatch(rnc):
+            raise ValidationError(self.env._("The company RNC must contain nine digits."))
+        return rnc
+
+    @api.model
+    def _validate_document_type(self, document_type):
+        prefix = document_type.doc_code_prefix
+        if (
+            document_type.country_id.code != "DO"
+            or document_type.internal_type != "invoice"
+            or _B_DOCUMENT_TYPES.get(prefix) != document_type.code
+        ):
+            raise ValidationError(self.env._("Only Dominican B01 and B02 invoice authorizations are supported."))
+
+    @api.model
+    def _l10n_do_fiscal_reserve_next_number(self, company, document_type, assignment_date):
+        """Select one active authorization and consume capacity through its native owner."""
+        self._validate_document_type(document_type)
+        issuer_rnc = self._validated_company_rnc(company)
+        company_authorizations = self.sudo().search(
+            [
+                ("company_id", "=", company.id),
+                ("issuer_rnc", "=", issuer_rnc),
+                ("document_type_id", "=", document_type.id),
+                ("state", "=", "active"),
+            ],
+            order="authorized_on, id",
+        )
+        outside_authorization_date = False
+        for authorization in company_authorizations:
+            sequence_number = authorization._take_next_number(assignment_date)
+            if sequence_number is None:
+                outside_authorization_date = True
+                continue
+            if not sequence_number:
+                continue
+            return {
+                "authorization_id": authorization.id,
+                "issuer_rnc": issuer_rnc,
+                "sequence_number": sequence_number,
+            }
+
+        other_company_authorization = self.sudo().search(
+            [
+                ("company_id", "!=", company.id),
+                ("issuer_rnc", "=", issuer_rnc),
+                ("document_type_id", "=", document_type.id),
+                ("state", "!=", "draft"),
+            ],
+            limit=1,
+        )
+        if other_company_authorization:
+            raise UserError(
+                self.env._(
+                    "This RNC and document type are assigned to another Odoo company. Shared use requires an approved ownership mapping."
+                )
+            )
+        if outside_authorization_date:
+            raise UserError(
+                self.env._(
+                    "The %(document_type)s authorization has expired. Enter a currently valid DGII sequence before posting.",
+                    document_type=document_type.doc_code_prefix,
+                )
+            )
+        raise UserError(
+            self.env._(
+                "No active %(document_type)s authorization matches this issuer and company. Record the DGII authorization and its evidence before posting.",
+                document_type=document_type.doc_code_prefix,
+            )
+        )
+
+    @api.model
+    def _current_database_uuid(self):
+        return self.env["ir.config_parameter"].sudo().get_str("database.uuid")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if vals_list:
+            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
+        if "default_owner_database_uuid" in self.env.context:
+            raise ValidationError(
+                self.env._("The database owner is assigned by Odoo and cannot be supplied by a caller.")
+            )
+        prepared_values = []
+        for vals in vals_list:
+            if (
+                vals.get("state", "draft") != "draft"
+                or "next_number" in vals
+                or "issuer_rnc" in vals
+                or "owner_database_uuid" in vals
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "Create authorizations as drafts and let the system derive the issuer RNC and database owner."
+                    )
+                )
+            company = self.env["res.company"].browse(vals.get("company_id"))
+            document_type = self.env["l10n_latam.document.type"].browse(vals.get("document_type_id"))
+            if not company or not document_type:
+                raise ValidationError(self.env._("Select a valid company and document type."))
+            self._validate_document_type(document_type)
+            prepared_values.append(
+                {
+                    **vals,
+                    "issuer_rnc": self._validated_company_rnc(company),
+                    "state": "draft",
+                    "next_number": vals.get("sequence_start", 0),
+                }
+            )
+        return super().create(prepared_values)
+
+    @api.constrains(
+        "company_id",
+        "issuer_rnc",
+        "document_type_id",
+        "sequence_start",
+        "sequence_end",
+        "authorized_on",
+        "valid_through",
+    )
+    def _check_authorization_facts(self):
+        for authorization in self:
+            self._validate_document_type(authorization.document_type_id)
+            if authorization.issuer_rnc != self._validated_company_rnc(authorization.company_id):
+                raise ValidationError(self.env._("The saved RNC no longer matches the validated company RNC."))
+            if authorization.document_type_id.doc_code_prefix == "B01":
+                if not authorization.valid_through:
+                    raise ValidationError(self.env._("Enter the expiry date shown on the DGII B01 authorization."))
+                if authorization.valid_through < authorization.authorized_on:
+                    raise ValidationError(self.env._("The expiry date cannot precede the authorization date."))
+            elif authorization.valid_through:
+                raise ValidationError(self.env._("B02 sequences do not have a manually entered expiry date."))
+            if authorization.sequence_start <= 0 or authorization.sequence_end > _MAX_NCF_SEQUENCE:
+                raise ValidationError(self.env._("The authorized range must be between 1 and 99,999,999."))
+            if authorization.sequence_start > authorization.sequence_end:
+                raise ValidationError(self.env._("The range start cannot exceed its end."))
+
+    @api.model
+    def _lock_namespace(self, issuer_rnc, document_type_id):
+        namespace_key = f"{issuer_rnc}:{document_type_id}"
+        self.env.cr.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s))",
+            (namespace_key,),
+        )
+
+    @api.model
+    def _namespace_conflicts(
+        self,
+        issuer_rnc,
+        document_type_id,
+        company_id,
+        sequence_start,
+        sequence_end,
+        exclude_id,
+    ):
+        namespace_domain = [
+            ("issuer_rnc", "=", issuer_rnc),
+            ("document_type_id", "=", document_type_id),
+            ("state", "!=", "draft"),
+            ("id", "!=", exclude_id),
+        ]
+        authorizations = self.sudo()
+        return {
+            "other_company": bool(
+                authorizations.search_count([*namespace_domain, ("company_id", "!=", company_id)], limit=1)
+            ),
+            "overlapping_range": bool(
+                authorizations.search_count(
+                    [
+                        *namespace_domain,
+                        ("sequence_start", "<=", sequence_end),
+                        ("sequence_end", ">=", sequence_start),
+                    ],
+                    limit=1,
+                )
+            ),
+        }
+
+    def action_activate(self):
+        if "default_owner_database_uuid" in self.env.context:
+            raise ValidationError(
+                self.env._("The database owner is assigned by Odoo and cannot be supplied by a caller.")
+            )
+        for authorization in self:
+            authorization.ensure_one()
+            authorization.check_access("write")
+            if authorization.state != "draft":
+                raise UserError(self.env._("Only draft authorizations can be activated."))
+            self._lock_namespace(authorization.issuer_rnc, authorization.document_type_id.id)
+            authorization.invalidate_recordset()
+            if authorization.state != "draft":
+                raise UserError(
+                    self.env._("The authorization changed during activation. Refresh the record and try again.")
+                )
+            attachment = authorization.evidence_attachment_id
+            if attachment:
+                attachment.check_access("write")
+                attachment = attachment._l10n_do_fiscal_lock_authorization_evidence()
+            if (
+                not (authorization.authority_reference or "").strip()
+                or not attachment
+                or attachment.res_model != authorization._name
+                or attachment.res_id != authorization.id
+            ):
+                raise ValidationError(
+                    self.env._("Attach the DGII evidence and enter its reference before activating this authorization.")
+                )
+
+            namespace_facts = (
+                authorization.issuer_rnc,
+                authorization.document_type_id.id,
+                authorization.company_id.id,
+                authorization.sequence_start,
+                authorization.sequence_end,
+                authorization.id,
+            )
+            conflicts = [
+                self._namespace_conflicts(*namespace_facts),
+            ]
+            with self.env.registry.cursor() as cr:
+                fresh_env = api.Environment(cr, SUPERUSER_ID, dict(self.env.context))
+                conflicts.append(fresh_env[authorization._name]._namespace_conflicts(*namespace_facts))
+            other_company = any(conflict["other_company"] for conflict in conflicts)
+            overlaps = any(conflict["overlapping_range"] for conflict in conflicts)
+            if other_company:
+                raise ValidationError(
+                    self.env._(
+                        "This RNC and document type already have an active authorization in another Odoo company. Shared use requires an approved ownership mapping."
+                    )
+                )
+            if overlaps:
+                raise ValidationError(
+                    self.env._(
+                        "This range overlaps another authorization for the same RNC and document type. Correct the range before activation."
+                    )
+                )
+            database_uuid = self._current_database_uuid()
+            if not database_uuid:
+                raise UserError(
+                    self.env._("The Odoo database identity is unavailable. The authorization cannot be activated.")
+                )
+            authorization.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
+                {
+                    "state": "active",
+                    "owner_database_uuid": database_uuid,
+                }
+            )
+        return True
+
+    def action_suspend(self):
+        for authorization in self:
+            authorization.ensure_one()
+            authorization.check_access("write")
+            if authorization.state != "active":
+                raise UserError(self.env._("Only active authorizations can be suspended."))
+            self._lock_namespace(authorization.issuer_rnc, authorization.document_type_id.id)
+            authorization.invalidate_recordset()
+            if authorization.state != "active":
+                raise UserError(self.env._("The authorization changed while being suspended. Refresh and try again."))
+            authorization.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
+                {
+                    "state": "suspended",
+                }
+            )
+        return True
+
+    def _take_next_number(self, invoice_date):
+        self.ensure_one()
+        self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
+        self.env.cr.execute(
+            f"SELECT state, next_number, sequence_end, valid_through, owner_database_uuid "
+            f"FROM {self._table} WHERE id = %s FOR UPDATE",
+            (self.id,),
+        )
+        row = self.env.cr.fetchone()
+        if not row or row[0] != "active":
+            return False
+        state, next_number, sequence_end, valid_through, owner_database_uuid = row
+        database_uuid = self._current_database_uuid()
+        if not database_uuid or owner_database_uuid != database_uuid:
+            raise UserError(
+                self.env._(
+                    "This authorization belongs to a different Odoo database copy. Stop NCF "
+                    "issuance and reconcile its original owner before continuing."
+                )
+            )
+        if next_number > sequence_end:
+            return False
+        assignment_date = fields.Date.context_today(self)
+        if valid_through and max(invoice_date, assignment_date) > valid_through:
+            return None
+        next_state = "exhausted" if next_number == sequence_end else state
+        self.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
+            {
+                "next_number": next_number + 1,
+                "state": next_state,
+            }
+        )
+        self.invalidate_recordset(["next_number", "state"])
+        return next_number
+
+    def write(self, vals):
+        if vals:
+            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
+        internal_write = (
+            self.env.su
+            and self.env.context.get("l10n_do_fiscal_authorization_internal")
+            and vals.keys() <= {"state", "next_number", "owner_database_uuid"}
+        )
+        if internal_write:
+            if "owner_database_uuid" in vals:
+                database_uuid = self._current_database_uuid()
+                if (
+                    not database_uuid
+                    or vals["owner_database_uuid"] != database_uuid
+                    or any(authorization.owner_database_uuid for authorization in self)
+                    or any(authorization.state != "draft" for authorization in self)
+                ):
+                    raise AccessError(
+                        self.env._("The authorization database owner can only be stamped once at activation.")
+                    )
+            return super().write(vals)
+        if {
+            "state",
+            "next_number",
+            "issuer_rnc",
+            "company_id",
+            "document_type_id",
+            "owner_database_uuid",
+        } & vals.keys():
+            raise AccessError(
+                self.env._(
+                    "Use the authorization actions; issuer, state, number capacity, and database "
+                    "owner cannot be edited directly."
+                )
+            )
+        namespaces = sorted({(authorization.issuer_rnc, authorization.document_type_id.id) for authorization in self})
+        for issuer_rnc, document_type_id in namespaces:
+            self._lock_namespace(issuer_rnc, document_type_id)
+        self.invalidate_recordset(["state"])
+        if any(authorization.state != "draft" for authorization in self):
+            raise UserError(
+                self.env._("An accepted authorization is immutable. Register a new authorization to correct it.")
+            )
+        vals = dict(vals)
+        if "sequence_start" in vals:
+            vals["next_number"] = vals["sequence_start"]
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_only_draft_authorizations(self):
+        self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
+        namespaces = sorted({(authorization.issuer_rnc, authorization.document_type_id.id) for authorization in self})
+        for issuer_rnc, document_type_id in namespaces:
+            self._lock_namespace(issuer_rnc, document_type_id)
+        self.invalidate_recordset(["state"])
+        if any(authorization.state != "draft" for authorization in self):
+            raise UserError(self.env._("An accepted authorization cannot be deleted."))

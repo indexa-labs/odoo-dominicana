@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_order_form_b_series" model="ir.ui.view">
+        <field name="name">pos.order.form.b.series</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="before">
+                <group string="B-series fiscal document" invisible="l10n_do_pos_fiscal_family != 'b'">
+                    <field name="l10n_do_pos_document_type_id" readonly="1"/>
+                    <field name="l10n_do_pos_fiscal_state" readonly="1"/>
+                    <field name="l10n_do_pos_fiscal_number" readonly="1" invisible="not l10n_do_pos_fiscal_number"/>
+                    <field name="l10n_do_pos_fiscal_status_message" readonly="1" invisible="not l10n_do_pos_fiscal_status_message"/>
+                    <field name="l10n_do_pos_fiscal_family" invisible="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

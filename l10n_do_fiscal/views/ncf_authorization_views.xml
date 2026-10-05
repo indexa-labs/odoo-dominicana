@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ncf_authorization_list" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ncf.authorization.list</field>
+        <field name="model">l10n_do_fiscal.ncf.authorization</field>
+        <field name="arch" type="xml">
+            <list string="NCF Authorizations" default_order="authorized_on desc, id desc">
+                <field name="company_id"/>
+                <field name="document_type_id"/>
+                <field name="sequence_start"/>
+                <field name="sequence_end"/>
+                <field name="next_number"/>
+                <field name="valid_through"/>
+                <field name="authority_reference"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'" decoration-warning="state == 'suspended'" decoration-muted="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ncf_authorization_search" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ncf.authorization.search</field>
+        <field name="model">l10n_do_fiscal.ncf.authorization</field>
+        <field name="arch" type="xml">
+            <search string="NCF Authorizations">
+                <field name="authority_reference"/>
+                <field name="company_id"/>
+                <field name="document_type_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="suspended" string="Suspended" domain="[('state', '=', 'suspended')]"/>
+                <filter name="exhausted" string="Exhausted" domain="[('state', '=', 'exhausted')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_document_type" string="Document type" context="{'group_by': 'document_type_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_ncf_authorization_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ncf.authorization.form</field>
+        <field name="model">l10n_do_fiscal.ncf.authorization</field>
+        <field name="arch" type="xml">
+            <form string="B-series authorization">
+                <header>
+                    <button name="action_activate" type="object" string="Activate" class="btn-primary" confirm="Activating lets posted invoices use this range. Continue?" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,suspended,exhausted"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="company_id" domain="[('id', 'in', allowed_company_ids)]" readonly="id" options="{'no_create': True}"/>
+                            <field name="document_type_id" string="B-series NCF type" domain="[('country_id.code', '=', 'DO'), ('internal_type', '=', 'invoice'), ('doc_code_prefix', 'in', ['B01', 'B02'])]" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
+                        </group>
+                        <group>
+                            <field name="sequence_start" readonly="state != 'draft'"/>
+                            <field name="sequence_end" readonly="state != 'draft'"/>
+                            <field name="next_number" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="authorized_on" readonly="state != 'draft'"/>
+                        <field name="valid_through" string="Valid through (B01 only)" readonly="state != 'draft'"/>
+                        <field name="authority_reference" readonly="state != 'draft'"/>
+                        <field name="evidence_attachment_id" widget="many2one_binary" domain="[('res_model', '=', 'l10n_do_fiscal.ncf.authorization'), ('res_id', '=', id)]" readonly="state != 'draft' or not id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ncf_authorizations" model="ir.actions.act_window">
+        <field name="name">NCF Authorizations</field>
+        <field name="res_model">l10n_do_fiscal.ncf.authorization</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_ncf_authorization_search"/>
+        <field name="context">{'default_company_id': context.get('allowed_company_ids', [False])[0]}</field>
+    </record>
+
+    <record id="action_ncf_authorizations_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_ncf_authorization_list"/>
+        <field name="act_window_id" ref="action_ncf_authorizations"/>
+    </record>
+    <record id="action_ncf_authorizations_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_ncf_authorization_form"/>
+        <field name="act_window_id" ref="action_ncf_authorizations"/>
+    </record>
+
+    <menuitem id="menu_ncf_authorizations" name="NCF Authorizations" parent="account.menu_finance_configuration" action="action_ncf_authorizations" groups="account.group_account_manager" sequence="30"/>
+</odoo>

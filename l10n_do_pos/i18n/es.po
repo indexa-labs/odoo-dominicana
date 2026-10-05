@@ -1,0 +1,701 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_do_pos
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-30 10:38+0000\n"
+"PO-Revision-Date: 2026-09-30 10:38+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
+msgid "<strong>NCF:</strong>"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/ncf_number.py:0
+msgid "A B-series assignment cannot link both an invoice and a POS sale."
+msgstr ""
+"Una asignación de la serie B no puede vincular a la vez una factura y una "
+"venta del punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "A B-series document type requires a B-series POS session."
+msgstr ""
+"El tipo de documento de la serie B requiere una sesión de punto de venta de "
+"la serie B."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "A B-series document type requires the B-series POS route."
+msgstr ""
+"El tipo de documento de la serie B requiere la ruta de punto de venta de la "
+"serie B."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "A B-series number is assigned only after a POS sale is paid."
+msgstr ""
+"El número de la serie B solo se asigna después de pagar la venta del punto "
+"de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS fiscal route is assigned from its native session."
+msgstr "La ruta fiscal del pedido se determina desde su sesión nativa."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_session.py:0
+msgid "A POS fiscal route is selected from its configuration."
+msgstr "La ruta fiscal del punto de venta se selecciona en su configuración."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS order keeps its original fiscal route."
+msgstr "El pedido del punto de venta conserva su ruta fiscal original."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS order must belong to its session company."
+msgstr ""
+"El pedido del punto de venta debe pertenecer a la compañía de su sesión."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS order must keep its original company."
+msgstr "El pedido del punto de venta debe conservar su compañía original."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS order must keep its original fiscal route and company."
+msgstr ""
+"El pedido del punto de venta debe conservar su ruta fiscal y compañía "
+"originales."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS refund must retain one paid sale's fiscal route."
+msgstr ""
+"La devolución del punto de venta debe conservar la ruta fiscal de una sola "
+"venta pagada."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A POS refund must stay within its original configuration and company."
+msgstr ""
+"La devolución debe permanecer en su configuración y compañía originales."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_line.py:0
+msgid ""
+"A POS sale with an assigned B-series NCF cannot add or change fiscal lines."
+msgstr ""
+"No se pueden agregar ni cambiar líneas fiscales en una venta con NCF de la "
+"serie B asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_payment.py:0
+msgid "A POS sale with an assigned B-series NCF cannot add payment lines."
+msgstr ""
+"No se pueden agregar líneas de pago a una venta con NCF de la serie B "
+"asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_line.py:0
+msgid "A POS sale with an assigned B-series NCF cannot change fiscal lines."
+msgstr ""
+"No se pueden cambiar líneas fiscales en una venta con NCF de la serie B "
+"asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"A POS sale with an assigned B-series NCF cannot change its fiscal source "
+"facts."
+msgstr ""
+"No se pueden modificar los datos de origen fiscal de una venta del punto de "
+"venta con un NCF de la serie B asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_payment.py:0
+msgid "A POS sale with an assigned B-series NCF cannot change payment lines."
+msgstr ""
+"No se pueden cambiar líneas de pago de una venta con NCF de la serie B "
+"asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_line.py:0
+msgid ""
+"A POS sale with an assigned B-series NCF cannot delete its fiscal lines."
+msgstr ""
+"No se pueden eliminar líneas fiscales de una venta con NCF de la serie B "
+"asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_payment.py:0
+msgid "A POS sale with an assigned B-series NCF cannot delete payment lines."
+msgstr ""
+"No se pueden eliminar líneas de pago de una venta con NCF de la serie B "
+"asignado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_session.py:0
+msgid "A POS session keeps the fiscal route selected when it was opened."
+msgstr "La sesión conserva la ruta fiscal seleccionada al abrirse."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A paid POS sale cannot be detached from its accounting session."
+msgstr ""
+"No se puede separar una venta pagada del punto de venta de su sesión "
+"contable."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "A paid POS sale keeps its selected B-series document type."
+msgstr ""
+"Una venta pagada conserva el tipo de documento de la serie B seleccionado."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"A recovered B-series sale must use its original POS configuration and "
+"company."
+msgstr ""
+"La venta recuperada de la serie B debe usar su configuración y compañía "
+"originales."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "A recovered POS order must have an active accounting session."
+msgstr ""
+"El pedido recuperado del punto de venta debe tener una sesión contable "
+"activa."
+
+#. module: l10n_do_pos
+#: model:ir.model.constraint,message:l10n_do_pos.constraint_l10n_do_fiscal_ncf_number_origin_exactly_one
+msgid "An NCF assignment must have exactly one invoice or POS order origin."
+msgstr ""
+"La asignación de un NCF debe tener exactamente un origen: una factura o un "
+"pedido del punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/account_move.py:0
+msgid "An invoice representing a POS-origin B-series NCF cannot be deleted."
+msgstr ""
+"No se puede eliminar una factura que representa un NCF de la serie B "
+"originado en el punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/account_move.py:0
+msgid ""
+"An invoice representing a POS-origin B-series NCF cannot be reset to draft."
+msgstr ""
+"No se puede devolver a borrador una factura que representa un NCF de la "
+"serie B originado en el punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/account_move.py:0
+msgid ""
+"An invoice representing a POS-origin B-series NCF cannot change fiscal "
+"identity or content."
+msgstr ""
+"No se puede cambiar la identidad fiscal ni el contenido de una factura que "
+"representa un NCF de la serie B originado en el punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Another POS fiscalization attempt is in progress. Retry after it finishes."
+msgstr ""
+"Hay otro intento de fiscalización del punto de venta en curso. Vuelve a "
+"intentarlo cuando termine."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Assign the B-series document before creating a customer invoice."
+msgstr ""
+"Asigna el comprobante de la serie B antes de crear una factura de cliente."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_state__assigned
+msgid "Assigned"
+msgstr "Asignado"
+
+#. module: l10n_do_pos
+#: model:ir.module.module,summary:base.module_l10n_do_pos
+msgid "Assigns online B-series NCFs to native POS sales"
+msgstr ""
+"Asigna NCF de la serie B en línea a las ventas del punto de venta nativo"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_number
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_config__l10n_do_pos_fiscal_family__b
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_family__b
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_session__l10n_do_pos_fiscal_family__b
+msgid "B-series NCF"
+msgstr "NCF de la serie B"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_l10n_do_fiscal_ncf_number
+msgid "B-series NCF assignment"
+msgstr "Asignación de NCF serie B"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_number_ids
+msgid "B-series NCF assignments"
+msgstr "Asignaciones de NCF de la serie B"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "B-series POS issuance is available only for a Dominican company."
+msgstr ""
+"La emisión de la serie B en el punto de venta solo está disponible para una "
+"compañía dominicana."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid "B-series choices unavailable"
+msgstr "Opciones de la serie B no disponibles"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
+msgid "B-series document type"
+msgstr "Tipo de comprobante de la serie B"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.view_pos_order_form_b_series
+msgid "B-series fiscal document"
+msgstr "Comprobante fiscal de la serie B"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "B-series fiscal document assigned."
+msgstr "Documento fiscal de la serie B asignado."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_state
+msgid "B-series fiscal state"
+msgstr "Estado fiscal de la serie B"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "B-series fiscal status is set by the POS posting flow."
+msgstr ""
+"El flujo de registro del punto de venta establece el estado fiscal de la "
+"serie B."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid "B02 is unavailable in this currency"
+msgstr "B02 no está disponible en esta moneda"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid ""
+"B02 sales in a foreign currency are not supported. Choose an approved DOP "
+"POS configuration."
+msgstr ""
+"No se admiten ventas B02 en moneda extranjera. Elige una configuración "
+"aprobada del punto de venta en DOP."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Choose B01 or B02 before validating this B-series POS sale."
+msgstr ""
+"Elige B01 o B02 antes de validar esta venta de la serie B en el punto de "
+"venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Choose either a Dominican B01 or B02 document type."
+msgstr "Elige un tipo de comprobante dominicano B01 o B02."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid "Choose the fiscal document"
+msgstr "Elige el comprobante fiscal"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_fiscal_ncf_number__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order_line__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: l10n_do_pos
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
+msgid "Dominican B-series Point of Sale"
+msgstr "Punto de venta dominicano de la serie B"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__03
+msgid "Extraordinary income"
+msgstr "Ingresos extraordinarios"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid "Final consumer · B02"
+msgstr "Consumidor final · B02"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__02
+msgid "Financial income"
+msgstr "Ingresos financieros"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_hold_reason__fresh_closed_session
+msgid "First received after session close"
+msgstr "Recibido por primera vez tras cerrar la sesión"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__l10n_do_pos_fiscal_family
+msgid "Fiscal document family"
+msgstr "Familia de documentos fiscales"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_state__held
+msgid "Held"
+msgstr "En revisión"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_fiscal_ncf_number__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order_line__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__id
+msgid "ID"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__05
+msgid "Income from sale of depreciable assets"
+msgstr "Ingresos por venta de activos depreciables"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_fiscal_income_type
+msgid "Income type"
+msgstr "Tipo de ingreso"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_fiscal_ncf_number__move_id
+msgid "Invoice"
+msgstr "Factura"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Invoice B-series POS sales one at a time to preserve each original NCF."
+msgstr ""
+"Factura las ventas de la serie B del punto de venta de una en una para "
+"conservar cada NCF original."
+
+#. module: l10n_do_pos
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "Invoice sales with different income types separately."
+msgstr "Factura por separado las ventas con tipos de ingreso distintos."
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_account_move
+msgid "Journal Entry"
+msgstr "Asiento contable"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_hold_reason
+msgid "L10N Do Pos Fiscal Hold Reason"
+msgstr "Motivo de retención fiscal del punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_route_available
+msgid "L10N Do Pos Fiscal Route Available"
+msgstr "Ruta fiscal disponible en el punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_status_message
+msgid "L10N Do Pos Fiscal Status Message"
+msgstr "Mensaje del estado fiscal del punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_l10n_latam_document_type
+msgid "Latam Document Type"
+msgstr "Tipo de documento LATAM"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_ir_module_module
+msgid "Module"
+msgstr "Módulo"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid ""
+"No B-series number has been assigned. Confirm the fiscal status before "
+"treating this ticket as a tax document."
+msgstr ""
+"No se ha asignado un número de la serie B. Confirma el estado fiscal antes "
+"de tratar este recibo como comprobante fiscal."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_state__unissued
+msgid "Not issued"
+msgstr "No emitido"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Odoo recorded this refund; B-series fiscal correction is not supported."
+msgstr ""
+"Odoo registró esta devolución; la corrección fiscal de la serie B no está "
+"disponible."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Only B01 and B02 Dominican POS documents are supported."
+msgstr ""
+"Solo se admiten los comprobantes B01 y B02 en el punto de venta dominicano."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
+msgid "Operating income (non-financial)"
+msgstr "Ingresos por operaciones (no financieros)"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
+msgid "Original POS session"
+msgstr "Sesión original del punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__06
+msgid "Other income"
+msgstr "Otros ingresos"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_fiscal_ncf_number__pos_order_id
+msgid "POS sale"
+msgstr "Venta del punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_config
+msgid "Point of Sale Configuration"
+msgstr "Configuración del TPV"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_order
+msgid "Point of Sale Order"
+msgstr "Pedido del punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_order_line
+msgid "Point of Sale Order Line"
+msgstr "Línea del pedido de punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_payment
+msgid "Point of Sale Payment"
+msgstr "Pago en el punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_session
+msgid "Point of Sale Session"
+msgstr "Sesión TPV"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_hold_reason__unsupported_refund
+msgid "Refund correction unsupported"
+msgstr "Corrección fiscal de devolución no admitida"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid ""
+"Reload this POS or ask an administrator to restore the B-series choices."
+msgstr ""
+"Recarga este punto de venta o pide a un administrador que restablezca las "
+"opciones de la serie B."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__04
+msgid "Rental income"
+msgstr "Ingresos por alquileres"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_session.py:0
+msgid "Select a valid POS configuration before opening a session."
+msgstr ""
+"Selecciona una configuración válida del punto de venta antes de abrir una "
+"sesión."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Select a valid POS session for the B-series sale."
+msgstr "Selecciona una sesión válida para la venta de la serie B."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "Select a valid POS session for this order."
+msgstr "Selecciona una sesión válida para este pedido del punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Select the B-series document type in the POS sale flow."
+msgstr ""
+"Selecciona el tipo de documento de la serie B durante la venta en el punto "
+"de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_session.py:0
+msgid ""
+"Session accounting can use only the posted invoice for this retained "
+"B-series sale."
+msgstr ""
+"La contabilidad de la sesión solo puede usar la factura registrada de esta "
+"venta conservada de la serie B."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/pos_b_series.js:0
+msgid "Tax credit · B01"
+msgstr "Crédito fiscal · B01"
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/ncf_number.py:0
+msgid ""
+"The assigned number does not match its authorization and paid POS sale."
+msgstr ""
+"El número asignado no coincide con su autorización y venta pagada del punto "
+"de venta."
+
+#. module: l10n_do_pos
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "The income type of a paid POS sale cannot change."
+msgstr "El tipo de ingreso de una venta POS pagada no se puede cambiar."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "The saved B-series snapshot failed its POS source integrity check."
+msgstr ""
+"La instantánea guardada de la serie B no superó la verificación de "
+"integridad de su origen en el punto de venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "The selected B-series document does not match this POS route."
+msgstr ""
+"El documento de la serie B seleccionado no coincide con la ruta de este "
+"punto de venta."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
+msgid ""
+"The selected B01 or B02 document carries the buyer-purpose choice for this "
+"sale."
+msgstr ""
+"El documento B01 o B02 seleccionado identifica el propósito del comprador "
+"para esta venta."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"This POS sale has multiple B-series assignments. Ask a fiscal administrator "
+"to review it."
+msgstr ""
+"Esta venta del punto de venta tiene varias asignaciones de la serie B. "
+"Solicita una revisión al administrador fiscal."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"This sale first reached Odoo after its source session closed; no B-series "
+"number was assigned."
+msgstr ""
+"Esta venta llegó a Odoo por primera vez después de cerrar su sesión de "
+"origen; no se asignó un número de la serie B."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos_base/models/pos_order.py:0
+msgid "You can only refund products from the same order."
+msgstr "Solo puedes devolver productos del mismo pedido."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "You cannot assign a B-series number to this POS sale."
+msgstr ""
+"No puedes asignar un número de la serie B a esta venta del punto de venta."

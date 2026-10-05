@@ -1,0 +1,297 @@
+# Copyright 2026 Timbro contributors
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+from odoo import api, fields, models
+from odoo.addons.l10n_do_fiscal.models.res_company import INCOME_TYPES
+from odoo.exceptions import AccessError, UserError
+
+_PROCESS_ORDER_CAPABILITY = object()
+_PROCESS_ORDER_CAPABILITY_KEY = "_l10n_do_pos_process_order_capability"
+_PROCESS_ORDER_SOURCE_SESSION_KEY = "_l10n_do_pos_process_order_source_session_id"
+_ROUTE_WRITE_CAPABILITY = object()
+_ROUTE_WRITE_CAPABILITY_KEY = "_l10n_do_pos_route_write_capability"
+
+
+class PosOrder(models.Model):
+    _inherit = "pos.order"
+
+    l10n_do_fiscal_income_type = fields.Selection(
+        INCOME_TYPES,
+        string="Income type",
+        compute="_compute_l10n_do_fiscal_income_type",
+        store=True,
+        readonly=False,
+        copy=True,
+    )
+
+    @api.depends("company_id")
+    def _compute_l10n_do_fiscal_income_type(self):
+        for order in self:
+            order.l10n_do_fiscal_income_type = order.company_id.l10n_do_fiscal_default_income_type
+
+    def _prepare_invoice_vals(self):
+        vals = super()._prepare_invoice_vals()
+        income_types = set(self.mapped("l10n_do_fiscal_income_type"))
+        if len(income_types) > 1:
+            raise UserError(self.env._("Invoice sales with different income types separately."))
+        if income_types:
+            vals["l10n_do_fiscal_income_type"] = income_types.pop()
+        return vals
+
+    l10n_do_pos_fiscal_family = fields.Selection(
+        selection=[("b", "B-series NCF")],
+        string="Fiscal document family",
+        readonly=True,
+        copy=False,
+        index=True,
+    )
+    l10n_do_pos_origin_session_id = fields.Many2one(
+        "pos.session",
+        string="Original POS session",
+        readonly=True,
+        copy=False,
+        ondelete="restrict",
+        check_company=True,
+        index=True,
+        help="Retained only when native recovery moves an order to another POS session.",
+    )
+
+    def _l10n_do_pos_fiscal_route_is_unresolved(self):
+        """Tell configuration routing whether this live POS order still needs a decision."""
+        self.ensure_one()
+        return bool(self.l10n_do_pos_fiscal_family and self.state in {"draft", "paid"})
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        capability = self.env.context.get(_PROCESS_ORDER_CAPABILITY_KEY)
+        trusted_process = capability is _PROCESS_ORDER_CAPABILITY
+        source_session_id = self.env.context.get(_PROCESS_ORDER_SOURCE_SESSION_KEY)
+        prepared_values = []
+        default_session_id = self.default_get(["session_id"]).get("session_id")
+        for vals in vals_list:
+            protected_fields = {
+                "l10n_do_pos_fiscal_family",
+                "l10n_do_pos_origin_session_id",
+            }
+            if protected_fields.intersection(vals) and not trusted_process:
+                raise AccessError(self.env._("A POS fiscal route is assigned from its native session."))
+            values = {key: value for key, value in vals.items() if key not in protected_fields}
+            session = self.env["pos.session"]
+            session_id = values.get("session_id", default_session_id)
+            if session_id:
+                session = self._l10n_do_pos_checked_session(session_id)
+                values["session_id"] = session.id
+                if values.get("company_id") and values["company_id"] != session.company_id.id:
+                    raise AccessError(self.env._("A POS order must belong to its session company."))
+                values["company_id"] = session.company_id.id
+
+            family = session.l10n_do_pos_fiscal_family or False
+            origin_session = self.env["pos.session"]
+            if trusted_process:
+                source_session = self._l10n_do_pos_checked_session(source_session_id)
+                if not session:
+                    raise UserError(self.env._("A recovered POS order must have an active accounting session."))
+                self._l10n_do_pos_check_same_route(source_session, session)
+                family = source_session.l10n_do_pos_fiscal_family or False
+                if source_session != session:
+                    origin_session = source_session
+            values["l10n_do_pos_fiscal_family"] = family
+            values["l10n_do_pos_origin_session_id"] = origin_session.id or False
+            if session:
+                session.config_id._l10n_do_pos_check_fiscal_route_admission(family)
+            prepared_values.append(values)
+        orders = super().create(prepared_values)
+        orders._l10n_do_pos_inherit_refund_routes()
+        return orders
+
+    def _refund(self):
+        for order in self:
+            order.config_id._l10n_do_pos_check_fiscal_route_admission(order.l10n_do_pos_fiscal_family)
+        refund_orders = super()._refund()
+        refund_orders._l10n_do_pos_inherit_refund_routes()
+        return refund_orders
+
+    def _l10n_do_pos_inherit_refund_routes(self):
+        for order in self:
+            refund_sources = order.lines.mapped("refunded_orderline_id.order_id")
+            fiscal_sources = refund_sources.filtered("l10n_do_pos_fiscal_family")
+            if not fiscal_sources:
+                continue
+            if len(refund_sources) != 1:
+                raise UserError(self.env._("You can only refund products from the same order."))
+            order._l10n_do_pos_inherit_refund_route(fiscal_sources)
+        return True
+
+    def write(self, vals):
+        protected_fields = {
+            "l10n_do_pos_fiscal_family",
+            "l10n_do_pos_origin_session_id",
+        }
+        trusted_route_write = self.env.context.get(_ROUTE_WRITE_CAPABILITY_KEY) is _ROUTE_WRITE_CAPABILITY
+        if (
+            not trusted_route_write
+            and "l10n_do_fiscal_income_type" in vals
+            and any(
+                order.state != "draft" and order.l10n_do_fiscal_income_type != vals["l10n_do_fiscal_income_type"]
+                for order in self
+            )
+        ):
+            raise UserError(self.env._("The income type of a paid POS sale cannot change."))
+        if protected_fields.intersection(vals) and not trusted_route_write:
+            raise UserError(self.env._("A POS order keeps its original fiscal route."))
+
+        if "company_id" in vals and any(order.company_id.id != vals["company_id"] for order in self):
+            raise AccessError(self.env._("A POS order must keep its original company."))
+
+        if "session_id" in vals and vals["session_id"]:
+            target_session = self._l10n_do_pos_checked_session(vals["session_id"])
+            groups = {}
+            for order in self:
+                if order.company_id != target_session.company_id:
+                    raise AccessError(self.env._("A POS order must belong to its session company."))
+                source_session = order.l10n_do_pos_origin_session_id or order.session_id
+                if source_session and source_session != target_session:
+                    self._l10n_do_pos_check_same_route(source_session, target_session)
+                origin_session_id = order.l10n_do_pos_origin_session_id.id or False
+                if order.session_id != target_session and order.l10n_do_pos_fiscal_family and not origin_session_id:
+                    origin_session_id = order.session_id.id
+                groups.setdefault(origin_session_id, self.browse())
+                groups[origin_session_id] |= order
+            result = True
+            for origin_session_id, orders in groups.items():
+                group_vals = dict(vals)
+                if origin_session_id:
+                    group_vals["l10n_do_pos_origin_session_id"] = origin_session_id
+                result = super(PosOrder, orders).write(group_vals)
+            return result
+        if "session_id" in vals and not vals["session_id"]:
+            routed_orders = self.filtered(lambda order: order.l10n_do_pos_fiscal_family and order.session_id)
+            if routed_orders:
+                if routed_orders.filtered(lambda order: order.state != "draft"):
+                    raise UserError(self.env._("A paid POS sale cannot be detached from its accounting session."))
+                result = True
+                for order in routed_orders:
+                    origin_session_id = order.l10n_do_pos_origin_session_id.id or order.session_id.id
+                    group_vals = {
+                        **vals,
+                        "l10n_do_pos_origin_session_id": origin_session_id,
+                    }
+                    result = super(PosOrder, order).write(group_vals)
+                unroute_orders = self - routed_orders
+                if unroute_orders:
+                    result = super(PosOrder, unroute_orders).write(vals)
+                return result
+        return super().write(vals)
+
+    def _l10n_do_pos_inherit_refund_route(self, source_order):
+        """Keep a native refund on the fiscal route of its one refunded POS sale."""
+        self.ensure_one()
+        source_order.ensure_one()
+        self.check_access("write")
+        source_order.check_access("read")
+        refund_sources = self.lines.mapped("refunded_orderline_id.order_id")
+        if (
+            not self.is_refund_or_negative()
+            or source_order not in refund_sources
+            or len(refund_sources) != 1
+            or source_order.state not in ("paid", "done", "invoiced")
+            or not source_order.l10n_do_pos_fiscal_family
+        ):
+            raise AccessError(self.env._("A POS refund must retain one paid sale's fiscal route."))
+
+        source_session = source_order.l10n_do_pos_origin_session_id or source_order.session_id
+        target_session = self.session_id
+        if (
+            not source_session
+            or not target_session
+            or source_order.company_id != self.company_id
+            or source_session.company_id != target_session.company_id
+            or source_session.config_id != target_session.config_id
+            or source_session.l10n_do_pos_fiscal_family != source_order.l10n_do_pos_fiscal_family
+        ):
+            raise AccessError(self.env._("A POS refund must stay within its original configuration and company."))
+
+        source_session.config_id._l10n_do_pos_check_fiscal_route_admission(source_order.l10n_do_pos_fiscal_family)
+        values = {"l10n_do_pos_fiscal_family": source_order.l10n_do_pos_fiscal_family}
+        values["l10n_do_fiscal_income_type"] = source_order.l10n_do_fiscal_income_type
+        values["l10n_do_pos_origin_session_id"] = source_session.id if source_session != target_session else False
+        self.with_context(**{_ROUTE_WRITE_CAPABILITY_KEY: _ROUTE_WRITE_CAPABILITY}).write(values)
+
+    @api.constrains(
+        "company_id",
+        "session_id",
+        "l10n_do_pos_fiscal_family",
+        "l10n_do_pos_origin_session_id",
+    )
+    def _check_l10n_do_pos_fiscal_route_owner(self):
+        for order in self:
+            if order.session_id and order.company_id != order.session_id.company_id:
+                raise AccessError(self.env._("A POS order must belong to its session company."))
+            origin_session = order.l10n_do_pos_origin_session_id
+            if not origin_session:
+                continue
+            if (
+                origin_session.company_id != order.company_id
+                or origin_session.l10n_do_pos_fiscal_family != order.l10n_do_pos_fiscal_family
+            ):
+                raise AccessError(self.env._("A POS order must keep its original fiscal route and company."))
+            if order.session_id:
+                self._l10n_do_pos_check_same_route(origin_session, order.session_id)
+
+    @api.model
+    def _l10n_do_pos_checked_session(self, session_id):
+        session = self.env["pos.session"].browse(session_id).exists()
+        if len(session) != 1:
+            raise UserError(self.env._("Select a valid POS session for this order."))
+        session.check_access("read")
+        return session
+
+    @api.model
+    def _l10n_do_pos_check_same_route(self, original_session, recovery_session):
+        if (
+            not original_session
+            or not recovery_session
+            or original_session.config_id != recovery_session.config_id
+            or original_session.company_id != recovery_session.company_id
+        ):
+            raise AccessError(
+                self.env._("A POS order can only be recovered within its original configuration and company.")
+            )
+
+    @api.model
+    def _process_order(self, order, existing_order):
+        incoming = dict(order)
+        incoming.pop("l10n_do_pos_fiscal_family", None)
+        incoming.pop("l10n_do_pos_origin_session_id", None)
+        submitted_session = self._l10n_do_pos_checked_session(incoming.get("session_id"))
+
+        if incoming.get("company_id") and incoming["company_id"] != submitted_session.company_id.id:
+            raise AccessError(self.env._("A POS order must belong to its session company."))
+        if existing_order:
+            existing_order.check_access("write")
+            source_session = existing_order.l10n_do_pos_origin_session_id or existing_order.session_id
+            self._l10n_do_pos_check_same_route(source_session, submitted_session)
+        else:
+            source_session = submitted_session
+
+        capability_order = self.with_context(
+            **{
+                _PROCESS_ORDER_CAPABILITY_KEY: _PROCESS_ORDER_CAPABILITY,
+                _PROCESS_ORDER_SOURCE_SESSION_KEY: source_session.id,
+            }
+        )
+        return super(PosOrder, capability_order)._process_order(incoming, existing_order)
+
+    def action_pos_order_paid(self):
+        result = super().action_pos_order_paid()
+        for order in self:
+            order._l10n_do_pos_issue_fiscal_document()
+        return result
+
+    def _l10n_do_pos_issue_fiscal_document(self):
+        """Cooperative adapter hook invoked once after native payment validation."""
+        self.ensure_one()
+        if self.l10n_do_pos_fiscal_family:
+            raise UserError(
+                self.env._("The selected fiscal document family is unavailable. Contact your POS administrator.")
+            )
