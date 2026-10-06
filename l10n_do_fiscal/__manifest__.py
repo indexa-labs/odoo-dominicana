@@ -1,7 +1,7 @@
 {
     "name": "Dominican Republic Fiscal Extension",
     "summary": "B-series authorization records and online invoice assignment",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
     "license": "LGPL-3",

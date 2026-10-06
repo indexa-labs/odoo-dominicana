@@ -27,22 +27,22 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     issuer_rnc = fields.Char(string="Issuer RNC", required=True, readonly=True, copy=False, index=True)
     document_type_id = fields.Many2one(
         "l10n_latam.document.type",
-        string="Document type",
+        string="NCF Type",
         required=True,
         readonly=True,
         copy=False,
         ondelete="restrict",
         domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02'])]",
     )
-    sequence_start = fields.Integer(string="First number", required=True, readonly=True, copy=False)
-    sequence_end = fields.Integer(string="Last number", required=True, readonly=True, copy=False)
-    next_number = fields.Integer(string="Next number", required=True, readonly=True, copy=False)
-    owner_database_uuid = fields.Char(string="Owning database UUID", readonly=True, copy=False)
-    authorized_on = fields.Date(string="Authorization date", required=True, readonly=True, copy=False)
-    valid_through = fields.Date(string="Valid through", readonly=True, copy=False)
-    authority_reference = fields.Char(string="DGII reference", required=True, readonly=True, copy=False)
+    sequence_start = fields.Integer(string="First Number", required=True, readonly=True, copy=False)
+    sequence_end = fields.Integer(string="Last Number", required=True, readonly=True, copy=False)
+    next_number = fields.Integer(required=True, readonly=True, copy=False)
+    owner_database_uuid = fields.Char(string="Owning Database UUID", readonly=True, copy=False)
+    authorized_on = fields.Date(string="Authorization Date", required=True, readonly=True, copy=False)
+    valid_through = fields.Date(readonly=True, copy=False)
+    authority_reference = fields.Char(string="DGII Reference", required=True, readonly=True, copy=False)
     evidence_attachment_id = fields.Many2one(
-        "ir.attachment", string="DGII evidence", readonly=True, copy=False, ondelete="restrict"
+        "ir.attachment", string="DGII Evidence", readonly=True, copy=False, ondelete="restrict"
     )
     state = fields.Selection(
         [

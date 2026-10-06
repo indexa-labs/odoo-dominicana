@@ -13,8 +13,8 @@ class ResPartner(models.Model):
     _inherit = "res.partner"
 
     l10n_do_fiscal_tax_regime = fields.Selection(
-        [("ordinary", "Ordinary regime"), ("rst", "RST"), ("other", "Other regime")],
-        string="Dominican tax regime",
+        [("ordinary", "Ordinary regime"), ("rst", "Simplified Tax Regime (RST)"), ("other", "Other regime")],
+        string="Dominican Tax Regime",
         help="Confirmed tax regime of this taxpayer. A fiscal position or RNC does not establish the regime.",
     )
 

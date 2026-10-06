@@ -16,7 +16,7 @@ class AccountMove(models.Model):
 
     l10n_do_fiscal_income_type = fields.Selection(
         INCOME_TYPES,
-        string="Income type",
+        string="Income Type",
         compute="_compute_l10n_do_fiscal_income_type",
         store=True,
         readonly=False,
