@@ -6,15 +6,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-30 10:38+0000\n"
-"PO-Revision-Date: 2026-09-30 10:38+0000\n"
+"POT-Creation-Date: 2026-10-06 08:06+0000\n"
+"PO-Revision-Date: 2026-10-06 08:06+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_withholding_review
@@ -45,13 +44,6 @@ msgstr ""
 "La factura B02 por un importe igual o superior a DOP 250,000 requiere un RNC"
 " o una cédula dominicanos válidos; no se admiten casos con identidad "
 "extranjera."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
-msgid "A module operation is in progress. Retry when it finishes."
-msgstr ""
-"Hay una operación del módulo en curso. Vuelve a intentarlo cuando finalice."
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_chart_template
@@ -545,14 +537,6 @@ msgid "Financial income"
 msgstr "Ingresos financieros"
 
 #. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
-msgid "Finish or cancel module removal before recording new fiscal facts."
-msgstr ""
-"Finaliza o cancela la eliminación del módulo antes de registrar nuevos datos"
-" fiscales."
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_start
 msgid "First number"
 msgstr "Número inicial"
@@ -657,6 +641,7 @@ msgstr "Apunte contable"
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 #: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
 msgid ""
 "Keep posted withholding lines unchanged. Review a correction with your "
@@ -1145,14 +1130,6 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The range start cannot exceed its end."
 msgstr "El inicio del rango no puede ser mayor que el final."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/module_lifecycle.py:0
-msgid "The required fiscal module is not installed for new fiscal facts."
-msgstr ""
-"El módulo fiscal requerido no está instalado para registrar nuevos datos "
-"fiscales."
 
 #. module: l10n_do_fiscal
 #. odoo-python
