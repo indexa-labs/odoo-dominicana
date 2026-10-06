@@ -23,7 +23,7 @@ class AccountPayment(models.Model):
         }.intersection(vals)
         country_payments = (
             self.filtered(
-                lambda payment: payment.withholding_line_ids.filtered("tax_id.l10n_do_fiscal_withholding_role")
+                lambda payment: payment.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
             )
             if financial_fields
             else self.browse()
@@ -51,7 +51,9 @@ class AccountPayment(models.Model):
     def _l10n_do_fiscal_check_withholding(self):
         self.ensure_one()
         bills = self.invoice_ids.filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding())
-        country_lines = self.withholding_line_ids.filtered("tax_id.l10n_do_fiscal_withholding_role")
+        country_lines = self.withholding_line_ids.filtered(
+            lambda line: line.tax_id._l10n_do_fiscal_professional_withholdings()
+        )
         if not bills and not country_lines:
             return
         bills._l10n_do_fiscal_lock_withholding()
@@ -144,10 +146,12 @@ class AccountPayment(models.Model):
 class AccountPaymentWithholdingLine(models.Model):
     _inherit = "account.payment.withholding.line"
 
-    @api.depends("tax_id.l10n_do_fiscal_withholding_role")
+    @api.depends("tax_id.l10n_do_tax_classification", "tax_id.is_withholding_tax")
     def _compute_comodel_percentage_paid_factor(self):
         result = super()._compute_comodel_percentage_paid_factor()
-        self.filtered("tax_id.l10n_do_fiscal_withholding_role").comodel_percentage_paid_factor = 1.0
+        self.filtered(
+            lambda line: line.tax_id._l10n_do_fiscal_professional_withholdings()
+        ).comodel_percentage_paid_factor = 1.0
         return result
 
     @api.model_create_multi
@@ -158,7 +162,7 @@ class AccountPaymentWithholdingLine(models.Model):
         if payments.filtered(
             lambda payment: (
                 payment.move_id.posted_before
-                and payment.withholding_line_ids.filtered("tax_id.l10n_do_fiscal_withholding_role")
+                and payment.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
             )
         ):
             raise UserError(
@@ -168,7 +172,9 @@ class AccountPaymentWithholdingLine(models.Model):
 
     def write(self, vals):
         if self.filtered(
-            lambda line: line.tax_id.l10n_do_fiscal_withholding_role and line.payment_id.move_id.posted_before
+            lambda line: (
+                line.tax_id._l10n_do_fiscal_professional_withholdings() and line.payment_id.move_id.posted_before
+            )
         ):
             raise UserError(
                 self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")
@@ -178,7 +184,9 @@ class AccountPaymentWithholdingLine(models.Model):
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_posted_dominican_withholding(self):
         if self.filtered(
-            lambda line: line.tax_id.l10n_do_fiscal_withholding_role and line.payment_id.move_id.posted_before
+            lambda line: (
+                line.tax_id._l10n_do_fiscal_professional_withholdings() and line.payment_id.move_id.posted_before
+            )
         ):
             raise UserError(
                 self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")

@@ -53,8 +53,10 @@ class AccountPaymentRegister(models.TransientModel):
 class AccountPaymentRegisterWithholdingLine(models.TransientModel):
     _inherit = "account.payment.register.withholding.line"
 
-    @api.depends("tax_id.l10n_do_fiscal_withholding_role")
+    @api.depends("tax_id.l10n_do_tax_classification", "tax_id.is_withholding_tax")
     def _compute_comodel_percentage_paid_factor(self):
         result = super()._compute_comodel_percentage_paid_factor()
-        self.filtered("tax_id.l10n_do_fiscal_withholding_role").comodel_percentage_paid_factor = 1.0
+        self.filtered(
+            lambda line: line.tax_id._l10n_do_fiscal_professional_withholdings()
+        ).comodel_percentage_paid_factor = 1.0
         return result

@@ -7,9 +7,9 @@
             <list string="B-series NCF Authorizations" default_order="authorized_on desc, id desc">
                 <field name="company_id"/>
                 <field name="document_type_id"/>
-                <field name="sequence_start"/>
-                <field name="sequence_end"/>
-                <field name="next_number"/>
+                <field name="sequence_start" string="From"/>
+                <field name="sequence_end" string="To"/>
+                <field name="next_number" string="Next"/>
                 <field name="valid_through"/>
                 <field name="authority_reference"/>
                 <field name="state" widget="badge" decoration-success="state == 'active'" decoration-warning="state == 'suspended'" decoration-muted="state == 'draft'"/>

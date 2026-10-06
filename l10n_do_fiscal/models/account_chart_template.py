@@ -138,15 +138,12 @@ class AccountChartTemplate(models.AbstractModel):
     def _l10n_do_fiscal_preset_withholding_roles(self):
         for role in ("itbis", "isr"):
             tax = self.ref(f"l10n_do_fiscal_wh_professional_{role}", raise_if_not_found=False)
-            if not tax:
+            if not tax or tax.l10n_do_tax_classification:
                 continue
-            values = {}
-            if not tax.l10n_do_fiscal_withholding_role:
-                values["l10n_do_fiscal_withholding_role"] = f"professional_{role}"
+            values = {"l10n_do_tax_classification": f"{role}_withholding_professional"}
             if role == "itbis" and not tax.l10n_do_fiscal_withholding_itbis_tax_id:
                 values["l10n_do_fiscal_withholding_itbis_tax_id"] = self.ref("tax_18_purch_serv").id
-            if values:
-                tax.write(values)
+            tax._l10n_do_fiscal_preset_classification(values)
 
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)

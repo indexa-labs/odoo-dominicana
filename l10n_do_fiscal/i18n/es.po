@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-06 11:29+0000\n"
-"PO-Revision-Date: 2026-10-06 11:29+0000\n"
+"POT-Creation-Date: 2026-10-06 13:03+0000\n"
+"PO-Revision-Date: 2026-10-06 13:03+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -44,6 +44,26 @@ msgstr ""
 "La factura B02 por un importe igual o superior a DOP 250,000 requiere un RNC"
 " o una cédula dominicanos válidos; no se admiten casos con identidad "
 "extranjera."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid ""
+"A professional-services withholding is withheld at payment: ITBIS at -18% of"
+" an 18% billed ITBIS, or ISR at -15% with ISR withholding type 2, excluded "
+"from the price and without affecting other taxes."
+msgstr ""
+"Una retención de servicios profesionales se retiene al pagar: ITBIS al -18 %"
+" de un ITBIS facturado del 18 %, o ISR al -15 % con tipo de retención de ISR"
+" 2, sin incluir en el precio y sin afectar otros impuestos."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid "A tax withheld at payment needs a withholding DGII classification."
+msgstr ""
+"Un impuesto que se retiene al pagar necesita una clasificación DGII de "
+"retención."
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_chart_template
@@ -83,14 +103,6 @@ msgid ""
 msgstr ""
 "Una autorización aceptada es inmutable. Registra una nueva autorización para"
 " corregirla."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_tax.py:0
-msgid "An additional Dominican tax cannot also be a base tax treatment."
-msgstr ""
-"Un impuesto adicional dominicano no puede ser también un tratamiento "
-"tributario base."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -263,11 +275,6 @@ msgstr ""
 "Las secuencias B02 no llevan una fecha de vencimiento ingresada manualmente."
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_additional_tax__none
-msgid "Base tax"
-msgstr "Impuesto fiscal base"
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
 msgid "Billed ITBIS"
 msgstr "ITBIS facturado"
@@ -353,6 +360,11 @@ msgid "Created on"
 msgstr "Creado el"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
+msgid "DGII Classification"
+msgstr "Clasificación DGII"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_attachment_id
 msgid "DGII Evidence"
 msgstr "Evidencia de la DGII"
@@ -361,11 +373,6 @@ msgstr "Evidencia de la DGII"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authority_reference
 msgid "DGII Reference"
 msgstr "Referencia de la DGII"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_tax_treatment
-msgid "DGII Tax Treatment"
-msgstr "Tratamiento fiscal para la DGII"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_default_income_type
@@ -404,11 +411,6 @@ msgid "Document type"
 msgstr "Tipo de documento"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_additional_tax
-msgid "Dominican Additional Tax"
-msgstr "Impuesto adicional dominicano"
-
-#. module: l10n_do_fiscal
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_root
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "Dominican Republic (DGII)"
@@ -426,17 +428,16 @@ msgid "Dominican Tax Regime"
 msgstr "Régimen tributario dominicano"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_tax_treatment
-msgid ""
-"Dominican tax treatment used by accounting and fiscal document consumers."
-msgstr ""
-"Tratamiento fiscal dominicano usado por contabilidad y los comprobantes "
-"fiscales."
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_issue
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_issue
+msgid "Dominican Withholding Issue"
+msgstr "Problema de la retención dominicana"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_role
-msgid "Dominican withholding"
-msgstr "Retención dominicana"
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_supported
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_supported
+msgid "Dominican Withholding Supported"
+msgstr "Retención dominicana admitida"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__draft
@@ -492,11 +493,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_excess_amount_currency
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_excess_amount_currency
-msgid "Excess withholding"
+msgid "Excess Withholding"
 msgstr "Retención en exceso"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__exempt
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__exempt
 msgid "Exempt"
 msgstr "Exento"
 
@@ -542,6 +543,23 @@ msgid "Fiscal source payload"
 msgstr "Datos fiscales de origen"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
+msgid "From"
+msgstr "Desde"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
+msgid ""
+"How the DGII reports this tax. An ITBIS or ISR withholding applies on the "
+"bill, or at payment when Withhold is set. The professional-services "
+"withholdings apply at payment, at -18% of the billed ITBIS and -15% ISR."
+msgstr ""
+"Cómo se reporta este impuesto a la DGII. Una retención de ITBIS o de ISR se "
+"aplica en la factura, o al pagar cuando «Retención» está marcada. Las "
+"retenciones de servicios profesionales se aplican al pagar, al -18 % del "
+"ITBIS facturado y al -15 % de ISR."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__id
@@ -561,23 +579,34 @@ msgid "ID"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__itbis_16
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__isr_withholding
+msgid "ISR Withholding"
+msgstr "Retención de ISR"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__isr_withholding_professional
+msgid "ISR Withholding (Professional Services)"
+msgstr "Retención de ISR (servicios profesionales)"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_16
 msgid "ITBIS 16%"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__itbis_18
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_18
 msgid "ITBIS 18%"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_additional_tax
-msgid ""
-"Identifies a Dominican additional tax separately from the line's base "
-"treatment."
-msgstr ""
-"Identifica un impuesto adicional dominicano por separado del tratamiento "
-"base de la línea."
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_withholding
+msgid "ITBIS Withholding"
+msgstr "Retención de ITBIS"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_withholding_professional
+msgid "ITBIS Withholding (Professional Services)"
+msgstr "Retención de ITBIS (servicios profesionales)"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_income_type
@@ -655,18 +684,6 @@ msgid "L10N Do Fiscal Full Settlement"
 msgstr "Retención al saldar la factura"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_issue
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_issue
-msgid "L10N Do Fiscal Withholding Issue"
-msgstr "Revisión de retención"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_supported
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_supported
-msgid "L10N Do Fiscal Withholding Supported"
-msgstr "Retención compatible"
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_end
 msgid "Last Number"
 msgstr "Número final"
@@ -684,8 +701,8 @@ msgid "Last Updated on"
 msgstr "Última actualización el"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_additional_tax__legal_tip
-msgid "Legal tip"
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__legal_tip
+msgid "Legal Tip"
 msgstr "Propina legal"
 
 #. module: l10n_do_fiscal
@@ -737,6 +754,11 @@ msgid "NCF assignments can only be created by the invoice posting workflow."
 msgstr "Las asignaciones NCF solo se pueden crear al registrar la factura."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
+msgid "Next"
+msgstr "Siguiente"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__next_number
 msgid "Next Number"
 msgstr "Próximo número"
@@ -753,8 +775,8 @@ msgstr ""
 "de contabilizar."
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__non_billable
-msgid "Not billable"
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__non_billable
+msgid "Not Billable"
 msgstr "No facturable"
 
 #. module: l10n_do_fiscal
@@ -821,16 +843,6 @@ msgstr "Línea de retención al registrar pago"
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_withholding_line
 msgid "Payment withholding line"
 msgstr "Línea de retención del pago"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_withholding_role__professional_isr
-msgid "Professional services: ISR"
-msgstr "Servicios profesionales: ISR"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_withholding_role__professional_itbis
-msgid "Professional services: ITBIS"
-msgstr "Servicios profesionales: ITBIS"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -959,6 +971,11 @@ msgid ""
 msgstr ""
 "El tratamiento del 15% para servicios profesionales aplica desde el 1 de "
 "julio de 2026. Revisa las facturas anteriores por separado."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
+msgid "The 18% ITBIS on the bill that this withholding retains at payment."
+msgstr "El ITBIS del 18 % de la factura que esta retención retiene al pagar."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1274,14 +1291,9 @@ msgstr ""
 "en DOP y DOP como moneda de la empresa."
 
 #. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_tax.py:0
-msgid ""
-"Use payment-stage ITBIS 100% and ISR 15% taxes for this professional-service"
-" treatment."
-msgstr ""
-"Usa los impuestos de retención al pagar de ITBIS 100% e ISR 15% para este "
-"tratamiento de servicios profesionales."
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
+msgid "To"
+msgstr "Hasta"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1330,6 +1342,12 @@ msgstr ""
 "Retener y pagar para saldar la factura."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_target_amount_currency
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_target_amount_currency
+msgid "Withholding Due After Credit Notes"
+msgstr "Retención debida tras notas de crédito"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_excess_amount_currency
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_excess_amount_currency
 msgid ""
@@ -1338,12 +1356,6 @@ msgid ""
 msgstr ""
 "Retención que supera el importe ajustado por notas de crédito. Revísala con "
 "tu contador; no genera un reembolso o compensación automática."
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_target_amount_currency
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_target_amount_currency
-msgid "Withholding after credits"
-msgstr "Retención después de notas de crédito"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_withholding_review
@@ -1362,11 +1374,21 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid ""
+"Withholding taxes on sales are not supported on the e-CF yet. Use a purchase"
+" tax."
+msgstr ""
+"Las retenciones en ventas todavía no se admiten en el e-CF. Usa un impuesto "
+"de compras."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "You cannot post invoices or assign a fiscal number."
 msgstr "No puedes registrar facturas ni asignar un número fiscal."
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_fiscal_tax_treatment__zero_rated
-msgid "Zero-rated"
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__zero_rated
+msgid "Zero-Rated"
 msgstr "Tasa cero"

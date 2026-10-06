@@ -11,7 +11,7 @@
                              string="Default Income Type"
                              help="Initial income classification for Dominican sales; choose the transaction's actual type when it differs."
                              company_dependent="1">
-                        <field name="l10n_do_fiscal_default_income_type"/>
+                        <field name="l10n_do_fiscal_default_income_type" class="w-100"/>
                     </setting>
                 </block>
             </xpath>

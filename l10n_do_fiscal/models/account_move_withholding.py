@@ -9,20 +9,22 @@ class AccountMove(models.Model):
     _inherit = "account.move"
 
     l10n_do_fiscal_withholding_target_amount_currency = fields.Monetary(
-        string="Withholding after credits",
+        string="Withholding Due After Credit Notes",
         compute="_compute_l10n_do_fiscal_withholding_target",
         store=True,
         currency_field="currency_id",
     )
     l10n_do_fiscal_withholding_supported = fields.Boolean(
+        string="Dominican Withholding Supported",
         compute="_compute_l10n_do_fiscal_withholding_target",
         store=True,
     )
     l10n_do_fiscal_withholding_issue = fields.Char(
+        string="Dominican Withholding Issue",
         compute="_compute_l10n_do_fiscal_withholding_issue",
     )
     l10n_do_fiscal_withholding_excess_amount_currency = fields.Monetary(
-        string="Excess withholding",
+        string="Excess Withholding",
         compute="_compute_l10n_do_fiscal_withholding_excess",
         currency_field="currency_id",
         help="Withholding above the credit-adjusted amount. Review it with your accountant; it is not an automatic refund or offset.",
@@ -33,7 +35,7 @@ class AccountMove(models.Model):
         return bool(
             self.country_code == "DO"
             and self.move_type == "in_invoice"
-            and self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy().filtered("l10n_do_fiscal_withholding_role")
+            and self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy()._l10n_do_fiscal_professional_withholdings()
         )
 
     def _l10n_do_fiscal_withholding_source_values(self):
@@ -67,8 +69,10 @@ class AccountMove(models.Model):
             )
         documents = self | self.reversal_move_ids.filtered(lambda move: move.state == "posted")
         reference_taxes = self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy()
-        withholding_taxes = reference_taxes.filtered("l10n_do_fiscal_withholding_role")
-        itbis = withholding_taxes.filtered(lambda tax: tax.l10n_do_fiscal_withholding_role == "professional_itbis")
+        withholding_taxes = reference_taxes._l10n_do_fiscal_professional_withholdings()
+        itbis = withholding_taxes.filtered(
+            lambda tax: tax.l10n_do_tax_classification == "itbis_withholding_professional"
+        )
         isr = withholding_taxes - itbis
         if len(itbis) != 1 or len(isr) != 1:
             raise UserError(
@@ -221,8 +225,8 @@ class AccountMove(models.Model):
         "line_ids.amount_currency",
         "invoice_line_ids.tax_ids",
         "invoice_line_ids.tax_ids.children_tax_ids",
-        "invoice_line_ids.tax_ids.l10n_do_fiscal_withholding_role",
-        "invoice_line_ids.tax_ids.children_tax_ids.l10n_do_fiscal_withholding_role",
+        "invoice_line_ids.tax_ids.l10n_do_tax_classification",
+        "invoice_line_ids.tax_ids.children_tax_ids.l10n_do_tax_classification",
         "invoice_line_ids.tax_ids.amount",
         "invoice_line_ids.tax_ids.children_tax_ids.amount",
         "invoice_line_ids.tax_ids.price_include",
@@ -393,9 +397,9 @@ class AccountMove(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_posted_dominican_withholding_payment(self):
-        if self.filtered("posted_before").origin_payment_id.withholding_line_ids.filtered(
-            "tax_id.l10n_do_fiscal_withholding_role"
-        ):
+        if self.filtered(
+            "posted_before"
+        ).origin_payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings():
             raise UserError(
                 self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")
             )

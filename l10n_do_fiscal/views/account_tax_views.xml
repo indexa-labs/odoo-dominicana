@@ -3,14 +3,16 @@
     <record id="account_tax_view_form" model="ir.ui.view">
         <field name="name">account.tax.form.inherit.l10n_do_fiscal</field>
         <field name="model">account.tax</field>
-        <field name="inherit_id" ref="account.view_tax_form"/>
+        <field name="inherit_id" ref="l10n_do.account_tax_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='amount_type']" position="after">
-                <field name="l10n_do_fiscal_tax_treatment" invisible="country_code != 'DO'"/>
-                <field name="l10n_do_fiscal_additional_tax" invisible="country_code != 'DO'"/>
-                <field name="l10n_do_fiscal_withholding_role" invisible="country_code != 'DO' or not is_withholding_tax"/>
-                <field name="l10n_do_fiscal_withholding_itbis_tax_id" invisible="l10n_do_fiscal_withholding_role != 'professional_itbis'"/>
-            </xpath>
+            <field name="l10n_do_isr_type" position="before">
+                <field name="l10n_do_tax_classification" invisible="country_code != 'DO'"/>
+            </field>
+            <field name="l10n_do_isr_type" position="after">
+                <field name="l10n_do_fiscal_withholding_itbis_tax_id"
+                       invisible="country_code != 'DO' or l10n_do_tax_classification != 'itbis_withholding_professional'"
+                       required="l10n_do_tax_classification == 'itbis_withholding_professional'"/>
+            </field>
         </field>
     </record>
 </odoo>

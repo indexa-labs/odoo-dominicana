@@ -57,7 +57,7 @@ class ResCompany(models.Model):
         ChartTemplate = self.env["account.chart.template"]
         for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
             company_chart = ChartTemplate.with_company(company)
-            for xmlid, values in DO_TAX_METADATA_PRESETS.items():
+            for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
                 tax = company_chart.ref(xmlid, raise_if_not_found=False)
-                if tax and tax._l10n_do_fiscal_is_unclassified():
-                    tax.write(values)
+                if tax and not tax.l10n_do_tax_classification:
+                    tax._l10n_do_fiscal_preset_classification({"l10n_do_tax_classification": classification})
