@@ -5,6 +5,8 @@
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
+    "icon": "/account/static/description/l10n.png",
+    "countries": ["do"],
     "depends": ["l10n_do", "l10n_account_withholding_tax"],
     "data": [
         "security/ir.access.csv",

@@ -5,6 +5,8 @@
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
+    "icon": "/account/static/description/l10n.png",
+    "countries": ["do"],
     "depends": ["point_of_sale", "l10n_do_fiscal"],
     "data": [
         "views/pos_config_views.xml",
