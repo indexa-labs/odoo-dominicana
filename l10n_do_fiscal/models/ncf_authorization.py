@@ -4,7 +4,11 @@ from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 _RNC_PATTERN = re.compile(r"\d{9}")
-_B_DOCUMENT_TYPES = {"B01": "01", "B02": "02"}
+# The B documents this add-on issues: their DGII code and internal type.
+_B_DOCUMENT_TYPES = {"B01": ("01", "invoice"), "B02": ("02", "invoice"), "B04": ("04", "credit_note")}
+# DGII Norma General 06-2018, article 9: sequences with fiscal-credit value expire; consumer invoices (B02)
+# and credit notes (B04) do not.
+_B_EXPIRING_PREFIXES = {"B01"}
 _MAX_NCF_SEQUENCE = 99_999_999
 
 
@@ -32,14 +36,18 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         readonly=True,
         copy=False,
         ondelete="restrict",
-        domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02'])]",
+        domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02', 'B04'])]",
     )
     sequence_start = fields.Integer(string="First Number", required=True, readonly=True, copy=False)
     sequence_end = fields.Integer(string="Last Number", required=True, readonly=True, copy=False)
     next_number = fields.Integer(required=True, readonly=True, copy=False)
     owner_database_uuid = fields.Char(string="Owning Database UUID", readonly=True, copy=False)
     authorized_on = fields.Date(string="Authorization Date", required=True, readonly=True, copy=False)
-    valid_through = fields.Date(readonly=True, copy=False)
+    valid_through = fields.Date(
+        readonly=True,
+        copy=False,
+        help="Expiry date of a B01 sequence. Under DGII Norma General 06-2018, article 9, B02 and B04 do not expire.",
+    )
     authority_reference = fields.Char(string="DGII Reference", required=True, readonly=True, copy=False)
     evidence_attachment_id = fields.Many2one(
         "ir.attachment", string="DGII Evidence", readonly=True, copy=False, ondelete="restrict"
@@ -76,12 +84,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     @api.model
     def _validate_document_type(self, document_type):
         prefix = document_type.doc_code_prefix
-        if (
-            document_type.country_id.code != "DO"
-            or document_type.internal_type != "invoice"
-            or _B_DOCUMENT_TYPES.get(prefix) != document_type.code
+        if document_type.country_id.code != "DO" or _B_DOCUMENT_TYPES.get(prefix) != (
+            document_type.code,
+            document_type.internal_type,
         ):
-            raise ValidationError(self.env._("Only Dominican B01 and B02 invoice authorizations are supported."))
+            raise ValidationError(self.env._("Only Dominican B01, B02, and B04 authorizations are supported."))
 
     @api.model
     def _l10n_do_fiscal_reserve_next_number(self, company, document_type, assignment_date):
@@ -192,13 +199,16 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             self._validate_document_type(authorization.document_type_id)
             if authorization.issuer_rnc != self._validated_company_rnc(authorization.company_id):
                 raise ValidationError(self.env._("The saved RNC no longer matches the validated company RNC."))
-            if authorization.document_type_id.doc_code_prefix == "B01":
+            prefix = authorization.document_type_id.doc_code_prefix
+            if prefix in _B_EXPIRING_PREFIXES:
                 if not authorization.valid_through:
-                    raise ValidationError(self.env._("Enter the expiry date shown on the DGII B01 authorization."))
+                    raise ValidationError(
+                        self.env._("Enter the expiry date shown on the DGII %(prefix)s authorization.", prefix=prefix)
+                    )
                 if authorization.valid_through < authorization.authorized_on:
                     raise ValidationError(self.env._("The expiry date cannot precede the authorization date."))
             elif authorization.valid_through:
-                raise ValidationError(self.env._("B02 sequences do not have a manually entered expiry date."))
+                raise ValidationError(self.env._("B02 and B04 sequences do not expire; leave the expiry date empty."))
             if authorization.sequence_start <= 0 or authorization.sequence_end > _MAX_NCF_SEQUENCE:
                 raise ValidationError(self.env._("The authorized range must be between 1 and 99,999,999."))
             if authorization.sequence_start > authorization.sequence_end:

@@ -6,11 +6,10 @@ from . import pos_order_route
 from . import (
     account_move,
     module_lifecycle,
-    ncf_number,
     pos_config,
     pos_document_type,
     pos_order,
-    pos_order_line,
-    pos_payment,
     pos_session,
+    res_company,
+    res_partner,
 )

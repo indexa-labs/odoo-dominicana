@@ -6,6 +6,10 @@
                 <strong>NCF:</strong>
                 <span t-out="extra_data['l10n_do_pos_fiscal_number']"/>
             </div>
+            <div t-if="extra_data.get('l10n_do_pos_modified_ncf')" class="w-100 text-center" name="do_b_modified_ncf">
+                <strong>Modified NCF:</strong>
+                <span t-out="extra_data['l10n_do_pos_modified_ncf']"/>
+            </div>
             <div t-if="extra_data.get('l10n_do_pos_fiscal_status_message')" class="w-100 text-center" name="do_b_fiscal_status">
                 <span t-out="extra_data['l10n_do_pos_fiscal_status_message']"/>
             </div>

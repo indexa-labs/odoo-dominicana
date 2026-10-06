@@ -1,0 +1,17 @@
+# Copyright 2026 Timbro contributors
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+from odoo import api, models
+
+
+class ResPartner(models.Model):
+    _inherit = "res.partner"
+
+    @api.model
+    def _load_pos_data_fields(self, config):
+        return [
+            *super()._load_pos_data_fields(config),
+            "l10n_do_default_document",
+            "l10n_do_document_prefixes",
+            "l10n_do_tax_id_valid",
+        ]

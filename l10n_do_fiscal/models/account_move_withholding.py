@@ -54,7 +54,7 @@ class AccountMove(models.Model):
             or supplier.is_company
             or supplier.country_id.code != "DO"
             or supplier.l10n_do_fiscal_tax_regime != "ordinary"
-            or not supplier._l10n_do_fiscal_buyer_identifiers(validation="error")
+            or not supplier._l10n_do_valid_domestic_tax_id()
         ):
             raise UserError(
                 self.env._(

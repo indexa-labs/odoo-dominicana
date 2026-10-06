@@ -79,7 +79,7 @@ class L10nDoFiscalNcfNumber(models.Model):
             or move.state != "posted"
             or move.company_id != authorization.company_id
             or move.l10n_latam_document_type_id != authorization.document_type_id
-            or move.move_type != "out_invoice"
+            or move.move_type not in ("out_invoice", "out_refund")
             or not isinstance(sequence_number, int)
             or isinstance(sequence_number, bool)
             or sequence_number < authorization.sequence_start

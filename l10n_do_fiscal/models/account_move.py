@@ -9,6 +9,7 @@ from odoo.fields import Domain
 from .res_company import INCOME_TYPES
 
 _B_DOCUMENT_TYPE_XMLIDS = ("l10n_do_fiscal.b01_ncf", "l10n_do_fiscal.b02_ncf")
+_B_CREDIT_NOTE_XMLID = "l10n_do_fiscal.b04_ncf"
 
 
 class AccountMove(models.Model):
@@ -87,21 +88,58 @@ class AccountMove(models.Model):
                     ("doc_code_prefix", "=like", "B%"),
                 ]
             )
-            unowned_b_types = b_types - self.env["l10n_latam.document.type"].browse(
+            owned_b_types = self.env["l10n_latam.document.type"].browse(
                 [self.env.ref(xmlid).id for xmlid in _B_DOCUMENT_TYPE_XMLIDS]
             )
-            domain = list(Domain(domain) & Domain("id", "not in", unowned_b_types.ids))
+            b_reversal = self._l10n_do_fiscal_reverses_b_invoice()
+            if b_reversal:
+                owned_b_types |= self.env.ref(_B_CREDIT_NOTE_XMLID)
+            domain = list(Domain(domain) & Domain("id", "not in", (b_types - owned_b_types).ids))
             electronic_types = self.env["l10n_latam.document.type"].search(
                 [("country_id.code", "=", "DO"), ("doc_code_prefix", "=like", "E%")]
             )
-            unowned_types = electronic_types - self._l10n_do_fiscal_e_document_types()
+            # A B invoice is corrected with a B04, never with an electronic note.
+            unowned_types = (
+                electronic_types if b_reversal else electronic_types - self._l10n_do_fiscal_e_document_types()
+            )
             domain = list(Domain(domain) & Domain("id", "not in", unowned_types.ids))
         return domain
+
+    @api.depends("partner_id")
+    def _compute_l10n_latam_document_type(self):
+        result = super()._compute_l10n_latam_document_type()
+        for move in self.filtered(
+            lambda record: (
+                record.state == "draft"
+                and not record.posted_before
+                and record.country_code == "DO"
+                and record.l10n_latam_use_documents
+                and record.move_type == "out_invoice"
+                and not record.debit_origin_id
+                and record.partner_id
+            )
+        ):
+            document_type = move._l10n_do_proposed_document_type()
+            if document_type:
+                move.l10n_latam_document_type_id = document_type
+        return result
+
+    def _l10n_do_proposed_document_type(self):
+        """Return the customer's proposed document type among the available ones, keeping a chosen B series."""
+        self.ensure_one()
+        available = self.l10n_latam_available_document_type_ids._origin
+        current_prefix = self.l10n_latam_document_type_id.doc_code_prefix or ""
+        for family in ("b", "e") if current_prefix.startswith("B") else ("e", "b"):
+            prefix = self.partner_id._l10n_do_document_prefixes(family)[0]
+            document_type = available.filtered(lambda record, prefix=prefix: record.doc_code_prefix == prefix)[:1]
+            if document_type:
+                return document_type
+        return self.env["l10n_latam.document.type"]
 
     def _l10n_do_fiscal_sale_document_types(self):
         """Contribute eligible sale types without removing another add-on's restrictions."""
         document_types = self.env["l10n_latam.document.type"]
-        if self.partner_id._l10n_do_fiscal_buyer_identifiers():
+        if self.partner_id._l10n_do_has_rnc():
             document_types |= self.env.ref("l10n_do_fiscal.b01_ncf")
         if self.currency_id.name == "DOP":
             document_types |= self.env.ref("l10n_do_fiscal.b02_ncf")
@@ -156,6 +194,8 @@ class AccountMove(models.Model):
             "income_type": self.l10n_do_fiscal_income_type,
             "lines": [],
         }
+        if self.move_type == "out_refund":
+            payload["modified_ncf"] = self._l10n_do_fiscal_modified_ncf()
         for line in self.invoice_line_ids.sorted(lambda item: (item.sequence, item.id)):
             taxes = sorted(line.tax_ids, key=lambda tax: tax.id)
             payload["lines"].append(
@@ -185,15 +225,43 @@ class AccountMove(models.Model):
         serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return serialized, hashlib.sha256(serialized.encode()).hexdigest()
 
+    def _l10n_do_fiscal_reverses_b_invoice(self):
+        """Whether this is a customer credit note of a B01 or B02 invoice, which the DGII numbers as a B04."""
+        self.ensure_one()
+        original = self.reversed_entry_id
+        return bool(
+            self.move_type == "out_refund"
+            and original
+            and original.move_type == "out_invoice"
+            and original.l10n_latam_document_type_id.id in [self.env.ref(xmlid).id for xmlid in _B_DOCUMENT_TYPE_XMLIDS]
+        )
+
     def _l10n_do_fiscal_is_b_invoice(self):
+        """Whether posting this document assigns a B NCF: a B01 or B02 invoice, or the B04 that credits one."""
         self.ensure_one()
         b_document_type_ids = [self.env.ref(xmlid).id for xmlid in _B_DOCUMENT_TYPE_XMLIDS]
+        if self.company_id.account_fiscal_country_id.code != "DO":
+            return False
+        if self.move_type == "out_refund":
+            return (
+                self.l10n_latam_document_type_id == self.env.ref(_B_CREDIT_NOTE_XMLID)
+                and self._l10n_do_fiscal_reverses_b_invoice()
+            )
         return (
-            self.company_id.account_fiscal_country_id.code == "DO"
-            and self.move_type == "out_invoice"
+            self.move_type == "out_invoice"
             and not self.debit_origin_id
             and self.l10n_latam_document_type_id.id in b_document_type_ids
         )
+
+    def _l10n_do_get_ncf(self):
+        if len(self) == 1 and self.l10n_do_fiscal_ncf_number_id:
+            return self.l10n_do_fiscal_ncf_number_id.fiscal_number
+        return super()._l10n_do_get_ncf()
+
+    def _l10n_do_fiscal_modified_ncf(self):
+        """Return the NCF a credit note modifies, which the DGII and the 607 report record with it."""
+        self.ensure_one()
+        return self.reversed_entry_id._l10n_do_get_ncf() if self.move_type == "out_refund" else ""
 
     def _l10n_do_fiscal_check_post_permissions(self):
         self.ensure_one()
@@ -204,7 +272,9 @@ class AccountMove(models.Model):
     def _l10n_do_fiscal_check_assignment_access(self):
         self._l10n_do_fiscal_check_post_permissions()
         if not self._l10n_do_fiscal_is_b_invoice():
-            raise UserError(self.env._("B-number assignment supports B01 and B02 customer invoices only."))
+            raise UserError(
+                self.env._("B-number assignment supports B01 and B02 invoices and the B04 credit notes of them.")
+            )
         if not self.l10n_latam_use_documents:
             raise UserError(self.env._("Enable LATAM documents on this journal before posting the invoice."))
 
@@ -236,7 +306,7 @@ class AccountMove(models.Model):
             or not isinstance(customer, dict)
             or number.move_id != self
             or self.state != "posted"
-            or self.move_type != "out_invoice"
+            or self.move_type not in ("out_invoice", "out_refund")
             or number.state != "assigned"
             or number.company_id != self.company_id
             or number.document_type_id != self.l10n_latam_document_type_id
@@ -278,11 +348,15 @@ class AccountMove(models.Model):
         if not self.invoice_date:
             self.invoice_date = fields.Date.context_today(self)
 
-        self.partner_id._l10n_do_fiscal_check_buyer_policy(
-            self.l10n_latam_document_type_id,
-            self.currency_id,
-            self.amount_untaxed,
-        )
+        if self.move_type == "out_refund":
+            if not self.reversed_entry_id.l10n_do_fiscal_ncf_number_id:
+                raise UserError(self.env._("Post the original B invoice with its NCF before its B04 credit note."))
+        else:
+            self.partner_id._l10n_do_fiscal_check_buyer_policy(
+                self.l10n_latam_document_type_id,
+                self.currency_id,
+                self.amount_total,
+            )
         eligible_type = self.env["l10n_latam.document.type"].search_count(
             Domain(self._get_l10n_latam_documents_domain()) & Domain("id", "=", self.l10n_latam_document_type_id.id),
             limit=1,
@@ -350,20 +424,18 @@ class AccountMove(models.Model):
             raise UserError(self.env._("An invoice with an assigned NCF cannot be deleted."))
 
     def _post(self, soft=True):
-        b_document_type_ids = [self.env.ref(xmlid).id for xmlid in _B_DOCUMENT_TYPE_XMLIDS]
-        if self.filtered(
+        unissued = self.filtered(
             lambda record: (
                 record.country_code == "DO"
                 and record.l10n_latam_use_documents
                 and record.move_type in {"out_invoice", "out_refund"}
                 and (record.l10n_latam_document_type_id.doc_code_prefix or "").startswith("B")
-                and (
-                    record.move_type != "out_invoice"
-                    or record.debit_origin_id
-                    or record.l10n_latam_document_type_id.id not in b_document_type_ids
-                )
+                and not record._l10n_do_fiscal_is_b_invoice()
             )
-        ):
+        )
+        if unissued.filtered(lambda record: record.l10n_latam_document_type_id == self.env.ref(_B_CREDIT_NOTE_XMLID)):
+            raise UserError(self.env._("A B04 credit note must reverse a B01 or B02 invoice."))
+        if unissued:
             raise UserError(
                 self.env._(
                     "This B document type has no issuer. Supplier credit notes can be recorded without issuing a new NCF."

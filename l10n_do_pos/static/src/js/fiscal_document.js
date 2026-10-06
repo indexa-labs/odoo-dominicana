@@ -1,0 +1,343 @@
+import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { _t } from "@web/core/l10n/translation";
+import { patch } from "@web/core/utils/patch";
+import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
+import { PosOrder } from "@point_of_sale/app/models/pos_order";
+import { ResPartner } from "@point_of_sale/app/models/res_partner";
+import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment_screen";
+import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
+import { PosStore } from "@point_of_sale/app/services/pos_store";
+import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
+import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_validation";
+import { GeneratePrinterData } from "@point_of_sale/app/utils/printer/generate_printer_data";
+
+// Every document of each series, in the order the cashier sees them.
+const SERIES_DOCUMENTS = { b: ["B02", "B01"], e: ["E32", "E31", "E45", "E44", "E46"] };
+// The names cashiers use for each fiscal document, by its DGII type.
+const DOCUMENT_NAMES = {
+    B01: _t("Fiscal credit"),
+    B02: _t("Consumer"),
+    E31: _t("Fiscal credit"),
+    E32: _t("Consumer"),
+    E44: _t("Special regimes"),
+    E45: _t("Government"),
+    E46: _t("Export"),
+};
+// A 9-digit RNC or an 11-digit cédula, which is a natural person's RNC.
+const DOMINICAN_TAX_ID = /^(\d{9}|\d{11})$/;
+// DGII asks for the buyer's identity on a consumer invoice whose total reaches DOP 250,000.
+const CONSUMER_IDENTITY_THRESHOLD_DOP = 250000;
+
+function compactTaxId(value) {
+    return (value || "").replace(/[\s-]/g, "");
+}
+
+export function fiscalDocumentLabel(prefix) {
+    return DOCUMENT_NAMES[prefix] ? `${DOCUMENT_NAMES[prefix]} · ${prefix}` : prefix;
+}
+
+function fiscalFamily(order, pos) {
+    return (
+        order?.l10n_do_pos_fiscal_family ||
+        order?.session_id?.l10n_do_pos_fiscal_family ||
+        pos.session?.l10n_do_pos_fiscal_family
+    );
+}
+
+patch(PosStore.prototype, {
+    getDefaultPartnerId() {
+        const partnerId =
+            this.session.l10n_do_pos_fiscal_family &&
+            this.config.company_id.l10n_do_final_consumer_partner_id?.id;
+        return partnerId || super.getDefaultPartnerId(...arguments);
+    },
+    editPartnerContext(partner) {
+        const context = super.editPartnerContext(...arguments);
+        const taxId = compactTaxId(this.partnerSearchContext);
+        if (this.company.country_id?.code === "DO" && DOMINICAN_TAX_ID.test(taxId)) {
+            delete context.default_phone;
+            context.default_vat = taxId;
+            context.default_country_id = this.company.country_id.id;
+            context.default_focus = "vat";
+        }
+        return context;
+    },
+    async pay() {
+        const order = this.getOrder();
+        if (order && !this.checkL10nDoSale(order)) {
+            return;
+        }
+        return super.pay(...arguments);
+    },
+    /** Explain what keeps a Dominican sale from being invoiced, then open what fixes it. Return whether it can go on. */
+    checkL10nDoSale(order) {
+        if (!order.isL10nDoSale()) {
+            return true;
+        }
+        if (order.currency.round(order.priceIncl) < 0) {
+            this.dialog.add(AlertDialog, {
+                title: _t("Return a sale"),
+                body: _t("Use Refund from the orders list to return a sale."),
+            });
+            return false;
+        }
+        const issue = order.getL10nDoBuyerIssue();
+        if (!issue) {
+            return true;
+        }
+        const finalConsumer = order.isL10nDoFinalConsumer();
+        this.dialog.add(
+            AlertDialog,
+            { title: _t("Customer details needed"), body: issue },
+            { onClose: () => (finalConsumer ? this.selectPartner(order) : this.editPartner(order.getPartner())) }
+        );
+        return false;
+    },
+});
+
+patch(ResPartner.prototype, {
+    exactMatch(searchWord) {
+        const taxId = compactTaxId(searchWord);
+        return (
+            super.exactMatch(...arguments) ||
+            (this.company?.country_id?.code === "DO" &&
+                DOMINICAN_TAX_ID.test(taxId) &&
+                compactTaxId(this.vat) === taxId)
+        );
+    },
+});
+
+patch(PosOrder.prototype, {
+    setup(vals) {
+        super.setup(...arguments);
+        const refundedFamilies = [
+            ...new Set(
+                (this.lines || [])
+                    .map((line) => line.refunded_orderline_id?.order_id?.l10n_do_pos_fiscal_family)
+                    .filter(Boolean)
+            ),
+        ];
+        const hasSavedFamily = Object.prototype.hasOwnProperty.call(vals || {}, "l10n_do_pos_fiscal_family");
+        const sessionFamily = this.session
+            ? this.session.l10n_do_pos_fiscal_family
+            : this.config.l10n_do_pos_fiscal_family;
+        this.l10n_do_pos_fiscal_family = hasSavedFamily
+            ? vals.l10n_do_pos_fiscal_family
+            : this.isRefund && refundedFamilies.length === 1
+              ? refundedFamilies[0]
+              : sessionFamily || false;
+        if (this.l10n_do_pos_fiscal_family && !this.finalized) {
+            this.to_invoice = this.isL10nDoInvoiced();
+            if (this.isL10nDoSale() && !this.getL10nDoDocumentPrefix()) {
+                this.setL10nDoDocumentPrefix(this.getL10nDoDocumentChoices()[0]);
+            }
+        }
+    },
+    /**
+     * Every Dominican sale and return is invoiced; the invoice carries its NCF or e-NCF. Odoo does not
+     * issue the B-series credit note (B04) yet, so a B-series return is not invoiced.
+     */
+    isL10nDoInvoiced() {
+        return Boolean(this.l10n_do_pos_fiscal_family) && !(this.l10n_do_pos_fiscal_family === "b" && this.isRefund);
+    },
+    isL10nDoSale() {
+        return Boolean(this.l10n_do_pos_fiscal_family) && !this.isRefund;
+    },
+    isL10nDoFinalConsumer() {
+        const partner = this.getPartner();
+        return !partner || partner.id === this.config.company_id.l10n_do_final_consumer_partner_id?.id;
+    },
+    hasL10nDoTaxId() {
+        const partner = this.getPartner();
+        return Boolean(partner?.vat || partner?.additional_identifiers?.DO_CEDULA);
+    },
+    /** The documents the cashier can choose: any of the series for the final consumer, else the customer's. */
+    getL10nDoSelectableDocuments() {
+        return this.isL10nDoFinalConsumer()
+            ? SERIES_DOCUMENTS[this.l10n_do_pos_fiscal_family]
+            : this.getL10nDoDocumentChoices();
+    },
+    getL10nDoConsumerPrefix() {
+        return this.l10n_do_pos_fiscal_family === "e" ? "E32" : "B02";
+    },
+    /** The documents this customer can receive in the order's series, the proposed one first. */
+    getL10nDoDocumentChoices() {
+        const prefixes = this.getPartner()?.l10n_do_document_prefixes?.[this.l10n_do_pos_fiscal_family];
+        return prefixes?.length ? prefixes : [this.getL10nDoConsumerPrefix()];
+    },
+    getL10nDoDocumentPrefix() {
+        return this.l10n_do_pos_document_type_id?.doc_code_prefix || false;
+    },
+    setL10nDoDocumentPrefix(prefix) {
+        this.l10n_do_pos_document_type_id =
+            this.models["l10n_latam.document.type"].find((documentType) => documentType.doc_code_prefix === prefix) ||
+            false;
+    },
+    setPartner(partner) {
+        if (this.isL10nDoSale() && !partner) {
+            partner = this.config.company_id.l10n_do_final_consumer_partner_id || partner;
+        }
+        super.setPartner(partner);
+        if (this.isL10nDoSale()) {
+            this.setL10nDoDocumentPrefix(this.getL10nDoDocumentChoices()[0]);
+        }
+    },
+    /** Return what the customer's details lack for the chosen document, or false. */
+    getL10nDoBuyerIssue() {
+        const prefix = this.getL10nDoDocumentPrefix();
+        const partner = this.getPartner();
+        if ((prefix === "B01" || prefix === "E31") && !partner?.l10n_do_tax_id_valid) {
+            return this.hasL10nDoTaxId()
+                ? _t("The customer's RNC or cédula is not valid. Correct it to issue a fiscal credit invoice.")
+                : _t("Add the customer's RNC or cédula to issue a fiscal credit invoice.");
+        }
+        if (
+            prefix === "B02" &&
+            !partner?.l10n_do_tax_id_valid &&
+            this.currency.round(this.priceIncl) >= CONSUMER_IDENTITY_THRESHOLD_DOP
+        ) {
+            return _t("For sales of RD$250,000 or more, add the customer's RNC or cédula.");
+        }
+        return false;
+    },
+});
+
+patch(PaymentScreen.prototype, {
+    get isForcedToInvoice() {
+        return super.isForcedToInvoice || this.currentOrder.isL10nDoInvoiced();
+    },
+    onMounted() {
+        super.onMounted(...arguments);
+        const order = this.currentOrder;
+        if (order.l10n_do_pos_fiscal_family && order.isToInvoice() !== order.isL10nDoInvoiced()) {
+            order.setToInvoice(order.isL10nDoInvoiced());
+        }
+    },
+    get l10nDoDocumentLabel() {
+        const order = this.currentOrder;
+        const prefix = order.isL10nDoSale() && order.getL10nDoDocumentPrefix();
+        return prefix ? fiscalDocumentLabel(prefix) : "";
+    },
+    get l10nDoDocumentAccessibleName() {
+        return _t("Fiscal document: %(document)s", { document: this.l10nDoDocumentLabel });
+    },
+    async changeL10nDoDocument() {
+        const order = this.currentOrder;
+        const current = order.getL10nDoDocumentPrefix();
+        const prefix = await makeAwaitable(this.dialog, SelectionPopup, {
+            title: _t("Fiscal document"),
+            list: order.getL10nDoSelectableDocuments().map((choice) => ({
+                id: choice,
+                label: fiscalDocumentLabel(choice),
+                isSelected: choice === current,
+                item: choice,
+            })),
+        });
+        if (!prefix) {
+            return;
+        }
+        if (prefix !== order.getL10nDoConsumerPrefix() && order.isL10nDoFinalConsumer()) {
+            // A document other than consumer names its buyer: choose the customer first.
+            await this.pos.selectPartner(order);
+            if (order.isL10nDoFinalConsumer()) {
+                return;
+            }
+        }
+        if (!order.getL10nDoDocumentChoices().includes(prefix)) {
+            // The customer chosen afterwards cannot receive it: keep the customer's own document.
+            const fallback = order.getL10nDoDocumentChoices()[0];
+            order.setL10nDoDocumentPrefix(fallback);
+            this.notification.add(
+                _t("%(customer)s cannot receive %(document)s, so the sale uses %(fallback)s.", {
+                    customer: order.getPartner().name,
+                    document: fiscalDocumentLabel(prefix),
+                    fallback: fiscalDocumentLabel(fallback),
+                }),
+                { type: "warning" }
+            );
+            return;
+        }
+        order.setL10nDoDocumentPrefix(prefix);
+        await this.completeL10nDoDocument();
+    },
+    async addNewPaymentLine(paymentMethod, args = {}) {
+        // Check the sale before an electronic payment can capture money.
+        if (paymentMethod.payment_method_type !== "none" && !this.pos.checkL10nDoSale(this.currentOrder)) {
+            return false;
+        }
+        return super.addNewPaymentLine(...arguments);
+    },
+    async sendPaymentRequest(line) {
+        if (!this.pos.checkL10nDoSale(this.currentOrder)) {
+            return;
+        }
+        return super.sendPaymentRequest(...arguments);
+    },
+    /** Ask for the sale details the chosen document needs; the E series adds its own. */
+    async completeL10nDoDocument() {},
+});
+
+patch(OrderPaymentValidation.prototype, {
+    shouldDownloadInvoice() {
+        // The ticket carries the fiscal number, so the register does not download the invoice.
+        return !fiscalFamily(this.order, this.pos) && super.shouldDownloadInvoice(...arguments);
+    },
+    checkL10nDoBuyer() {
+        return this.pos.checkL10nDoSale(this.order);
+    },
+    async isOrderValid(isForceValidate) {
+        const order = this.order;
+        if (!this.checkL10nDoBuyer()) {
+            return false;
+        }
+        if (order.isL10nDoSale() && order.getL10nDoDocumentPrefix() === "B02" && this.pos.currency.name !== "DOP") {
+            this.pos.dialog.add(AlertDialog, {
+                title: _t("B02 is unavailable in this currency"),
+                body: _t("B02 sales in a foreign currency are not supported. Choose an approved DOP POS configuration."),
+            });
+            return false;
+        }
+        return super.isOrderValid(...arguments);
+    },
+});
+
+patch(GeneratePrinterData.prototype, {
+    generateReceiptData() {
+        const data = super.generateReceiptData(...arguments);
+        const refundOrigin = this.order.isRefund
+            ? this.order.lines.find((line) => line.refunded_orderline_id)?.refunded_orderline_id
+                  ?.order_id
+            : false;
+        const fiscalFamily =
+            this.order.l10n_do_pos_fiscal_family ||
+            this.order.session_id?.l10n_do_pos_fiscal_family ||
+            refundOrigin?.l10n_do_pos_fiscal_family;
+        if (fiscalFamily === "b" && this.order.finalized) {
+            data.extra_data.l10n_do_pos_fiscal_number =
+                this.order.l10n_do_pos_fiscal_number || false;
+            // The server reads both from the invoice or the return's credit note.
+            data.extra_data.l10n_do_pos_fiscal_status_message = this.order.l10n_do_pos_fiscal_status_message || false;
+            data.extra_data.l10n_do_pos_modified_ncf = this.order.l10n_do_pos_modified_ncf || false;
+        }
+        return data;
+    },
+});
+
+patch(TicketScreen.prototype, {
+    async onDoRefund() {
+        const sale = this.getSelectedOrder();
+        if (sale?.l10n_do_pos_fiscal_family === "b" && !sale.l10n_do_pos_fiscal_number) {
+            this.dialog.add(AlertDialog, {
+                title: _t("Refund"),
+                body: _t("This sale's invoice has no NCF yet. Return it once its invoice is posted."),
+            });
+            return;
+        }
+        await super.onDoRefund(...arguments);
+        const refund = this.pos.getOrder();
+        if (refund?.isRefund && refund.l10n_do_pos_fiscal_family === "b") {
+            // A reused empty order may carry the B02 of a new sale; the server credits a return with a B04.
+            refund.l10n_do_pos_document_type_id = false;
+        }
+    },
+});

@@ -51,7 +51,7 @@
                     <group>
                         <group>
                             <field name="company_id" domain="[('id', 'in', allowed_company_ids)]" readonly="id" options="{'no_create': True}"/>
-                            <field name="document_type_id" domain="[('country_id.code', '=', 'DO'), ('internal_type', '=', 'invoice'), ('doc_code_prefix', 'in', ['B01', 'B02'])]" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="document_type_id" domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02', 'B04'])]" readonly="id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
                         </group>
                         <group>

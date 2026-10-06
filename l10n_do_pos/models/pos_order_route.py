@@ -3,7 +3,7 @@
 
 from odoo import api, fields, models
 from odoo.addons.l10n_do_fiscal.models.res_company import INCOME_TYPES
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 _PROCESS_ORDER_CAPABILITY = object()
 _PROCESS_ORDER_CAPABILITY_KEY = "_l10n_do_pos_process_order_capability"
@@ -269,6 +269,14 @@ class PosOrder(models.Model):
         else:
             source_session = submitted_session
 
+        family = source_session.l10n_do_pos_fiscal_family
+        if family:
+            self._l10n_do_pos_ensure_buyer(incoming, source_session.company_id)
+            refund = bool(incoming.get("is_refund")) or any(
+                len(line) > 2 and line[0] in (0, 1) and line[2].get("refunded_orderline_id")
+                for line in incoming.get("lines", [])
+            )
+            incoming["to_invoice"] = self._l10n_do_pos_invoices(family, refund)
         capability_order = self.with_context(
             **{
                 _PROCESS_ORDER_CAPABILITY_KEY: _PROCESS_ORDER_CAPABILITY,
@@ -277,16 +285,49 @@ class PosOrder(models.Model):
         )
         return super(PosOrder, capability_order)._process_order(incoming, existing_order)
 
-    def action_pos_order_paid(self):
-        result = super().action_pos_order_paid()
-        for order in self:
-            order._l10n_do_pos_issue_fiscal_document()
+    @api.model
+    def _l10n_do_pos_invoices(self, family, refund):
+        """Every Dominican POS sale and return is invoiced, so its invoice or credit note carries the fiscal number."""
+        return bool(family)
+
+    def _l10n_do_pos_is_return(self):
+        self.ensure_one()
+        return self.is_refund or bool(self.lines.refunded_orderline_id)
+
+    @api.model
+    def _l10n_do_pos_ensure_buyer(self, order, company):
+        """A Dominican sale without an existing customer is the company's final consumer's."""
+        partner = self.env["res.partner"].browse(order.get("partner_id") or 0).exists()
+        if not partner:
+            final_consumer = company.l10n_do_final_consumer_partner_id
+            if not final_consumer:
+                raise ValidationError(self.env._("Set up the company's final consumer before using this POS."))
+            order["partner_id"] = final_consumer.id
+        return order
+
+    def update_order_partner(self, order):
+        result = super().update_order_partner(order)
+        session = self.env["pos.session"].browse(order.get("session_id") or 0).exists()
+        if session.l10n_do_pos_fiscal_family:
+            # Native code drops a deleted customer and the invoice with it; a Dominican sale keeps both.
+            self._l10n_do_pos_ensure_buyer(order, session.company_id)
         return result
 
-    def _l10n_do_pos_issue_fiscal_document(self):
-        """Cooperative adapter hook invoked once after native payment validation."""
+    def _process_saved_order(self, draft):
         self.ensure_one()
+        if (
+            not draft
+            and self.l10n_do_pos_fiscal_family
+            and not self._l10n_do_pos_is_return()
+            and self.currency_id.compare_amounts(self.amount_total, 0) < 0
+        ):
+            raise UserError(self.env._("Use Refund from the orders list to return a sale."))
+        return super()._process_saved_order(draft)
+
+    def _generate_order_invoice(self):
+        # Every path that pays an order, including a return made from the back office, invoices it here.
         if self.l10n_do_pos_fiscal_family:
-            raise UserError(
-                self.env._("The selected fiscal document family is unavailable. Contact your POS administrator.")
-            )
+            to_invoice = self._l10n_do_pos_invoices(self.l10n_do_pos_fiscal_family, self._l10n_do_pos_is_return())
+            if self.to_invoice != to_invoice:
+                self.to_invoice = to_invoice
+        return super()._generate_order_invoice()

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class PosConfig(models.Model):
@@ -19,6 +19,12 @@ class PosConfig(models.Model):
     def _compute_l10n_do_pos_fiscal_route_available(self):
         for config in self:
             config.l10n_do_pos_fiscal_route_available = config.company_id.account_fiscal_country_id.code == "DO"
+
+    @api.constrains("l10n_do_pos_fiscal_family", "set_tip_after_payment")
+    def _check_l10n_do_pos_tip_timing(self):
+        # The sale's invoice carries its fiscal number when it is paid, so a later tip would change it.
+        if self.filtered(lambda config: config.l10n_do_pos_fiscal_family and config.set_tip_after_payment):
+            raise ValidationError(self.env._("With a Dominican fiscal family, the tip is recorded before payment."))
 
     def _get_forbidden_change_fields(self):
         return [*super()._get_forbidden_change_fields(), "l10n_do_pos_fiscal_family"]
@@ -51,3 +57,12 @@ class PosConfig(models.Model):
                         self.env._("Resolve pending fiscal outcomes before changing the fiscal document family.")
                     )
         return super().write(vals)
+
+    def get_limited_partners_loading(self, offset=0):
+        partner_ids = super().get_limited_partners_loading(offset)
+        for config in self:
+            family = config.current_session_id.l10n_do_pos_fiscal_family or config.l10n_do_pos_fiscal_family
+            partner = config.company_id.l10n_do_final_consumer_partner_id
+            if family and partner and (partner.id,) not in partner_ids:
+                partner_ids.append((partner.id,))
+        return partner_ids

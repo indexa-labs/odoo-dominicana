@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <field name="property_account_position_id" position="after">
                 <field name="l10n_do_fiscal_tax_regime" invisible="'DO' not in fiscal_country_codes or parent_id or country_id != %(base.do)d"/>
+                <field name="l10n_do_default_document" invisible="'DO' not in fiscal_country_codes or parent_id"/>
             </field>
         </field>
     </record>

@@ -1,16 +1,25 @@
 {
     "name": "Dominican B-series Point of Sale",
     "summary": "Assigns online B-series NCFs to native POS sales",
-    "version": "20.0.1.0.0",
+    "version": "20.0.2.0.0",
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
     "depends": ["point_of_sale", "l10n_do_fiscal"],
-    "data": ["views/pos_config_views.xml", "views/pos_order_views.xml", "views/pos_receipt_templates.xml"],
+    "data": [
+        "views/pos_config_views.xml",
+        "views/pos_order_views.xml",
+        "views/pos_receipt_templates.xml",
+        "views/res_partner_views.xml",
+    ],
     "uninstall_hook": "uninstall_hook",
     "assets": {
         "point_of_sale._assets_pos": [
-            "l10n_do_pos/static/src/js/pos_b_series.js",
+            "l10n_do_pos/static/src/js/fiscal_document.js",
+            "l10n_do_pos/static/src/xml/fiscal_document.xml",
+        ],
+        "web.assets_tests": [
+            "l10n_do_pos/static/tests/tours/**/*",
         ],
     },
     "installable": True,

@@ -1,19 +1,29 @@
 # Dominican B-series POS
 
-This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order, and assigns B01/B02 NCFs to paid native Odoo 20 POS orders through the country extension's existing allocator. It retains the order as the fiscal origin, includes the assigned NCF on its receipt, and links a later invoice to that same assignment. Native POS payments and session accounting remain the accounting owners.
+This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order. Every sale at a register with a fiscal family is an ordinary Odoo invoice, as in the Argentinian and Peruvian registers. In a B-series session the invoice receives its B01 or B02 from the country extension's invoice allocator when it posts, and the ticket shows that NCF. Native POS payments and session accounting remain the accounting owners.
 
 ## Installation
 
+Install it only on a new Odoo Community 20.0 database. There is no upgrade path from earlier versions of these add-ons.
+
 Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.
 
-Record the company's B01/B02 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.
+Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.
 
-## Supported behavior and recovery
+## Choosing the fiscal document
 
-The current slice supports online B01/B02 sales in Dominican pesos. B01 requires a valid Dominican buyer identifier. The implemented B02 policy requires one at or above DOP 250,000 before tax; unsupported currency or identifier cases refuse validation before allocating a number.
+Every sale starts with the company's final consumer as a "Consumer · B02". The Invoice button is on and locked, because every sale is invoiced; an anonymous sale is invoiced to the final consumer.
 
-A repeated paid-order synchronization retains its original NCF. A later individual invoice uses the POS assignment rather than reserving another number. An order first received after its source session was closed is held for review. Refunds retain their original family but remain held until B correction support is implemented; they do not allocate a replacement sale NCF.
+Beside it, the payment screen shows the fiscal document. Tapping it offers B02 and B01. Choosing "Fiscal credit · B01" with the final consumer opens the customer list first; search by RNC, cédula, or name, and the B01 applies once a customer is chosen. A 9- or 11-digit search fills a new customer's tax ID, and the customer's details show their "Default Fiscal Document" for Dominican companies. Choosing a customer applies their default, or B01 when they have a Dominican RNC or cédula and B02 otherwise. The back-office invoice proposes the same document from the same rule.
 
-Assigned and held outcomes retain their source records. Uninstalling the add-on or a parent dependency is refused when fiscal history or an active B session would be erased. An empty, closed B session can be removed through native module removal.
+B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, taxes included, reaches DOP 250,000, the basis the DGII sets for consumer invoices, and B02 sales in a foreign currency are not supported. The register explains what is missing and opens the customer's details before taking money; the invoice allocator refuses the same cases before assigning a number.
 
-Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.
+## Returns and recovery
+
+A return of a B-series sale is invoiced too: its native credit note reverses the sale's invoice and receives a B04 from the same allocator when it posts. The ticket shows the B04 and the modified NCF of the sale. A return is allowed once the sale's invoice is posted with its NCF, and partial returns each get their own B04.
+
+A sale with a negative total that is not a return is refused, at the register and on the server: use Refund from the orders list. A tip is recorded before payment, because the invoice carries the NCF once the sale is paid.
+
+A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.
+
+A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.

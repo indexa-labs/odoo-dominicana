@@ -8,8 +8,8 @@
             <xpath expr="//notebook" position="before">
                 <group string="B-series fiscal document" invisible="l10n_do_pos_fiscal_family != 'b'">
                     <field name="l10n_do_pos_document_type_id" readonly="1"/>
-                    <field name="l10n_do_pos_fiscal_state" readonly="1"/>
                     <field name="l10n_do_pos_fiscal_number" readonly="1" invisible="not l10n_do_pos_fiscal_number"/>
+                    <field name="l10n_do_pos_modified_ncf" readonly="1" invisible="not l10n_do_pos_modified_ncf"/>
                     <field name="l10n_do_pos_fiscal_status_message" readonly="1" invisible="not l10n_do_pos_fiscal_status_message"/>
                     <field name="l10n_do_pos_fiscal_family" invisible="1"/>
                 </group>

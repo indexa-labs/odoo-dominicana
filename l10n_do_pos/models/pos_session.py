@@ -56,45 +56,13 @@ class PosSession(models.Model):
         models_to_load = super()._load_pos_data_models(config)
         return [*models_to_load, "l10n_latam.document.type"]
 
-    def _create_partial_reversal_move_from_session_closing(self, order):
-        self.ensure_one()
-        order.ensure_one()
-        if not (order.l10n_do_pos_fiscal_family == "b" and order.l10n_do_pos_fiscal_state == "assigned"):
-            return super()._create_partial_reversal_move_from_session_closing(order)
-
-        if not self.env.su:
-            order.check_access("read")
-            order.check_access("write")
-            self.check_access("read")
-            if order.account_move:
-                order.account_move.check_access("read")
-
-        number = order._l10n_do_pos_find_assigned_ncf()
-        invoice = order.account_move
-        if not (
-            number
-            and order.session_id == self
-            and self.state == "closed"
-            and order.state in {"paid", "done", "invoiced"}
-            and order.is_singly_invoiced
-            and invoice
-            and invoice.state == "posted"
-            and invoice.move_type == "out_invoice"
-            and invoice.company_id == order.company_id == self.company_id
-            and invoice.pos_order_ids == order
-            and invoice.l10n_do_fiscal_ncf_number_id == number
-            and number.pos_order_id == order
-            and number.company_id == order.company_id
-            and number.document_type_id == order.l10n_do_pos_document_type_id
-            and (self.env.su or order.company_id in self.env.companies)
-        ):
-            raise AccessError(
-                self.env._("Session accounting can use only the posted invoice for this retained B-series sale.")
-            )
-
-        if self.env.su:
-            return super()._create_partial_reversal_move_from_session_closing(order)
-
-        # The native helper already creates the reversal with sudo. Elevate only its
-        # session-move lookup after validating the ordinary POS user's source access.
-        return super(PosSession, self.sudo())._create_partial_reversal_move_from_session_closing(order)
+    def _prepare_session_move_vals(self, orders):
+        values = super()._prepare_session_move_vals(orders)
+        # The session's aggregate move only accounts for sales whose invoices carry the fiscal numbers.
+        if orders and self.l10n_do_pos_fiscal_family:
+            if orders[0].is_refund_or_negative():
+                values["pos_session_refunds_id"] = self.id
+            else:
+                values["pos_session_sales_id"] = self.id
+            values["l10n_latam_document_type_id"] = False
+        return values

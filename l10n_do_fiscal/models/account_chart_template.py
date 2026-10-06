@@ -148,6 +148,7 @@ class AccountChartTemplate(models.AbstractModel):
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)
         (company or self.env.company)._l10n_do_fiscal_preset_tax_metadata()
+        (company or self.env.company)._l10n_do_fiscal_ensure_final_consumer()
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
         return result

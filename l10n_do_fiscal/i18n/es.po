@@ -6,14 +6,27 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-06 13:03+0000\n"
-"PO-Revision-Date: 2026-10-06 13:03+0000\n"
+"POT-Creation-Date: 2026-10-06 15:29+0000\n"
+"PO-Revision-Date: 2026-10-06 15:29+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"%(partner)s cannot have %(document)s as the default fiscal document. Fiscal "
+"Credit and Government need an RNC or cédula, Special Regimes needs a "
+"special-regime buyer identity, and Export needs a customer abroad."
+msgstr ""
+"%(partner)s no puede tener %(document)s como comprobante por defecto. "
+"Crédito Fiscal y Gubernamental necesitan un RNC o cédula, Regímenes "
+"Especiales necesita una identidad de comprador de régimen especial y "
+"Exportación necesita un cliente en el exterior."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_withholding_review
@@ -44,6 +57,12 @@ msgstr ""
 "La factura B02 por un importe igual o superior a DOP 250,000 requiere un RNC"
 " o una cédula dominicanos válidos; no se admiten casos con identidad "
 "extranjera."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "A B04 credit note must reverse a B01 or B02 invoice."
+msgstr "Una nota de crédito B04 debe revertir una factura B01 o B02."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -217,10 +236,12 @@ msgstr "Asignaciones de NCF serie B"
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
-msgid "B-number assignment supports B01 and B02 customer invoices only."
+msgid ""
+"B-number assignment supports B01 and B02 invoices and the B04 credit notes "
+"of them."
 msgstr ""
-"La asignación de NCF serie B admite únicamente facturas de cliente B01 y "
-"B02."
+"La asignación de NCF de la serie B admite facturas B01 y B02 y sus notas de "
+"crédito B04."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
@@ -259,6 +280,13 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "B02 and B04 sequences do not expire; leave the expiry date empty."
+msgstr ""
+"Las secuencias B02 y B04 no vencen; deja vacía la fecha de vencimiento."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
 "B02 consumer invoices in a foreign currency are not supported until the DGII"
@@ -266,13 +294,6 @@ msgid ""
 msgstr ""
 "Los comprobantes B02 de consumidor final en moneda extranjera no están "
 "disponibles hasta que la base del umbral se determine con la DGII."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "B02 sequences do not have a manually entered expiry date."
-msgstr ""
-"Las secuencias B02 no llevan una fecha de vencimiento ingresada manualmente."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
@@ -333,9 +354,21 @@ msgstr ""
 "RNC no determina el régimen."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__consumer
+msgid "Consumer"
+msgstr "Consumo"
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_res_partner
 msgid "Contact"
 msgstr "Contacto"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_final_consumer_partner_id
+msgid "Contact without an RNC for consumer invoices and point-of-sale sales."
+msgstr ""
+"Contacto sin RNC para las facturas de consumo y las ventas del punto de "
+"venta."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -375,6 +408,12 @@ msgid "DGII Reference"
 msgstr "Referencia de la DGII"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_document
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_default_document
+msgid "Default Fiscal Document"
+msgstr "Comprobante por defecto"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_default_income_type
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__l10n_do_fiscal_default_income_type
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
@@ -404,6 +443,16 @@ msgstr "Nombre para mostrar"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__state
 msgid "Disposition"
 msgstr "Disposición"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_document_prefixes
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_document_prefixes
+msgid ""
+"Document prefixes this buyer can receive in each series, the proposed one "
+"first."
+msgstr ""
+"Comprobantes que puede recibir este comprador en cada serie, primero el "
+"propuesto."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__document_type_id
@@ -446,6 +495,12 @@ msgid "Draft"
 msgstr "Borrador"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_document_prefixes
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_document_prefixes
+msgid "Eligible Fiscal Documents"
+msgstr "Comprobantes disponibles"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "Enable LATAM documents on this journal before posting the invoice."
@@ -455,10 +510,10 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "Enter the expiry date shown on the DGII B01 authorization."
+msgid "Enter the expiry date shown on the DGII %(prefix)s authorization."
 msgstr ""
-"Indica la fecha de vencimiento que aparece en la autorización B01 de la "
-"DGII."
+"Indica la fecha de vencimiento que aparece en la autorización %(prefix)s de "
+"la DGII."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -508,10 +563,29 @@ msgid "Exhausted"
 msgstr "Agotada"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
+msgid ""
+"Expiry date of a B01 sequence. Under DGII Norma General 06-2018, article 9, "
+"B02 and B04 do not expire."
+msgstr ""
+"Fecha de vencimiento de una secuencia B01. Según el artículo 9 de la Norma "
+"General 06-2018 de la DGII, las B02 y B04 no vencen."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__export
+msgid "Export"
+msgstr "Exportación"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__03
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__03
 msgid "Extraordinary income"
 msgstr "Ingresos extraordinarios"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_final_consumer_partner_id
+msgid "Final Consumer"
+msgstr "Consumidor final"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__02
@@ -523,6 +597,11 @@ msgstr "Ingresos financieros"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_start
 msgid "First Number"
 msgstr "Número inicial"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__fiscal_credit
+msgid "Fiscal Credit"
+msgstr "Crédito Fiscal"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -546,6 +625,11 @@ msgstr "Datos fiscales de origen"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
 msgid "From"
 msgstr "Desde"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__government
+msgid "Government"
+msgstr "Gubernamental"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
@@ -782,8 +866,8 @@ msgstr "No facturable"
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "Only Dominican B01 and B02 invoice authorizations are supported."
-msgstr "Solo se admiten autorizaciones de factura dominicanas B01 y B02."
+msgid "Only Dominican B01, B02, and B04 authorizations are supported."
+msgstr "Solo se admiten autorizaciones dominicanas B01, B02 y B04."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -843,6 +927,25 @@ msgstr "Línea de retención al registrar pago"
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_withholding_line
 msgid "Payment withholding line"
 msgstr "Línea de retención del pago"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Post the original B invoice with its NCF before its B04 credit note."
+msgstr ""
+"Confirma la factura B original con su NCF antes de su nota de crédito B04."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_default_document
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_default_document
+msgid ""
+"Proposed on this customer's invoices and point-of-sale invoices, where it "
+"can still be changed. When empty, a customer with an RNC or cédula gets "
+"Fiscal Credit, and anyone else gets Consumer."
+msgstr ""
+"Se propone en las facturas de este cliente y en las del punto de venta, "
+"donde todavía se puede cambiar. Si está vacío, un cliente con RNC o cédula "
+"recibe Crédito Fiscal y cualquier otro recibe Consumo."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -934,6 +1037,11 @@ msgstr "No tienes permiso para acceder a este documento."
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__source_digest
 msgid "Source digest"
 msgstr "Huella del origen"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__special_regime
+msgid "Special Regimes"
+msgstr "Regímenes Especiales"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__state
@@ -1069,10 +1177,34 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"The default fiscal document %(document)s no longer applies to this customer "
+"and was cleared."
+msgstr ""
+"El comprobante por defecto %(document)s ya no corresponde a este cliente y "
+"se quitó."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The expiry date cannot precede the authorization date."
 msgstr ""
 "La fecha de vencimiento no puede ser anterior a la fecha de autorización."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "The final consumer must belong to the company and have no tax ID."
+msgstr ""
+"El consumidor final debe pertenecer a la empresa y no tener RNC ni otra "
+"identificación fiscal."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid "The final consumer must have no RNC or other tax ID."
+msgstr "El consumidor final no puede tener RNC ni otra identificación fiscal."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1316,6 +1448,12 @@ msgstr ""
 "ITBIS y una de ISR."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_tax_id_valid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_tax_id_valid
+msgid "Valid RNC or Cédula"
+msgstr "RNC o cédula válido"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 msgid "Valid Through"
 msgstr "Válida hasta"
@@ -1323,7 +1461,7 @@ msgstr "Válida hasta"
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Valid Through (B01 Only)"
-msgstr "Válida hasta (solo B01)"
+msgstr "Válido hasta (solo B01)"
 
 #. module: l10n_do_fiscal
 #. odoo-python
