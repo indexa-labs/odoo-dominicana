@@ -146,8 +146,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if vals_list:
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         if "default_owner_database_uuid" in self.env.context:
             raise ValidationError(
                 self.env._("The database owner is assigned by Odoo and cannot be supplied by a caller.")
@@ -337,7 +335,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     def _take_next_number(self, invoice_date):
         self.ensure_one()
-        self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         self.env.cr.execute(
             f"SELECT state, next_number, sequence_end, valid_through, owner_database_uuid "
             f"FROM {self._table} WHERE id = %s FOR UPDATE",
@@ -371,8 +368,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         return next_number
 
     def write(self, vals):
-        if vals:
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         internal_write = (
             self.env.su
             and self.env.context.get("l10n_do_fiscal_authorization_internal")
@@ -420,7 +415,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_only_draft_authorizations(self):
-        self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         namespaces = sorted({(authorization.issuer_rnc, authorization.document_type_id.id) for authorization in self})
         for issuer_rnc, document_type_id in namespaces:
             self._lock_namespace(issuer_rnc, document_type_id)

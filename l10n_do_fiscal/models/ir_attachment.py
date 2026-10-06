@@ -16,7 +16,6 @@ class IrAttachment(models.Model):
             if values.get("res_model") == authorization_model and values.get("res_id")
         }
         if owner_ids:
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
             inaccessible_owners = self._inaccessible_comodel_records({authorization_model: owner_ids}, "write")
             if any(inaccessible_owners):
                 raise AccessError(self.env._("Sorry, you are not allowed to access this document."))
@@ -64,10 +63,6 @@ class IrAttachment(models.Model):
             return super().write(vals)
         self.check_access("write")
         authorization_attachments = self.filtered_domain([("res_model", "=", "l10n_do_fiscal.ncf.authorization")])
-        creates_authorization_link = vals.get("res_model") == "l10n_do_fiscal.ncf.authorization"
-        changes_authorization_link = "res_id" in vals and bool(authorization_attachments)
-        if authorization_attachments or creates_authorization_link or changes_authorization_link:
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         if authorization_attachments:
             locked_attachments = authorization_attachments._l10n_do_fiscal_lock_authorization_evidence()
             if locked_attachments._l10n_do_fiscal_has_accepted_authorization():
@@ -82,7 +77,6 @@ class IrAttachment(models.Model):
         authorization_attachments = self.filtered_domain([("res_model", "=", "l10n_do_fiscal.ncf.authorization")])
         if not authorization_attachments:
             return
-        self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         locked_attachments = authorization_attachments._l10n_do_fiscal_lock_authorization_evidence()
         if locked_attachments._l10n_do_fiscal_has_accepted_authorization():
             raise UserError(

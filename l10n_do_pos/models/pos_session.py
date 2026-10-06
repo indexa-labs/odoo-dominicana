@@ -32,7 +32,6 @@ class PosSession(models.Model):
                     self.env._("Another POS configuration update is in progress. Retry opening the session.")
                 )
             config.invalidate_recordset()
-            config._l10n_do_pos_check_fiscal_route_admission(config.l10n_do_pos_fiscal_family)
             prepared_values.append(
                 {
                     **vals,

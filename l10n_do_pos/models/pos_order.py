@@ -137,11 +137,6 @@ class PosOrder(models.Model):
     def write(self, vals):
         trusted_process = self.env.context.get(_PROCESS_ORDER_CAPABILITY_KEY) is _PROCESS_ORDER_CAPABILITY
         trusted_fiscal_state = self.env.context.get(_FISCAL_STATE_CAPABILITY_KEY) is _FISCAL_STATE_CAPABILITY
-        if vals.get("l10n_do_pos_fiscal_family") == "b" or (
-            {"l10n_do_pos_fiscal_state", "l10n_do_pos_fiscal_hold_reason"}.intersection(vals)
-            and any(order.l10n_do_pos_fiscal_family == "b" for order in self)
-        ):
-            self._l10n_do_pos_require_b_module_fence()
         if "l10n_do_pos_document_type_id" in vals and not trusted_process:
             raise AccessError(self.env._("Select the B-series document type in the POS sale flow."))
         if {
@@ -179,10 +174,6 @@ class PosOrder(models.Model):
             ):
                 raise ValidationError(self.env._("A B-series document type requires the B-series POS route."))
         return orders
-
-    @api.model
-    def _l10n_do_pos_require_b_module_fence(self):
-        return self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal", "l10n_do_pos"))
 
     def _l10n_do_pos_source_value_matches(self, field_name, value):
         self.ensure_one()
@@ -452,7 +443,6 @@ class PosOrder(models.Model):
             raise UserError(self.env._("B-series POS issuance is available only for a Dominican company."))
 
     def _l10n_do_pos_set_fiscal_status(self, state, hold_reason=False):
-        self._l10n_do_pos_require_b_module_fence()
         return self.with_context(**{_FISCAL_STATE_CAPABILITY_KEY: _FISCAL_STATE_CAPABILITY}).write(
             {
                 "l10n_do_pos_fiscal_state": state,
@@ -463,7 +453,6 @@ class PosOrder(models.Model):
     def _l10n_do_pos_issue_b_number(self):
         self.ensure_one()
         self._l10n_do_pos_check_issue_access()
-        self._l10n_do_pos_require_b_module_fence()
         if not self.try_lock_for_update():
             raise UserError(self.env._("Another POS fiscalization attempt is in progress. Retry after it finishes."))
         self.invalidate_recordset()

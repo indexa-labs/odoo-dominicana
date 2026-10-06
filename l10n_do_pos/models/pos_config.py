@@ -23,12 +23,6 @@ class PosConfig(models.Model):
     def _get_forbidden_change_fields(self):
         return [*super()._get_forbidden_change_fields(), "l10n_do_pos_fiscal_family"]
 
-    def _l10n_do_pos_check_fiscal_route_admission(self, family):
-        """Let the selected family fence its native module lifecycle."""
-        self.ensure_one()
-        if family == "b":
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal", "l10n_do_pos"))
-
     def _l10n_do_pos_unresolved_order_domain(self):
         """Return native POS states that still own an unresolved fiscal sale."""
         return [
@@ -51,7 +45,6 @@ class PosConfig(models.Model):
                 new_family = vals["l10n_do_pos_fiscal_family"] or False
                 if new_family == config.l10n_do_pos_fiscal_family:
                     continue
-                config._l10n_do_pos_check_fiscal_route_admission(new_family)
                 unresolved_orders = self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain())
                 if unresolved_orders.filtered(lambda order: order._l10n_do_pos_fiscal_route_is_unresolved()):
                     raise UserError(

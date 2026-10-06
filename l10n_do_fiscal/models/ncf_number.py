@@ -59,8 +59,6 @@ class L10nDoFiscalNcfNumber(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if vals_list:
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal",))
         if not (self.env.su and self.env.context.get("l10n_do_fiscal_internal_create")):
             raise AccessError(self.env._("NCF assignments can only be created by the invoice posting workflow."))
         prepared_values = [self._l10n_do_fiscal_prepare_create_values(vals) for vals in vals_list]

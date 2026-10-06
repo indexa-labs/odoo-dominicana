@@ -54,7 +54,6 @@ class AccountPayment(models.Model):
         country_lines = self.withholding_line_ids.filtered("tax_id.l10n_do_fiscal_withholding_role")
         if not bills and not country_lines:
             return
-        self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(["l10n_do_fiscal"])
         bills._l10n_do_fiscal_lock_withholding()
         if self.withhold == "payment":
             return

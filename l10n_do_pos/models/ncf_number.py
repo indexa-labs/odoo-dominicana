@@ -25,12 +25,6 @@ class L10nDoFiscalNcfNumber(models.Model):
         index=True,
     )
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        if any(vals.get("pos_order_id") for vals in vals_list):
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(("l10n_do_fiscal", "l10n_do_pos"))
-        return super().create(vals_list)
-
     @api.model
     def _l10n_do_fiscal_prepare_create_values(self, vals):
         if not vals.get("pos_order_id"):

@@ -2,18 +2,10 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, models
-from odoo.addons.base.models.ir_module import assert_log_admin_access
 
 
 class IrModuleModule(models.Model):
     _inherit = "ir.module.module"
-
-    @assert_log_admin_access
-    def button_uninstall(self):
-        modules_to_remove = self | self.downstream_dependencies()
-        if "l10n_do_pos" in modules_to_remove.mapped("name"):
-            self._l10n_do_pos_assert_no_retained_history()
-        return super().button_uninstall()
 
     @api.model
     def _l10n_do_pos_has_retained_history(self):

@@ -97,16 +97,12 @@ class PosOrder(models.Model):
                     origin_session = source_session
             values["l10n_do_pos_fiscal_family"] = family
             values["l10n_do_pos_origin_session_id"] = origin_session.id or False
-            if session:
-                session.config_id._l10n_do_pos_check_fiscal_route_admission(family)
             prepared_values.append(values)
         orders = super().create(prepared_values)
         orders._l10n_do_pos_inherit_refund_routes()
         return orders
 
     def _refund(self):
-        for order in self:
-            order.config_id._l10n_do_pos_check_fiscal_route_admission(order.l10n_do_pos_fiscal_family)
         refund_orders = super()._refund()
         refund_orders._l10n_do_pos_inherit_refund_routes()
         return refund_orders
@@ -211,7 +207,6 @@ class PosOrder(models.Model):
         ):
             raise AccessError(self.env._("A POS refund must stay within its original configuration and company."))
 
-        source_session.config_id._l10n_do_pos_check_fiscal_route_admission(source_order.l10n_do_pos_fiscal_family)
         values = {"l10n_do_pos_fiscal_family": source_order.l10n_do_pos_fiscal_family}
         values["l10n_do_fiscal_income_type"] = source_order.l10n_do_fiscal_income_type
         values["l10n_do_pos_origin_session_id"] = source_session.id if source_session != target_session else False

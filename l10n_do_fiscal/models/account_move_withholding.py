@@ -401,8 +401,6 @@ class AccountMove(models.Model):
             )
 
     def _post(self, soft=True):
-        if (self | self.reversed_entry_id).filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding()):
-            self.env["ir.module.module"]._l10n_do_fiscal_require_installed_modules(["l10n_do_fiscal"])
         bills = self.reversed_entry_id.filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding())
         bills._l10n_do_fiscal_lock_withholding()
         for move in self.filtered("origin_payment_id"):
