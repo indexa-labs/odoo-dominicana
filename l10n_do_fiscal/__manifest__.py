@@ -1,7 +1,7 @@
 {
     "name": "Dominican Republic Fiscal Extension",
     "summary": "B-series authorization records and online invoice assignment",
-    "version": "20.0.3.0.0",
+    "version": "20.0.3.1.0",
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
@@ -16,6 +16,18 @@
         "views/res_partner_views.xml",
         "wizards/account_payment_register_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "l10n_do_fiscal/static/src/taxpayer_lookup/*",
+        ],
+        # The point of sale edits customers in the same form, so it needs the same field.
+        "point_of_sale._assets_pos": [
+            "l10n_do_fiscal/static/src/taxpayer_lookup/*",
+        ],
+        "web.assets_tests": [
+            "l10n_do_fiscal/static/tests/tours/*",
+        ],
+    },
     "uninstall_hook": "uninstall_hook",
     "post_init_hook": "post_init_hook",
     "installable": True,

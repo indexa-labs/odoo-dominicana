@@ -12,4 +12,5 @@ from . import (
     pos_session,
     res_company,
     res_partner,
+    res_users,
 )

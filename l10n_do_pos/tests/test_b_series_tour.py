@@ -1,6 +1,7 @@
 """Browser tour for a B-series register on Odoo 20."""
 
 from odoo import Command, fields
+from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -114,6 +115,8 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
         return self.env["pos.order"].search([("uuid", "=", uuid)])
 
     def test_cashier_invoices_a_fiscal_credit_sale_as_b01(self):
+        # A typed RNC looks up the taxpayer directory; the tour never reaches the real one.
+        self.enterContext(fake_taxpayer_directory({}))
         self.start_pos_tour("l10n_do_pos_fiscal_credit_sale", pos_config=self.main_pos_config)
         order = self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id)])
         self.assertEqual(order.partner_id, self.rnc_customer)

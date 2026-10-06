@@ -6,14 +6,48 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-06 15:29+0000\n"
-"PO-Revision-Date: 2026-10-06 15:29+0000\n"
+"POT-Creation-Date: 2026-10-06 15:47+0000\n"
+"PO-Revision-Date: 2026-10-06 15:47+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: l10n_do_fiscal
+#: model:ir.module.module,description:base.module_l10n_do_fiscal
+msgid ""
+"# Dominican Republic Fiscal Extension\n"
+"\n"
+"This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs without Timbro.\n"
+"\n"
+"It supports fresh Odoo 20 Community databases only; there is no migration from earlier versions. In particular, a Dominican contact whose tax ID is an 11-digit cédula is a person rather than a company, and an existing database does not recompute that for the contacts it already has.\n"
+"\n"
+"## Taxpayer lookup\n"
+"\n"
+"For a Dominican company, the contact form looks up taxpayers in Indexa's public taxpayer directory, as Odoo's Partner Autocomplete does for companies elsewhere. Typing three or more characters of a name, or a complete 9-digit RNC or 11-digit cédula in the name or tax ID field, suggests matching taxpayers with their commercial name and RNC. Choosing one fills the contact:\n"
+"\n"
+"- the name, from the registered name;\n"
+"- the tax ID and the country, Dominican Republic; a cédula makes the contact a person;\n"
+"- the DGII status, the payment regime the directory lists, and the date of the lookup.\n"
+"\n"
+"The directory's payment regime is an observation. It never sets the confirmed \"Dominican Tax Regime\", which decides, for example, the professional-services withholding. When the two differ, the contact's Sales & Purchase tab says which regime the directory lists, and the user confirms the regime.\n"
+"\n"
+"When the directory's RNC or cédula does not pass the directory's or Odoo's check, only the name is filled, and Odoo says so, so the contact can always be saved.\n"
+"\n"
+"Typing an RNC or cédula without choosing a suggestion fills an empty name and the DGII status; a name the user typed stays. When the DGII lists the taxpayer as anything but ACTIVO, for example SUSPENDIDO, the contact shows a warning, which never blocks saving or invoicing. A new tax ID clears what was looked up for the previous one. If the new tax ID or country rules out the contact's \"Default Fiscal Document\", saving clears it and notes it on the contact.\n"
+"\n"
+"A contact abroad keeps Partner Autocomplete's suggestions when that add-on is installed; a Dominican contact, or one without a country, uses this lookup instead, so only one list of suggestions appears. Companies outside the Dominican Republic keep Partner Autocomplete.\n"
+"\n"
+"### What is sent and when\n"
+"\n"
+"Odoo calls `https://api.indexa.do/v1/taxpayers` from the server, without a credential, and sends only the RNC, cédula, or name the user typed. Emails, phone-like text, and incomplete numbers are never sent. The system parameter `l10n_do_fiscal.taxpayer_directory_url` changes that address.\n"
+"\n"
+"Each request waits at most 2 seconds to connect and 3 seconds for the answer. Each Odoo worker keeps answers for 60 seconds and never keeps errors. When the directory asks Odoo to wait, every lookup waits until the time it gives; after three failures in a row, lookups pause for 30 seconds; and each user can make 30 directory requests a minute. The suggestions then say briefly why nothing was found, and the contact can still be saved as typed. A taxpayer the directory does not list may still be registered with the DGII.\n"
+"\n"
+"The lookup is advisory. It is not a DGII certification and does not prove compliance; Timbro verifies the buyer again when it issues an e-CF. Only users who can create contacts can look up taxpayers.\n"
+msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -393,6 +427,12 @@ msgid "Created on"
 msgstr "Creado el"
 
 #. module: l10n_do_fiscal
+#. odoo-javascript
+#: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
+msgid "Cédula"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
 msgid "DGII Classification"
 msgstr "Clasificación DGII"
@@ -408,6 +448,12 @@ msgid "DGII Reference"
 msgstr "Referencia de la DGII"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_status
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_status
+msgid "DGII Status"
+msgstr "Estado en la DGII"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_document
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_default_document
 msgid "Default Fiscal Document"
@@ -419,6 +465,12 @@ msgstr "Comprobante por defecto"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "Default Income Type"
 msgstr "Tipo de ingreso predeterminado"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_payment_regime_differs
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_payment_regime_differs
+msgid "Directory Lists Another Regime"
+msgstr "El directorio indica otro régimen"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__display_name
@@ -812,6 +864,12 @@ msgstr ""
 "profesionales. Revisa la corrección antes de retener."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_checked_on
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_checked_on
+msgid "Looked Up On"
+msgstr "Consultado el"
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_ir_module_module
 msgid "Module"
 msgstr "Módulo"
@@ -862,6 +920,12 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__non_billable
 msgid "Not Billable"
 msgstr "No facturable"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid "Not found in the taxpayer directory."
+msgstr "No aparece en el directorio de contribuyentes."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -919,6 +983,23 @@ msgid "Payment"
 msgstr "Pago"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_payment_regime
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_payment_regime
+msgid "Payment Regime (Directory)"
+msgstr "Régimen de pago (directorio)"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_payment_regime
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_payment_regime
+msgid ""
+"Payment regime the public taxpayer directory lists for this RNC or cédula, "
+"as of the last lookup. It does not confirm the Dominican Tax Regime."
+msgstr ""
+"Régimen de pago que el directorio público de contribuyentes indica para este"
+" RNC o cédula, según la última consulta. No confirma el Régimen tributario "
+"dominicano."
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_register_withholding_line
 msgid "Payment register withholding line"
 msgstr "Línea de retención al registrar pago"
@@ -946,6 +1027,12 @@ msgstr ""
 "Se propone en las facturas de este cliente y en las del punto de venta, "
 "donde todavía se puede cambiar. Si está vacío, un cliente con RNC o cédula "
 "recibe Crédito Fiscal y cualquier otro recibe Consumo."
+
+#. module: l10n_do_fiscal
+#. odoo-javascript
+#: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
+msgid "RNC"
+msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1004,6 +1091,12 @@ msgstr ""
 "antes de retener."
 
 #. module: l10n_do_fiscal
+#. odoo-javascript
+#: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_lookup_field.js:0
+msgid "Searching the taxpayer directory..."
+msgstr "Buscando en el directorio de contribuyentes..."
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Select a valid company and document type."
@@ -1050,6 +1143,17 @@ msgid "Status"
 msgstr "Estado"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_status
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_status
+msgid ""
+"Status the DGII lists for this RNC or cédula in the public taxpayer "
+"directory, as of the last lookup. It is advisory and never blocks invoicing."
+msgstr ""
+"Estado que la DGII registra para este RNC o cédula en el directorio público "
+"de contribuyentes, según la última consulta. Es informativo y nunca bloquea "
+"la facturación."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__suspended
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Suspended"
@@ -1094,6 +1198,11 @@ msgid ""
 msgstr ""
 "La evidencia de la DGII está en proceso de cambio. Vuelve a intentarlo "
 "cuando termine la otra operación."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_partner_form_dgii_status
+msgid "The DGII lists this taxpayer as"
+msgstr "La DGII registra a este contribuyente como"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1272,6 +1381,30 @@ msgid "The saved RNC no longer matches the validated company RNC."
 msgstr "El RNC guardado ya no coincide con el RNC validado de la empresa."
 
 #. module: l10n_do_fiscal
+#. odoo-javascript
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+#: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
+msgid "The taxpayer directory is unavailable. Try again."
+msgstr ""
+"El directorio de contribuyentes no está disponible. Inténtalo de nuevo."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"The taxpayer directory lists %(tax_id)s, which does not pass the RNC or "
+"cédula check, so only the name was filled."
+msgstr ""
+"El directorio de contribuyentes indica %(tax_id)s, que no pasa la validación"
+" de RNC o cédula, así que solo se llenó el nombre."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_partner_tax_regime
+msgid "The taxpayer directory lists the payment regime as"
+msgstr "El directorio de contribuyentes indica el régimen de pago"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
 msgid ""
@@ -1429,6 +1562,12 @@ msgstr "Hasta"
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid "Too many lookups. Wait %(seconds)s seconds."
+msgstr "Demasiadas consultas. Espera %(seconds)s segundos."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid ""
 "Use the authorization actions; issuer, state, number capacity, and database "
@@ -1468,6 +1607,13 @@ msgstr "Válido hasta (solo B01)"
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Validate the company RNC before registering an authorization."
 msgstr "Valida el RNC de la empresa antes de registrar una autorización."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_checked_on
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_checked_on
+msgid "When Odoo last looked up this RNC or cédula in the directory."
+msgstr ""
+"Cuándo Odoo consultó por última vez este RNC o cédula en el directorio."
 
 #. module: l10n_do_fiscal
 #. odoo-python

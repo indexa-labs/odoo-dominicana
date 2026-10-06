@@ -12,6 +12,7 @@ class ResPartner(models.Model):
         return [
             *super()._load_pos_data_fields(config),
             "l10n_do_default_document",
+            "l10n_do_dgii_status",
             "l10n_do_document_prefixes",
             "l10n_do_tax_id_valid",
         ]

@@ -1,13 +1,28 @@
 # Copyright 2026 Timbro contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
+import re
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Domain
+from odoo.tools import SQL
 from odoo.tools.partner_identifiers import is_identifier_void
+
+from ..tools import taxpayer_directory
 
 _B_DOCUMENT_PREFIXES = {"B01", "B02"}
 # DGII asks for the buyer's identity on a consumer invoice whose total reaches DOP 250,000.
 _CONSUMER_IDENTITY_DOP_THRESHOLD = 250000
+
+TAXPAYER_DIRECTORY_URL_PARAMETER = "l10n_do_fiscal.taxpayer_directory_url"
+_CEDULA = re.compile(r"\d{11}")
+# The confirmed regime each payment regime the directory lists corresponds to.
+_DIRECTORY_PAYMENT_REGIMES = {"NORMAL": "ordinary", "RST": "rst", "PST": "other"}
+# What a lookup records on the contact, about the tax ID it was looked up for.
+_LOOKUP_FIELDS = ("l10n_do_dgii_status", "l10n_do_dgii_checked_on", "l10n_do_dgii_payment_regime")
+_compact_tax_id = taxpayer_directory.compact_tax_id
+
 
 # Each default fiscal document and its prefix in the B and E series. The B series supports B01 and B02 only.
 L10N_DO_DOCUMENTS = {
@@ -51,8 +66,37 @@ class ResPartner(models.Model):
         compute="_compute_l10n_do_document_prefixes",
     )
 
+    l10n_do_dgii_status = fields.Char(
+        string="DGII Status",
+        readonly=True,
+        help=(
+            "Status the DGII lists for this RNC or cédula in the public taxpayer directory, as of the last lookup. "
+            "It is advisory and never blocks invoicing."
+        ),
+    )
+    l10n_do_dgii_checked_on = fields.Date(
+        string="Looked Up On", readonly=True, help="When Odoo last looked up this RNC or cédula in the directory."
+    )
+    l10n_do_dgii_payment_regime = fields.Char(
+        string="Payment Regime (Directory)",
+        readonly=True,
+        help=(
+            "Payment regime the public taxpayer directory lists for this RNC or cédula, as of the last lookup. "
+            "It does not confirm the Dominican Tax Regime."
+        ),
+    )
+    l10n_do_dgii_payment_regime_differs = fields.Boolean(
+        string="Directory Lists Another Regime",
+        compute="_compute_l10n_do_dgii_payment_regime_differs",
+    )
+
     def _commercial_fields(self):
-        return [*super()._commercial_fields(), "l10n_do_fiscal_tax_regime", "l10n_do_default_document"]
+        return [
+            *super()._commercial_fields(),
+            "l10n_do_fiscal_tax_regime",
+            "l10n_do_default_document",
+            *_LOOKUP_FIELDS,
+        ]
 
     @api.depends(
         "commercial_partner_id.vat",
@@ -66,6 +110,24 @@ class ResPartner(models.Model):
                 family: partner._l10n_do_document_prefixes(family) for family in ("b", "e")
             }
             partner.l10n_do_tax_id_valid = bool(partner._l10n_do_valid_domestic_tax_id())
+
+    @api.depends("country_id")
+    def _compute_is_company(self):
+        # A Dominican 11-digit tax ID is a cédula, which identifies a natural person rather than a company. As in
+        # the buyer rule, a tax ID without a country is Dominican.
+        people = self.filtered(
+            lambda partner: partner.country_code in (False, "DO") and _CEDULA.fullmatch(_compact_tax_id(partner.vat))
+        )
+        people.is_company = False
+        return super(ResPartner, self - people)._compute_is_company()
+
+    @api.depends("l10n_do_dgii_payment_regime", "l10n_do_fiscal_tax_regime")
+    def _compute_l10n_do_dgii_payment_regime_differs(self):
+        for partner in self:
+            observed = partner.l10n_do_dgii_payment_regime
+            partner.l10n_do_dgii_payment_regime_differs = bool(observed) and (
+                _DIRECTORY_PAYMENT_REGIMES.get(observed) != partner.l10n_do_fiscal_tax_regime
+            )
 
     @api.model
     def _l10n_do_buyer_fact_fields(self):
@@ -92,10 +154,36 @@ class ResPartner(models.Model):
             [("l10n_do_final_consumer_partner_id", "in", self.ids)], limit=1
         ):
             raise ValidationError(self.env._("The final consumer must have no RNC or other tax ID."))
+        # A lookup describes the tax ID it was made for.
+        stale_lookup = self.browse()
+        if "vat" in vals and not set(_LOOKUP_FIELDS).intersection(vals):
+            stale_lookup = self.filtered(
+                lambda partner: (
+                    any(partner[field] for field in _LOOKUP_FIELDS)
+                    and _compact_tax_id(partner.vat) != _compact_tax_id(vals["vat"])
+                )
+            )
         result = super().write(vals)
+        if stale_lookup:
+            super(ResPartner, stale_lookup).write(dict.fromkeys(_LOOKUP_FIELDS, False))
         if "l10n_do_default_document" not in vals and self._l10n_do_buyer_fact_fields().intersection(vals):
             self._l10n_do_clear_inapplicable_default_document()
         return result
+
+    @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        # The contact form's lookup widget depends on the company's fiscal country.
+        key = super()._get_view_cache_key(view_id, view_type, **options)
+        return (*key, self.env.company.account_fiscal_country_id.code)
+
+    def _get_view_postprocessed(self, view, arch, **options):
+        # Partner Autocomplete sets its own widget on these fields in _get_view. Replacing it after every _get_view
+        # override gives a Dominican company one lookup, whichever add-on loads last. The widget hands a foreign
+        # contact back to Partner Autocomplete when it is installed.
+        if arch.tag == "form" and self.env.company.account_fiscal_country_id.code == "DO":
+            for node in arch.xpath("//field[@name='name' or @name='vat'][not(ancestor::field)]"):
+                node.set("widget", "l10n_do_taxpayer_lookup")
+        return super()._get_view_postprocessed(view, arch, **options)
 
     def _l10n_do_clear_inapplicable_default_document(self):
         """Clear a default fiscal document that the customer's new facts no longer support, and say so.
@@ -197,3 +285,116 @@ class ResPartner(models.Model):
                     )
                 )
         return tax_id
+
+    @api.model
+    def l10n_do_taxpayer_lookup(self, query):
+        """Look up Dominican taxpayers in the public taxpayer directory.
+
+        A 9-digit RNC or an 11-digit cédula, with or without dashes, returns that taxpayer with the partner
+        ``values`` to apply. A name of 3 to 120 characters returns up to 10 names without values. Emails,
+        phone-like text, and partial numbers are not sent. ``partner_id`` is the contact that already has the tax
+        ID, archived or not (``partner_archived``). The lookup is advisory: no match, a rate limit, or an unavailable
+        directory returns no taxpayers and a short reason, never an error. Users who cannot create contacts, and
+        companies outside the Dominican Republic, get no taxpayers and no reason.
+
+        :param str query: what the user typed in a name or tax ID field
+        :return: ``{"taxpayers": [{"tax_id", "name", "commercial_name", "partner_id", ...}], "message": str}``
+        """
+        empty = {"taxpayers": [], "message": ""}
+        if not self.browse().has_access("create") or self.env.company.account_fiscal_country_id.code != "DO":
+            return empty
+        kind, value = taxpayer_directory.classify(query)
+        if not kind:
+            return empty
+        base_url = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_str(TAXPAYER_DIRECTORY_URL_PARAMETER, taxpayer_directory.DEFAULT_URL)
+        )
+        outcome, payload = taxpayer_directory.lookup(base_url, kind, value, (self.env.cr.dbname, self.env.uid))
+        if outcome != "ok":
+            messages = {
+                "not_found": self.env._("Not found in the taxpayer directory.") if kind == "tax_id" else "",
+                "rate_limited": self.env._("Too many lookups. Wait %(seconds)s seconds.", seconds=payload),
+                "unavailable": self.env._("The taxpayer directory is unavailable. Try again."),
+            }
+            return {"taxpayers": [], "message": messages[outcome]}
+        if kind == "tax_id":
+            taxpayers = [self._l10n_do_taxpayer_details(row) for row in payload]
+        else:
+            taxpayers = [self._l10n_do_taxpayer_summary(row) for row in payload]
+        self._l10n_do_taxpayer_match_partners(taxpayers)
+        return {"taxpayers": taxpayers, "message": ""}
+
+    @api.model
+    def _l10n_do_taxpayer_match_partners(self, taxpayers):
+        """Set each taxpayer's existing contact by the buyer rule: its RNC or cédula, dashed or not, in the tax
+        ID or, for a person, in the cédula identifier."""
+        tax_ids = {taxpayer["tax_id"] for taxpayer in taxpayers}
+        if not tax_ids:
+            return
+        domain = Domain.OR(Domain("vat", "=ilike", "%".join(tax_id)) for tax_id in tax_ids)
+        if cedulas := [tax_id for tax_id in tax_ids if len(tax_id) == 11]:
+            # The ORM cannot search a Json field; search() below still applies the user's access rules.
+            self.flush_model(["additional_identifiers"])
+            rows = self.env.execute_query(
+                SQL("SELECT id FROM res_partner WHERE additional_identifiers->>'DO_CEDULA' = ANY(%s)", cedulas)
+            )
+            domain |= Domain("id", "in", [row[0] for row in rows])
+        matches = {}
+        for partner in self.with_context(active_test=False).search(domain, order="active desc, id"):
+            tax_id = _compact_tax_id(partner._l10n_do_domestic_tax_id())
+            if tax_id in tax_ids:
+                matches.setdefault(tax_id, partner.commercial_partner_id)
+        for taxpayer in taxpayers:
+            partner = matches.get(taxpayer["tax_id"], self.browse())
+            taxpayer["partner_id"] = partner.id
+            taxpayer["partner_archived"] = bool(partner) and not partner.active
+
+    @api.model
+    def _l10n_do_taxpayer_details(self, taxpayer):
+        details = {
+            **self._l10n_do_taxpayer_summary(taxpayer),
+            "dgii_status": taxpayer.get("dgiiStatus") if isinstance(taxpayer.get("dgiiStatus"), str) else "",
+            "values": self._l10n_do_taxpayer_values(taxpayer),
+        }
+        if "vat" not in details["values"]:
+            details["notice"] = self.env._(
+                "The taxpayer directory lists %(tax_id)s, which does not pass the RNC or cédula check, so only the "
+                "name was filled.",
+                tax_id=taxpayer["taxId"],
+            )
+        return details
+
+    @api.model
+    def _l10n_do_taxpayer_summary(self, taxpayer):
+        return {
+            "tax_id": taxpayer["taxId"],
+            "name": taxpayer["registeredName"],
+            "commercial_name": taxpayer["commercialName"],
+        }
+
+    @api.model
+    def _l10n_do_taxpayer_values(self, taxpayer):
+        """Return the partner values of a directory taxpayer, for the contact form and the point of sale.
+
+        The RNC or cédula becomes the tax ID of a Dominican contact only when both the directory and Odoo's check
+        accept it; otherwise only the name is given. The directory's payment regime is an observation and never
+        sets the confirmed Dominican Tax Regime.
+        """
+        tax_id = taxpayer["taxId"]
+        if taxpayer.get("checksumStatus") != "valid" or not self._check_vat_number("DO", tax_id):
+            return {"name": taxpayer["registeredName"]}
+
+        def text(key):
+            value = taxpayer.get(key)
+            return value.strip()[:64] if isinstance(value, str) and value.strip() else False
+
+        return {
+            "name": taxpayer["registeredName"],
+            "vat": tax_id,
+            "country_id": self.env.ref("base.do").id,
+            "l10n_do_dgii_status": text("dgiiStatus"),
+            "l10n_do_dgii_payment_regime": text("paymentRegime"),
+            "l10n_do_dgii_checked_on": fields.Date.to_string(fields.Date.context_today(self)),
+        }

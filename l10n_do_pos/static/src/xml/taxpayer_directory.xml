@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-inherit="point_of_sale.PartnerList" t-inherit-mode="extension">
+        <xpath expr="//t[@t-set='nbrPartners']" position="after">
+            <t t-set="l10nDoTaxpayers" t-value="this.isL10nDoDirectoryEnabled ? this.l10nDoDirectoryTaxpayers : []"/>
+        </xpath>
+        <xpath expr="//div[hasclass('h-100')]" position="attributes">
+            <!-- Directory matches for a name search list from the top, like local customers. -->
+            <attribute name="t-att-class">{'d-flex justify-content-center align-items-center text-center': !nbrPartners and !(l10nDoTaxpayers.length and !this.isL10nDoTaxIdSearch)}</attribute>
+        </xpath>
+        <xpath expr="//table[@t-if='nbrPartners']" position="after">
+            <t t-if="nbrPartners and this.isL10nDoDirectoryEnabled" t-call="l10n_do_pos.TaxpayerDirectory"/>
+        </xpath>
+        <xpath expr="//table[@t-if='nbrPartners']/following-sibling::div[@t-else='']" position="before">
+            <t t-elif="l10nDoTaxpayers.length">
+                <div t-if="this.isL10nDoTaxIdSearch" class="o_l10n_do_directory_match p-4">
+                    <p class="text-muted mb-2">No customer has this tax ID. The taxpayer directory lists:</p>
+                    <t t-foreach="l10nDoTaxpayers" t-as="taxpayer" t-key="taxpayer.tax_id">
+                        <button class="o_l10n_do_directory_taxpayer btn btn-primary btn-lg lh-lg w-100 d-flex align-items-center gap-3 text-start"
+                                t-att-disabled="this.l10nDoDirectory.adding"
+                                t-on-click="() => this.addL10nDoTaxpayer(taxpayer)">
+                            <i class="oi oi-2x" data-icon="person_add"/>
+                            <span class="d-flex flex-column">
+                                <b class="text-break" t-out="taxpayer.name"/>
+                                <span class="small">
+                                    <t t-if="taxpayer.commercial_name and taxpayer.commercial_name !== taxpayer.name"><t t-out="taxpayer.commercial_name"/> · </t>
+                                    <t t-out="this.l10nDoTaxIdLabel(taxpayer.tax_id)"/>
+                                </span>
+                            </span>
+                            <span t-if="this.isL10nDoInactive(taxpayer.dgii_status)" class="badge text-bg-warning" t-out="taxpayer.dgii_status"/>
+                            <span class="ms-auto text-nowrap">
+                                <t t-if="taxpayer.partner_id">Load customer</t>
+                                <t t-else="">Add customer</t>
+                            </span>
+                        </button>
+                    </t>
+                </div>
+                <t t-else="" t-call="l10n_do_pos.TaxpayerDirectory"/>
+            </t>
+        </xpath>
+        <xpath expr="//table[@t-if='nbrPartners']/following-sibling::div[@t-else='']/div[hasclass('text-muted')]" position="inside">
+            <t t-if="this.isL10nDoDirectoryEnabled" t-call="l10n_do_pos.TaxpayerDirectoryAction"/>
+        </xpath>
+    </t>
+
+    <t t-name="l10n_do_pos.TaxpayerDirectory">
+        <section t-if="l10nDoTaxpayers.length or this.l10nDoDirectory.loading or this.l10nDoDirectory.message or this.canSearchL10nDoDirectoryByName"
+                 class="o_l10n_do_directory mb-3">
+            <h5 class="px-3 pt-3 pb-2 mb-0 text-muted text-uppercase small">Taxpayer directory</h5>
+            <table t-if="l10nDoTaxpayers.length" class="table table-hover mb-0">
+                <tbody>
+                    <tr t-foreach="l10nDoTaxpayers" t-as="taxpayer" t-key="taxpayer.tax_id"
+                        class="o_l10n_do_directory_taxpayer" role="button"
+                        t-on-click="() => this.addL10nDoTaxpayer(taxpayer)">
+                        <td class="text-break w-50">
+                            <b t-out="taxpayer.name"/>
+                            <div t-if="taxpayer.commercial_name and taxpayer.commercial_name !== taxpayer.name"
+                                 class="text-muted" t-out="taxpayer.commercial_name"/>
+                        </td>
+                        <td class="text-muted text-nowrap">
+                            <t t-out="this.l10nDoTaxIdLabel(taxpayer.tax_id)"/>
+                            <span t-if="this.isL10nDoInactive(taxpayer.dgii_status)" class="badge text-bg-warning ms-2" t-out="taxpayer.dgii_status"/>
+                        </td>
+                        <td class="text-end align-middle pe-3">
+                            <span class="btn btn-light border text-nowrap">
+                                <t t-if="taxpayer.partner_id"><i class="oi me-1" data-icon="person"/>Load</t>
+                                <t t-else=""><i class="oi me-1" data-icon="person_add"/>Add</t>
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <t t-call="l10n_do_pos.TaxpayerDirectoryAction"/>
+        </section>
+    </t>
+
+    <t t-name="l10n_do_pos.TaxpayerDirectoryAction">
+        <button t-if="this.canSearchL10nDoDirectoryByName" class="o_l10n_do_directory_search btn btn-link px-3"
+                t-on-click="() => this.searchL10nDoDirectory()">
+            <i class="oi me-1" data-icon="search"/>Search the taxpayer directory
+        </button>
+        <p t-elif="this.l10nDoDirectory.loading or this.l10nDoDirectory.message"
+           class="o_l10n_do_directory_note px-3 text-muted small">
+            <t t-if="this.l10nDoDirectory.loading">Searching the taxpayer directory...</t>
+            <t t-else="" t-out="this.l10nDoDirectory.message"/>
+        </p>
+    </t>
+</templates>

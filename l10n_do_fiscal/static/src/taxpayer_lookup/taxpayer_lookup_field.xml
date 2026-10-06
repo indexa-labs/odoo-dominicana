@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="l10n_do_fiscal.TaxpayerLookupField" t-inherit="web.CharField" t-inherit-mode="primary">
+        <xpath expr="//t[@t-if='this.props.readonly']" position="before">
+            <t t-if="this.delegatedField" t-component="this.delegatedField" t-props="this.props"/>
+        </xpath>
+        <xpath expr="//t[@t-if='this.props.readonly']" position="attributes">
+            <attribute name="t-if"/>
+            <attribute name="t-elif">this.props.readonly</attribute>
+        </xpath>
+        <xpath expr="//t[@t-else='']" position="before">
+            <t t-elif="this.isLookupEnabled">
+                <AutoComplete
+                    id="this.props.id"
+                    class="'o_l10n_do_taxpayer_lookup'"
+                    value="this.props.record.data[this.props.name] || ''"
+                    sources="this.sources"
+                    input="this.lookupInput"
+                    placeholder="this.props.placeholder || ''"
+                    searchOnInputClick="false"
+                >
+                    <t t-set-slot="taxpayerOption" t-slot-scope="taxpayerOption">
+                        <t t-if="taxpayerOption.data.tax_id">
+                            <span t-out="taxpayerOption.label"/>
+                            <span class="text-muted ms-2">
+                                <t t-if="taxpayerOption.data.commercial_name and taxpayerOption.data.commercial_name !== taxpayerOption.label">
+                                    <t t-out="taxpayerOption.data.commercial_name"/> ·
+                                </t>
+                                <t t-out="this.taxIdLabel(taxpayerOption.data.tax_id)"/>
+                            </span>
+                        </t>
+                        <span t-else="" class="text-muted" t-out="taxpayerOption.label"/>
+                    </t>
+                </AutoComplete>
+            </t>
+        </xpath>
+    </t>
+</templates>

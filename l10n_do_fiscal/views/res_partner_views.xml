@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_partner_form_dgii_status" model="ir.ui.view">
+        <field name="name">res.partner.form.dgii.status</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="warning_tax" position="after">
+                <div class="alert alert-warning" role="alert" name="l10n_do_dgii_status_warning"
+                     invisible="not l10n_do_dgii_status or l10n_do_dgii_status == 'ACTIVO'">
+                    The DGII lists this taxpayer as <field name="l10n_do_dgii_status" class="fw-bold" force_save="1"/>.
+                    <field name="l10n_do_dgii_checked_on" invisible="1" force_save="1"/>
+                    <field name="l10n_do_dgii_payment_regime" invisible="1" force_save="1"/>
+                    <field name="country_code" invisible="1"/>
+                </div>
+            </div>
+        </field>
+    </record>
+
     <record id="view_partner_tax_regime" model="ir.ui.view">
         <field name="name">res.partner.dominican.tax.regime</field>
         <field name="model">res.partner</field>
@@ -7,7 +24,13 @@
         <field name="arch" type="xml">
             <field name="property_account_position_id" position="after">
                 <field name="l10n_do_fiscal_tax_regime" invisible="'DO' not in fiscal_country_codes or parent_id or country_id != %(base.do)d"/>
+                <div class="alert alert-info mb-2" role="status" colspan="2" name="l10n_do_dgii_payment_regime_hint"
+                     invisible="'DO' not in fiscal_country_codes or parent_id or not l10n_do_dgii_payment_regime_differs">
+                    The taxpayer directory lists the payment regime as <field name="l10n_do_dgii_payment_regime" class="fw-bold d-inline" force_save="1"/>.
+                </div>
                 <field name="l10n_do_default_document" invisible="'DO' not in fiscal_country_codes or parent_id"/>
+                <field name="l10n_do_dgii_status" force_save="1" invisible="not l10n_do_dgii_status"/>
+                <field name="l10n_do_dgii_checked_on" force_save="1" invisible="not l10n_do_dgii_checked_on"/>
             </field>
         </field>
     </record>

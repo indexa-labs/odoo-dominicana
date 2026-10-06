@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-06 15:22+0000\n"
-"PO-Revision-Date: 2026-10-06 15:22+0000\n"
+"POT-Creation-Date: 2026-10-06 15:47+0000\n"
+"PO-Revision-Date: 2026-10-06 15:47+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -36,6 +36,8 @@ msgid ""
 "\n"
 "Beside it, the payment screen shows the fiscal document. Tapping it offers B02 and B01. Choosing \"Fiscal credit · B01\" with the final consumer opens the customer list first; search by RNC, cédula, or name, and the B01 applies once a customer is chosen. A 9- or 11-digit search fills a new customer's tax ID, and the customer's details show their \"Default Fiscal Document\" for Dominican companies. Choosing a customer applies their default, or B01 when they have a Dominican RNC or cédula and B02 otherwise. The back-office invoice proposes the same document from the same rule.\n"
 "\n"
+"The customer list also looks up the public taxpayer directory (`l10n_do_fiscal`'s taxpayer lookup) for cashiers who can create customers. A complete RNC or cédula is looked up as it is typed; a name is looked up when the cashier taps \"Search the taxpayer directory\" or presses Enter. Under \"Taxpayer directory\", the list shows the taxpayers that are not customers in the register yet. Tapping one adds the customer with the directory's name, tax ID, and DGII status, or loads the customer Odoo already has with that RNC or cédula, selects them, and applies their document. A 9- or 11-digit search that finds no customer offers the directory's match as one tap. If the customer cannot be added, its details open with the RNC to complete. A customer whose DGII status is not ACTIVO is flagged in the list and when selected. The lookup is advisory; offline or when the directory does not answer, the list works as before with a short note, and the invoice allocator still checks the buyer.\n"
+"\n"
 "B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, taxes included, reaches DOP 250,000, the basis the DGII sets for consumer invoices, and B02 sales in a foreign currency are not supported. The register explains what is missing and opens the customer's details before taking money; the invoice allocator refuses the same cases before assigning a number.\n"
 "\n"
 "## Returns and recovery\n"
@@ -57,6 +59,12 @@ msgid ""
 msgstr ""
 "%(customer)s no puede recibir %(document)s, así que la venta usa "
 "%(fallback)s."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/taxpayer_directory.js:0
+msgid "%s is an archived customer. Ask a manager to restore it."
+msgstr "%s es un cliente archivado. Pide a un gerente que lo restaure."
 
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
@@ -171,6 +179,18 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Add"
+msgstr "Agregar"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Add customer"
+msgstr "Agregar cliente"
+
+#. module: l10n_do_pos
+#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Add the customer's RNC or cédula to issue a fiscal credit invoice."
 msgstr ""
@@ -271,6 +291,7 @@ msgstr "Faltan datos del cliente"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__display_name
 msgid "Display Name"
 msgstr "Nombre para mostrar"
 
@@ -343,6 +364,7 @@ msgstr "Gubernamental"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__id
 msgid "ID"
 msgstr ""
 
@@ -389,6 +411,18 @@ msgid "Latam Document Type"
 msgstr "Tipo de documento LATAM"
 
 #. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Load"
+msgstr "Cargar"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Load customer"
+msgstr "Cargar cliente"
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf
 msgid "Modified NCF"
 msgstr "NCF modificado"
@@ -412,6 +446,20 @@ msgid ""
 msgstr ""
 "No se ha asignado un número de la serie B. Confirma el estado fiscal antes "
 "de tratar este recibo como comprobante fiscal."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "No customer has this tax ID. The taxpayer directory lists:"
+msgstr ""
+"Ningún cliente tiene este RNC o cédula. El directorio de contribuyentes "
+"muestra:"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/taxpayer_directory.js:0
+msgid "No match in the taxpayer directory."
+msgstr "Sin coincidencias en el directorio de contribuyentes."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
@@ -486,6 +534,18 @@ msgid "Return a sale"
 msgstr "Devolver una venta"
 
 #. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Search the taxpayer directory"
+msgstr "Buscar en el directorio de contribuyentes"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Searching the taxpayer directory..."
+msgstr "Buscando en el directorio de contribuyentes..."
+
+#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_session.py:0
 msgid "Select a valid POS configuration before opening a session."
@@ -528,11 +588,28 @@ msgid "Special regimes"
 msgstr "Regímenes especiales"
 
 #. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Taxpayer directory"
+msgstr "Directorio de contribuyentes"
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
 msgid ""
 "The B01 or B02 that the sale's invoice receives, or the B04 of a return's "
 "credit note."
 msgstr "El B01 o B02 que recibe la factura de la venta."
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.view_partner_form_pos_ui_l10n_do_pos
+msgid "The DGII lists this taxpayer as"
+msgstr "La DGII registra a este contribuyente como"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/taxpayer_directory.js:0
+msgid "The DGII lists this taxpayer as %s."
+msgstr "La DGII registra a este contribuyente como %s."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf
@@ -575,6 +652,11 @@ msgstr ""
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Use Refund from the orders list to return a sale."
 msgstr "Usa Reembolso en la lista de órdenes para devolver una venta."
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_res_users
+msgid "User"
+msgstr "Usuario"
 
 #. module: l10n_do_pos
 #. odoo-python
