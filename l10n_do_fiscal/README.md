@@ -14,9 +14,21 @@ For a Dominican company, the contact form looks up taxpayers in Indexa's public 
 
 The directory's payment regime is an observation. It never sets the confirmed "Dominican Tax Regime", which decides, for example, the professional-services withholding. When the two differ, the contact's Sales & Purchase tab says which regime the directory lists, and the user confirms the regime.
 
-When the directory's RNC or cédula does not pass the directory's or Odoo's check, only the name is filled, and Odoo says so, so the contact can always be saved.
+The DGII issued a few RNCs and cédulas that fail the check digit. The directory lists them as exceptions the DGII issued, and Odoo accepts them as the contact's tax ID, although its own check would refuse them. The exception belongs to that tax ID: another one that fails the check is still refused. Any other tax ID the check refuses fills only the name, and Odoo says so, so the contact can always be saved.
 
 Typing an RNC or cédula without choosing a suggestion fills an empty name and the DGII status; a name the user typed stays. When the DGII lists the taxpayer as anything but ACTIVO, for example SUSPENDIDO, the contact shows a warning, which never blocks saving or invoicing. A new tax ID clears what was looked up for the previous one. If the new tax ID or country rules out the contact's "Default Fiscal Document", saving clears it and notes it on the contact.
+
+### Your company
+
+A new Dominican company sets itself up from its RNC in Settings › Companies, on the company's form. The name and RNC fields there work as on a contact: typing the RNC looks it up, and typing three or more characters of a name suggests taxpayers. The lookup fills:
+
+- the company name, from the registered name, when the name is empty or is still a new database's "My Company"; choosing a suggestion always fills it, and a name the user typed otherwise stays;
+- the RNC and the country, Dominican Republic, when a suggestion is chosen;
+- on the company's contact, the DGII status, the payment regime the directory lists, and the date of the lookup.
+
+A company still named "My Company" whose RNC was entered elsewhere is looked up when its form opens. When the DGII lists the company as anything but ACTIVO, the form shows a warning. The directory has no address, so the lookup never fills the street, city, phone, email, or logo; enter them on the form.
+
+The Timbro settings send the user to this form when the company has no RNC, and then show the company name and RNC that Timbro connects.
 
 A contact abroad keeps Partner Autocomplete's suggestions when that add-on is installed; a Dominican contact, or one without a country, uses this lookup instead, so only one list of suggestions appears. Companies outside the Dominican Republic keep Partner Autocomplete.
 

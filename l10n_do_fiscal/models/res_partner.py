@@ -20,7 +20,16 @@ _CEDULA = re.compile(r"\d{11}")
 # The confirmed regime each payment regime the directory lists corresponds to.
 _DIRECTORY_PAYMENT_REGIMES = {"NORMAL": "ordinary", "RST": "rst", "PST": "other"}
 # What a lookup records on the contact, about the tax ID it was looked up for.
-_LOOKUP_FIELDS = ("l10n_do_dgii_status", "l10n_do_dgii_checked_on", "l10n_do_dgii_payment_regime")
+LOOKUP_FIELDS = (
+    "l10n_do_dgii_status",
+    "l10n_do_dgii_checked_on",
+    "l10n_do_dgii_payment_regime",
+    "l10n_do_dgii_issued_exception",
+)
+# The directory's checksum status for a tax ID the DGII issued: one that passes the check digit, and one the DGII
+# issued although it fails it.
+_CHECKSUM_VALID = "checksum_valid"
+_ISSUED_EXCEPTION = "issued_exception"
 _compact_tax_id = taxpayer_directory.compact_tax_id
 
 
@@ -85,6 +94,14 @@ class ResPartner(models.Model):
             "It does not confirm the Dominican Tax Regime."
         ),
     )
+    l10n_do_dgii_issued_exception = fields.Boolean(
+        string="Issued Despite the Check Digit",
+        readonly=True,
+        help=(
+            "The taxpayer directory lists this RNC or cédula as issued by the DGII although it fails the check "
+            "digit, so Odoo accepts it."
+        ),
+    )
     l10n_do_dgii_payment_regime_differs = fields.Boolean(
         string="Directory Lists Another Regime",
         compute="_compute_l10n_do_dgii_payment_regime_differs",
@@ -95,7 +112,7 @@ class ResPartner(models.Model):
             *super()._commercial_fields(),
             "l10n_do_fiscal_tax_regime",
             "l10n_do_default_document",
-            *_LOOKUP_FIELDS,
+            *LOOKUP_FIELDS,
         ]
 
     @api.depends(
@@ -103,6 +120,7 @@ class ResPartner(models.Model):
         "commercial_partner_id.additional_identifiers",
         "commercial_partner_id.country_id",
         "commercial_partner_id.l10n_do_default_document",
+        "commercial_partner_id.l10n_do_dgii_issued_exception",
     )
     def _compute_l10n_do_document_prefixes(self):
         for partner in self:
@@ -154,21 +172,32 @@ class ResPartner(models.Model):
             [("l10n_do_final_consumer_partner_id", "in", self.ids)], limit=1
         ):
             raise ValidationError(self.env._("The final consumer must have no RNC or other tax ID."))
-        # A lookup describes the tax ID it was made for.
+        # A lookup describes the tax ID it was made for. Clear it in the same write, so that Odoo's tax ID check
+        # never applies an issued exception to another tax ID.
         stale_lookup = self.browse()
-        if "vat" in vals and not set(_LOOKUP_FIELDS).intersection(vals):
+        if "vat" in vals and not set(LOOKUP_FIELDS).intersection(vals):
             stale_lookup = self.filtered(
                 lambda partner: (
-                    any(partner[field] for field in _LOOKUP_FIELDS)
+                    any(partner[field] for field in LOOKUP_FIELDS)
                     and _compact_tax_id(partner.vat) != _compact_tax_id(vals["vat"])
                 )
             )
-        result = super().write(vals)
         if stale_lookup:
-            super(ResPartner, stale_lookup).write(dict.fromkeys(_LOOKUP_FIELDS, False))
+            super(ResPartner, stale_lookup).write({**vals, **dict.fromkeys(LOOKUP_FIELDS, False)})
+        result = super(ResPartner, self - stale_lookup).write(vals)
         if "l10n_do_default_document" not in vals and self._l10n_do_buyer_fact_fields().intersection(vals):
             self._l10n_do_clear_inapplicable_default_document()
         return result
+
+    def _check_vat(self, validation="error"):
+        # The DGII issued some RNCs and cédulas that fail the check digit. The directory lists them, and Odoo's check
+        # must not reject them.
+        issued = self.filtered(
+            lambda partner: (
+                partner.l10n_do_dgii_issued_exception and partner.commercial_partner_id.country_id.code in (False, "DO")
+            )
+        )
+        return super(ResPartner, self - issued)._check_vat(validation)
 
     @api.model
     def _get_view_cache_key(self, view_id=None, view_type="form", **options):
@@ -232,7 +261,9 @@ class ResPartner(models.Model):
         # identifier validator searches the country and logs every invalid value, once per partner loaded.
         Partner = self.env["res.partner"]
         compact = Partner._format_vat_number("DO", tax_id.strip())
-        return compact if Partner._check_vat_number("DO", compact) else ""
+        commercial = self.commercial_partner_id
+        issued = commercial.l10n_do_dgii_issued_exception and compact == _compact_tax_id(commercial.vat)
+        return compact if issued or Partner._check_vat_number("DO", compact) else ""
 
     def _l10n_do_has_rnc(self):
         # Odoo files the tax ID under DO_RNC only for a Dominican address. Apply the buyer rule instead, so
@@ -376,14 +407,16 @@ class ResPartner(models.Model):
 
     @api.model
     def _l10n_do_taxpayer_values(self, taxpayer):
-        """Return the partner values of a directory taxpayer, for the contact form and the point of sale.
+        """Return the partner values of a directory taxpayer, for the contact and company forms and the point of sale.
 
-        The RNC or cédula becomes the tax ID of a Dominican contact only when both the directory and Odoo's check
-        accept it; otherwise only the name is given. The directory's payment regime is an observation and never
-        sets the confirmed Dominican Tax Regime.
+        The RNC or cédula becomes the tax ID of a Dominican contact when it passes the check digit, or when the
+        directory lists it as an exception the DGII issued although it fails the check; otherwise only the name is
+        given. The directory's payment regime is an observation and never sets the confirmed Dominican Tax Regime.
         """
         tax_id = taxpayer["taxId"]
-        if taxpayer.get("checksumStatus") != "valid" or not self._check_vat_number("DO", tax_id):
+        checksum = taxpayer.get("checksumStatus")
+        issued_exception = checksum == _ISSUED_EXCEPTION
+        if not issued_exception and (checksum != _CHECKSUM_VALID or not self._check_vat_number("DO", tax_id)):
             return {"name": taxpayer["registeredName"]}
 
         def text(key):
@@ -397,4 +430,5 @@ class ResPartner(models.Model):
             "l10n_do_dgii_status": text("dgiiStatus"),
             "l10n_do_dgii_payment_regime": text("paymentRegime"),
             "l10n_do_dgii_checked_on": fields.Date.to_string(fields.Date.context_today(self)),
+            "l10n_do_dgii_issued_exception": issued_exception,
         }

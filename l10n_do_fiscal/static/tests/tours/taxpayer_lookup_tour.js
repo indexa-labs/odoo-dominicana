@@ -89,3 +89,57 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_foreign_contact", {
         },
     ],
 });
+
+/** Saving a company reloads the web client. */
+function saveCompany(name) {
+    return [
+        {
+            content: "save the company",
+            trigger: ".o_form_view .o_form_button_save",
+            run: "click",
+            expectUnloadPage: true,
+        },
+        {
+            content: "the company is saved",
+            trigger: `.o_form_view .o_form_saved .o_field_widget[name='name'] input:value(${name})`,
+        },
+    ];
+}
+
+function leaveCompanyTaxId() {
+    return {
+        content: "leave the RNC for another field",
+        trigger: ".o_form_view .o_field_widget[name='email'] input",
+        run: "click",
+    };
+}
+
+registry.category("web_tour.tours").add("l10n_do_fiscal_company_typed_rnc", {
+    steps: () => [
+        { content: "the company has the default name", trigger: `${nameInput}:value(My Company)` },
+        { content: "type the company's RNC", trigger: vatInput, run: "edit 133662574" },
+        leaveCompanyTaxId(),
+        { content: "the default name becomes the legal name", trigger: `${nameInput}:value(SUN LABS SRL)` },
+        ...saveCompany("SUN LABS SRL"),
+    ],
+});
+
+registry.category("web_tour.tours").add("l10n_do_fiscal_company_name_search", {
+    steps: () => [
+        { content: "type the company's RNC", trigger: vatInput, run: "edit 133662574" },
+        leaveCompanyTaxId(),
+        {
+            content: "the DGII status warns",
+            trigger: ".o_form_view div[name='l10n_do_dgii_status_warning']:contains('SUSPENDIDO')",
+        },
+        { content: "the name the user typed stays", trigger: `${nameInput}:value(Colmado Mi Negocio)` },
+        { content: "search the directory by name", trigger: nameInput, run: "edit sun labs" },
+        {
+            content: "the directory suggests the business with its RNC",
+            trigger: ".o-autocomplete--dropdown-item.o_l10n_do_taxpayer_option:contains('SUN LABS SRL'):contains('RNC 133662574')",
+            run: "click",
+        },
+        { content: "choosing it fills the legal name", trigger: `${nameInput}:value(SUN LABS SRL)` },
+        ...saveCompany("SUN LABS SRL"),
+    ],
+});

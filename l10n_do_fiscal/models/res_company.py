@@ -2,6 +2,7 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 from .account_tax import DO_TAX_METADATA_PRESETS
+from .res_partner import LOOKUP_FIELDS
 
 INCOME_TYPES = [
     ("01", "Operating income (non-financial)"),
@@ -30,6 +31,52 @@ class ResCompany(models.Model):
         copy=False,
         help="Contact without an RNC for consumer invoices and point-of-sale sales.",
     )
+
+    # What a taxpayer lookup on the company form records on the company's contact.
+    l10n_do_dgii_status = fields.Char(related="partner_id.l10n_do_dgii_status")
+    l10n_do_dgii_checked_on = fields.Date(related="partner_id.l10n_do_dgii_checked_on")
+    l10n_do_dgii_payment_regime = fields.Char(related="partner_id.l10n_do_dgii_payment_regime")
+    l10n_do_dgii_issued_exception = fields.Boolean(related="partner_id.l10n_do_dgii_issued_exception")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        vals_list = [dict(vals) for vals in vals_list]
+        lookups = [self._l10n_do_pop_lookup(vals) for vals in vals_list]
+        companies = super().create(vals_list)
+        for company, lookup in zip(companies, lookups, strict=True):
+            if lookup:
+                company.partner_id.write(lookup)
+        return companies
+
+    def write(self, vals):
+        vals = dict(vals)
+        if lookup := self._l10n_do_pop_lookup(vals):
+            self.partner_id.write(lookup)
+        return super().write(vals)
+
+    @api.model
+    def _l10n_do_pop_lookup(self, vals):
+        """Take a taxpayer lookup and its tax ID out of company values, to write them on the contact together.
+
+        Odoo's tax ID check must see an issued exception along with the tax ID it applies to, which one write of
+        each related field would not do.
+        """
+        if not set(LOOKUP_FIELDS).intersection(vals):
+            return {}
+        return {name: vals.pop(name) for name in ("vat", *LOOKUP_FIELDS) if name in vals}
+
+    @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        # The company form's lookup widget depends on the current company's fiscal country.
+        key = super()._get_view_cache_key(view_id, view_type, **options)
+        return (*key, self.env.company.account_fiscal_country_id.code)
+
+    def _get_view_postprocessed(self, view, arch, **options):
+        # As on the contact form, replace Partner Autocomplete's widget after every _get_view override.
+        if arch.tag == "form" and self.env.company.account_fiscal_country_id.code == "DO":
+            for node in arch.xpath("//field[@name='name' or @name='vat'][not(ancestor::field)]"):
+                node.set("widget", "l10n_do_taxpayer_lookup")
+        return super()._get_view_postprocessed(view, arch, **options)
 
     @api.constrains("l10n_do_final_consumer_partner_id")
     def _check_l10n_do_final_consumer(self):

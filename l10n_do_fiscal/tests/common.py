@@ -8,21 +8,21 @@ import requests
 
 from ..tools import taxpayer_directory
 
-INDEXA = {
-    "taxId": "131793916",
-    "kind": "rnc",
-    "registeredName": "INDEXA SRL",
-    "commercialName": "INDEXA",
-    "registrationStatus": "active",
-    "checksumStatus": "valid",
-    "category": "PERSONA JURIDICA",
-    "classification": None,
-    "isElectronicInvoicer": True,
-    "economicActivity": "SERVICIOS DE PROGRAMACION",
-    "operationsStartedOn": "2023-03-01",
-    "paymentRegime": "NORMAL",
-    "dgiiStatus": "ACTIVO",
-}
+# Verbatim answers of the live directory, GET https://api.indexa.do/v1/taxpayers/<RNC>, on 2026-10-06.
+SUN LABS_PAYLOAD = (
+    '{"taxpayer":{"taxId":"133662574","kind":"rnc","registeredName":"SUN LABS SRL","commercialName":"SUN LABS",'
+    '"registrationStatus":"active","checksumStatus":"checksum_valid","category":null,"isElectronicInvoicer":true,'
+    '"economicActivity":"SERVICIOS DE CONSULTORES EN INFORMÁTICA Y SUMINISTROS DE PROGRAMAS DE INFORMÁTICA",'
+    '"operationsStartedOn":"2017-03-27","paymentRegime":"NORMAL","dgiiStatus":"ACTIVO","classification":null}}'
+)
+INDEXA_PAYLOAD = (
+    '{"taxpayer":{"taxId":"131793916","kind":"rnc","registeredName":"INDEXA SRL","commercialName":"INDEXA",'
+    '"registrationStatus":"active","checksumStatus":"checksum_valid","category":null,"isElectronicInvoicer":true,'
+    '"economicActivity":"VENTA AL POR MAYOR DE SOFTWARE","operationsStartedOn":"2018-07-20",'
+    '"paymentRegime":"NORMAL","dgiiStatus":"ACTIVO","classification":null}}'
+)
+SUN LABS = json.loads(SUN LABS_PAYLOAD)["taxpayer"]
+INDEXA = json.loads(INDEXA_PAYLOAD)["taxpayer"]
 
 
 def directory_response(status, body=None, headers=None):
@@ -33,8 +33,26 @@ def directory_response(status, body=None, headers=None):
     return response
 
 
+def payload_response(payload):
+    """A directory answer with the exact bytes the live directory sent."""
+    response = directory_response(200)
+    response._content = payload.encode()
+    response.headers["Content-Type"] = "application/json; charset=utf-8"
+    return response
+
+
 def taxpayer_response(**values):
     return directory_response(200, {"taxpayer": {**INDEXA, **values}})
+
+
+def error_response(status, code, headers=None):
+    """A directory error, shaped as the directory sends it."""
+    message = {
+        "taxpayer_not_found": "The taxpayer was not found.",
+        "rate_limited": "Too many requests.",
+    }.get(code, "The request failed.")
+    body = {"error": {"code": code, "message": message, "requestId": "00000000-0000-4000-8000-000000000000"}}
+    return directory_response(status, body, headers)
 
 
 @contextmanager
@@ -54,7 +72,7 @@ def fake_taxpayer_directory(responses):
             return real_get(url, params=params, **kwargs)
         path = url.rsplit("/", 1)[1]
         requests_made.append((path, params))
-        response = responses.get(path, directory_response(404, {"error": "not_found"}))
+        response = responses.get(path, error_response(404, "taxpayer_not_found"))
         if isinstance(response, list):
             response = response.pop(0) if len(response) > 1 else response[0]
         if isinstance(response, Exception):

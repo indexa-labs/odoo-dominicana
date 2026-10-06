@@ -16,7 +16,14 @@ import {
 } from "@l10n_do_fiscal/taxpayer_lookup/taxpayer_directory";
 
 // The fields a lookup records about the tax ID it was made for.
-const LOOKUP_FIELDS = ["l10n_do_dgii_status", "l10n_do_dgii_checked_on", "l10n_do_dgii_payment_regime"];
+const LOOKUP_FIELDS = [
+    "l10n_do_dgii_status",
+    "l10n_do_dgii_checked_on",
+    "l10n_do_dgii_payment_regime",
+    "l10n_do_dgii_issued_exception",
+];
+// The name of a new database's company, which nobody chose.
+const DEFAULT_COMPANY_NAME = "My Company";
 
 /**
  * What each form record was looked up for, shared by its name and tax ID fields: the tax ID its lookup
@@ -43,9 +50,10 @@ function lookupTaxIdOnce(orm, record, taxId) {
 }
 
 /**
- * The name and tax ID of a Dominican company's contacts, with suggestions from the public taxpayer
- * directory, like Partner Autocomplete. Choosing a suggestion fills the contact. A typed RNC or cédula
- * fills an empty name and the DGII status; it never replaces a name the user typed.
+ * The name and tax ID of a Dominican company's contacts, and of the company itself, with suggestions from
+ * the public taxpayer directory, like Partner Autocomplete. Choosing a suggestion fills the record. A typed
+ * RNC or cédula fills an empty name, or a new database's default company name, and the DGII status; it never
+ * replaces a name the user typed.
  */
 export class TaxpayerLookupField extends CharField {
     static template = "l10n_do_fiscal.TaxpayerLookupField";
@@ -70,9 +78,19 @@ export class TaxpayerLookupField extends CharField {
         }
     }
 
+    get isCompany() {
+        return this.props.record.resModel === "res.company";
+    }
+
     get isLookupEnabled() {
         const { country_id, country_code, parent_id } = this.props.record.data;
-        return !parent_id && (!country_id || country_code === "DO");
+        // A contact's parent holds its tax ID; a company's parent is another company with its own.
+        return (this.isCompany || !parent_id) && (!country_id || country_code === "DO");
+    }
+
+    /** Whether a typed tax ID may fill the name: nobody has chosen one yet. */
+    canFillName(name) {
+        return !name || (this.isCompany && [DEFAULT_COMPANY_NAME, _t("My Company")].includes(name.trim()));
     }
 
     /** A foreign contact keeps Partner Autocomplete's suggestions when that add-on is installed. */
@@ -143,10 +161,16 @@ export class TaxpayerLookupField extends CharField {
     async onTaxIdChange(record, vat) {
         const taxId = compactTaxId(vat);
         const lookup = recordLookup(record);
-        if (lookup.taxId === undefined) {
-            // A contact just opened: its lookup fields describe its saved tax ID. Only a tax ID filled in
-            // advance on a new contact without a name is looked up.
-            lookup.taxId = record.isNew && !record.data.name ? null : taxId;
+        if (lookup.taxId === undefined || !record.dirty) {
+            // The record holds saved data, as it opens or reloads, possibly from a cache first: its lookup
+            // fields describe its saved tax ID. Only a tax ID filled in advance on a new contact without a name
+            // is looked up, or the RNC of a company still named by default that was never looked up, for
+            // example one entered in the settings.
+            const unnamed =
+                (record.isNew || this.isCompany) &&
+                this.canFillName(record.data.name) &&
+                !record.data.l10n_do_dgii_checked_on;
+            lookup.taxId = unnamed ? null : taxId;
         }
         if (taxId === lookup.taxId) {
             return;
@@ -170,7 +194,7 @@ export class TaxpayerLookupField extends CharField {
                 for (const fieldName of LOOKUP_FIELDS) {
                     changes[fieldName] = values[fieldName] || false;
                 }
-                if (!record.data.name) {
+                if (this.canFillName(record.data.name)) {
                     changes.name = values.name;
                 }
             }
