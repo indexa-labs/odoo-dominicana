@@ -42,3 +42,72 @@ registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
             FeedbackScreen.isShown(),
         ].flat(),
 });
+
+// The Python test presses Tab and Backspace through the browser's own input pipeline once this flag is set.
+function waitForTrustedKeyboard(familyLabel) {
+    return [
+        {
+            content: "the configuration keeps its saved fiscal family",
+            trigger: `.o_form_view [name='l10n_do_pos_fiscal_family'] .o_selection_badge.active:contains('${familyLabel}')`,
+            run() {
+                document.activeElement?.blur();
+                window.l10nDoPosKeyboardReady = true;
+            },
+        },
+        {
+            content: "Tab reaches the saved family and Backspace clears it",
+            trigger: ".o_form_view [name='l10n_do_pos_fiscal_family']:not(:has(.o_selection_badge.active))",
+        },
+        {
+            content: "save the configuration",
+            trigger: ".o_form_button_save",
+            run: "click",
+        },
+    ];
+}
+
+function registerClearFiscalFamilyTours(suffix, { familyLabel, refusal }) {
+    registry.category("web_tour.tours").add(`l10n_do_pos_clear_fiscal_family_with_keyboard${suffix}`, {
+        steps: () => [
+            ...waitForTrustedKeyboard(familyLabel),
+            {
+                content: "the configuration is saved without a fiscal family",
+                trigger:
+                    ".o_form_view:not(:has(.o_form_button_save:visible)) [name='l10n_do_pos_fiscal_family']:not(:has(.o_selection_badge.active))",
+            },
+        ],
+    });
+
+    registry.category("web_tour.tours").add(`l10n_do_pos_clear_fiscal_family_refused${suffix}`, {
+        steps: () => [
+            ...waitForTrustedKeyboard(familyLabel),
+            {
+                content: "a pending fiscal outcome refuses the change",
+                trigger: `.modal-body:contains('${refusal}')`,
+            },
+            {
+                content: "dismiss the refusal",
+                trigger: ".modal .btn-primary",
+                run: "click",
+            },
+            {
+                content: "discard the change",
+                trigger: ".o_form_button_cancel",
+                run: "click",
+            },
+            {
+                content: "the saved fiscal family is back",
+                trigger: `.o_form_view [name='l10n_do_pos_fiscal_family'] .o_selection_badge.active:contains('${familyLabel}')`,
+            },
+        ],
+    });
+}
+
+registerClearFiscalFamilyTours("", {
+    familyLabel: "B-series NCF",
+    refusal: "Resolve pending fiscal outcomes before changing the fiscal document family.",
+});
+registerClearFiscalFamilyTours("_es", {
+    familyLabel: "NCF de la serie B",
+    refusal: "Resuelve los comprobantes fiscales pendientes antes de cambiar la familia de comprobantes.",
+});

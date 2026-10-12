@@ -8,7 +8,7 @@ Install it on an Odoo Community 20.0 database that already has point of sale sal
 
 Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.
 
-Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.
+Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. To clear it from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.
 
 ## Choosing the fiscal document
 
