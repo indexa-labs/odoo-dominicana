@@ -1,4 +1,4 @@
-# Dominican Republic Fiscal Extension
+# DGII Taxes and NCF
 
 This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs without Timbro.
 

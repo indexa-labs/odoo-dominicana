@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-12 02:56+0000\n"
-"PO-Revision-Date: 2026-10-12 02:56+0000\n"
+"POT-Creation-Date: 2026-10-12 14:16+0000\n"
+"PO-Revision-Date: 2026-10-12 14:16+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -28,7 +28,7 @@ msgid ""
 "\n"
 "Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.\n"
 "\n"
-"Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.\n"
+"Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. To clear it from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.\n"
 "\n"
 "## Choosing the fiscal document\n"
 "\n"
@@ -296,11 +296,6 @@ msgid "Display Name"
 msgstr "Nombre para mostrar"
 
 #. module: l10n_do_pos
-#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
-msgid "Dominican B-series Point of Sale"
-msgstr "Punto de venta dominicano de la serie B"
-
-#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Export"
@@ -475,6 +470,11 @@ msgstr "Sesión original del punto de venta"
 #: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__06
 msgid "Other income"
 msgstr "Otros ingresos"
+
+#. module: l10n_do_pos
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
+msgid "POS B-series NCF"
+msgstr "POS con NCF serie B"
 
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_pos_config

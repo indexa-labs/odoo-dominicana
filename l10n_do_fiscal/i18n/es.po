@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-12 02:56+0000\n"
-"PO-Revision-Date: 2026-10-12 02:56+0000\n"
+"POT-Creation-Date: 2026-10-12 14:16+0000\n"
+"PO-Revision-Date: 2026-10-12 14:16+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -18,7 +18,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.module.module,description:base.module_l10n_do_fiscal
 msgid ""
-"# Dominican Republic Fiscal Extension\n"
+"# DGII Taxes and NCF\n"
 "\n"
 "This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs without Timbro.\n"
 "\n"
@@ -505,6 +505,11 @@ msgid "DGII Status"
 msgstr "Estado en la DGII"
 
 #. module: l10n_do_fiscal
+#: model:ir.module.module,shortdesc:base.module_l10n_do_fiscal
+msgid "DGII Taxes and NCF"
+msgstr "Impuestos DGII y NCF"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_document
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_default_document
 msgid "Default Fiscal Document"
@@ -567,11 +572,6 @@ msgstr "Tipo de documento"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "Dominican Republic (DGII)"
 msgstr "República Dominicana (DGII)"
-
-#. module: l10n_do_fiscal
-#: model:ir.module.module,shortdesc:base.module_l10n_do_fiscal
-msgid "Dominican Republic Fiscal Extension"
-msgstr "Extensión fiscal de República Dominicana"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime

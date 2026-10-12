@@ -1,5 +1,5 @@
 {
-    "name": "Dominican B-series Point of Sale",
+    "name": "POS B-series NCF",
     "summary": "Assigns online B-series NCFs to native POS sales",
     "version": "20.0.2.1.0",
     "category": "Point of Sale",

@@ -1,5 +1,5 @@
 {
-    "name": "Dominican Republic Fiscal Extension",
+    "name": "DGII Taxes and NCF",
     "summary": "B-series authorization records and online invoice assignment",
     "version": "20.0.3.1.0",
     "category": "Accounting/Localizations",
