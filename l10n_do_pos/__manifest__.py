@@ -5,7 +5,7 @@
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
-    "icon": "/account/static/description/l10n.png",
+    "website": "https://timbro.do",
     "countries": ["do"],
     "depends": ["point_of_sale", "l10n_do_fiscal"],
     "data": [
