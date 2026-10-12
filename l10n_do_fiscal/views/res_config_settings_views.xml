@@ -13,6 +13,19 @@
                              company_dependent="1">
                         <field name="l10n_do_fiscal_default_income_type" class="w-100"/>
                     </setting>
+                    <setting id="l10n_do_fiscal_unclassified_taxes"
+                             string="Sales Taxes to Classify"
+                             help="An invoice that uses a sales tax without a DGII classification is refused until the tax has one."
+                             invisible="l10n_do_fiscal_unclassified_tax_count == 0">
+                        <div class="content-group">
+                            <div class="text-muted">
+                                <field name="l10n_do_fiscal_unclassified_tax_count" readonly="1" class="d-inline"/>
+                                sales taxes have no DGII classification.
+                            </div>
+                            <button name="action_l10n_do_fiscal_classify_taxes" type="object" string="Classify Taxes"
+                                    class="btn-link" icon="oi-arrow-right" noSaveDialog="true"/>
+                        </div>
+                    </setting>
                 </block>
             </xpath>
         </field>

@@ -124,6 +124,7 @@ class AccountChartTemplate(models.AbstractModel):
             "account.fiscal.position": chart._get_do_fiscal_professional_position(),
             "account.tax": chart._get_do_fiscal_professional_taxes(),
         }
+        chart._l10n_do_fiscal_adopt_existing_withholding_base_account(company)
         missing = {
             model: {
                 xmlid: values for xmlid, values in records.items() if not chart.ref(xmlid, raise_if_not_found=False)
@@ -134,6 +135,23 @@ class AccountChartTemplate(models.AbstractModel):
         chart._l10n_do_fiscal_preset_withholding_roles()
         if not company.withholding_tax_base_account_id:
             company.withholding_tax_base_account_id = chart.ref("l10n_do_fiscal_withholding_base_account")
+
+    def _l10n_do_fiscal_adopt_existing_withholding_base_account(self, company):
+        """Reuse the company's own account with the withholding base code instead of creating a second one.
+
+        Accounting codes are unique in a company, so a company that already has an account with this code, for
+        example one the accountant created, keeps it as it is.
+        """
+        xmlid = "l10n_do_fiscal_withholding_base_account"
+        if self.ref(xmlid, raise_if_not_found=False):
+            return
+        code = self._get_do_fiscal_withholding_base_account()[xmlid]["code"]
+        Account = self.env["account.account"].with_context(active_test=False)
+        account = Account.search([*Account._check_company_domain(company), ("code", "=", code)], limit=1)
+        if account:
+            self.env["ir.model.data"]._update_xmlids(
+                [{"xml_id": self.company_xmlid(xmlid, company), "record": account, "noupdate": True}]
+            )
 
     def _l10n_do_fiscal_preset_withholding_roles(self):
         for role in ("itbis", "isr"):

@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import float_compare
 
 DO_BASE_TAX_CLASSIFICATIONS = frozenset({"itbis_18", "itbis_16", "zero_rated", "exempt", "non_billable"})
 DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS = frozenset(
@@ -8,6 +9,10 @@ DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS = frozenset(
 DO_WITHHOLDING_CLASSIFICATIONS = frozenset({"itbis_withholding", "isr_withholding"}).union(
     DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS
 )
+
+# The classification that Dominican ITBIS rates suggest. A 0% tax is not suggested: exempt and zero-rated are
+# different DGII treatments.
+DO_SUGGESTED_CLASSIFICATIONS = {18.0: "itbis_18", 16.0: "itbis_16"}
 
 DO_TAX_METADATA_PRESETS = {
     "tax_18_sale": "itbis_18",
@@ -57,6 +62,12 @@ class AccountTax(models.Model):
         "Withhold is set. The professional-services withholdings apply at payment, at -18% of the billed ITBIS and "
         "-15% ISR.",
     )
+    l10n_do_tax_classification_suggestion = fields.Selection(
+        [("itbis_18", "ITBIS 18%"), ("itbis_16", "ITBIS 16%")],
+        string="Suggested Classification",
+        compute="_compute_l10n_do_tax_classification_suggestion",
+        help="The DGII classification that this tax's rate usually has. Confirm it before using it.",
+    )
     l10n_do_fiscal_withholding_itbis_tax_id = fields.Many2one(
         "account.tax",
         string="Billed ITBIS",
@@ -68,6 +79,25 @@ class AccountTax(models.Model):
         domain="[('company_id', '=', company_id), ('type_tax_use', '=', 'purchase'), ('is_withholding_tax', '=', False)]",
         help="The 18% ITBIS on the bill that this withholding retains at payment.",
     )
+
+    @api.depends("amount", "amount_type", "type_tax_use", "is_withholding_tax", "l10n_do_tax_classification")
+    def _compute_l10n_do_tax_classification_suggestion(self):
+        for tax in self:
+            suggestion = False
+            if (
+                not tax.l10n_do_tax_classification
+                and tax.amount_type == "percent"
+                and tax.type_tax_use in ("sale", "purchase")
+                and not tax.is_withholding_tax
+            ):
+                for rate, classification in DO_SUGGESTED_CLASSIFICATIONS.items():
+                    if not float_compare(tax.amount, rate, precision_digits=4):
+                        suggestion = classification
+            tax.l10n_do_tax_classification_suggestion = suggestion
+
+    def action_l10n_do_fiscal_accept_suggestion(self):
+        for tax in self.filtered("l10n_do_tax_classification_suggestion"):
+            tax.l10n_do_tax_classification = tax.l10n_do_tax_classification_suggestion
 
     def _l10n_do_fiscal_professional_withholdings(self):
         """Return the professional-services withholdings among these taxes, which apply at payment."""

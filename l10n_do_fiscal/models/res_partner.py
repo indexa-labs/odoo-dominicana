@@ -133,11 +133,23 @@ class ResPartner(models.Model):
     def _compute_is_company(self):
         # A Dominican 11-digit tax ID is a cédula, which identifies a natural person rather than a company. As in
         # the buyer rule, a tax ID without a country is Dominican.
-        people = self.filtered(
-            lambda partner: partner.country_code in (False, "DO") and _CEDULA.fullmatch(_compact_tax_id(partner.vat))
-        )
+        people = self._l10n_do_fiscal_filter_cedula_holders()
         people.is_company = False
         return super(ResPartner, self - people)._compute_is_company()
+
+    def _l10n_do_fiscal_filter_cedula_holders(self):
+        return self.filtered(
+            lambda partner: partner.country_code in (False, "DO") and _CEDULA.fullmatch(_compact_tax_id(partner.vat))
+        )
+
+    @api.model
+    def _l10n_do_fiscal_recompute_company_flag(self):
+        """Apply the cédula rule to the contacts that existed before this add-on, archived ones included."""
+        holders = (
+            self.with_context(active_test=False).search([("vat", "!=", False)])._l10n_do_fiscal_filter_cedula_holders()
+        )
+        self.env.add_to_compute(self._fields["is_company"], holders)
+        holders.flush_recordset(["is_company"])
 
     @api.depends("l10n_do_dgii_payment_regime", "l10n_do_fiscal_tax_regime")
     def _compute_l10n_do_dgii_payment_regime_differs(self):

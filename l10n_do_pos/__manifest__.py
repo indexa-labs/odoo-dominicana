@@ -14,6 +14,8 @@
         "views/pos_receipt_templates.xml",
         "views/res_partner_views.xml",
     ],
+    "pre_init_hook": "pre_init_hook",
+    "post_init_hook": "post_init_hook",
     "uninstall_hook": "uninstall_hook",
     "assets": {
         "point_of_sale._assets_pos": [

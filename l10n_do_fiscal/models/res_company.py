@@ -32,11 +32,61 @@ class ResCompany(models.Model):
         help="Contact without an RNC for consumer invoices and point-of-sale sales.",
     )
 
+    l10n_do_fiscal_unclassified_tax_count = fields.Integer(
+        string="Sales Taxes to Classify",
+        compute="_compute_l10n_do_fiscal_unclassified_tax_count",
+    )
+
     # What a taxpayer lookup on the company form records on the company's contact.
     l10n_do_dgii_status = fields.Char(related="partner_id.l10n_do_dgii_status")
     l10n_do_dgii_checked_on = fields.Date(related="partner_id.l10n_do_dgii_checked_on")
     l10n_do_dgii_payment_regime = fields.Char(related="partner_id.l10n_do_dgii_payment_regime")
     l10n_do_dgii_issued_exception = fields.Boolean(related="partner_id.l10n_do_dgii_issued_exception")
+
+    def _l10n_do_fiscal_unclassified_taxes(self):
+        """Return the company's sales taxes that have no DGII classification, so an invoice using one is refused.
+
+        A withholding on a sale cannot be classified, and the Dominican chart leaves some of its own taxes
+        unclassified for that reason, so neither is listed.
+        """
+        self.ensure_one()
+        domain = [
+            ("company_id", "=", self.id),
+            ("type_tax_use", "=", "sale"),
+            ("amount_type", "!=", "group"),
+            ("amount", ">=", 0),
+            ("l10n_do_tax_classification", "=", False),
+        ]
+        if self.chart_template == "do":
+            chart_taxes = (
+                self.env["ir.model.data"]
+                .sudo()
+                .search_fetch(
+                    [("model", "=", "account.tax"), ("module", "=", "account"), ("name", "=like", f"{self.id}\\_%")],
+                    ["res_id"],
+                )
+            )
+            domain.append(("id", "not in", chart_taxes.mapped("res_id")))
+        return self.env["account.tax"].search(domain)
+
+    def _compute_l10n_do_fiscal_unclassified_tax_count(self):
+        for company in self:
+            company.l10n_do_fiscal_unclassified_tax_count = (
+                len(company._l10n_do_fiscal_unclassified_taxes())
+                if company.account_fiscal_country_id.code == "DO"
+                else 0
+            )
+
+    def action_l10n_do_fiscal_classify_taxes(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Sales Taxes to Classify"),
+            "res_model": "account.tax",
+            "views": [(self.env.ref("l10n_do_fiscal.account_tax_view_list_classify").id, "list")],
+            "domain": [("id", "in", self._l10n_do_fiscal_unclassified_taxes().ids)],
+            "target": "current",
+        }
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -124,6 +174,38 @@ class ResCompany(models.Model):
             )
         }
         journals.filtered(lambda journal: journal.id not in used_journal_ids).write({"l10n_latam_use_documents": True})
+
+    def _l10n_do_fiscal_default_sales_journal(self):
+        """Return the sales journal that Odoo opens a new invoice in."""
+        self.ensure_one()
+        journals = self.env["account.journal"]
+        return journals.search([*journals._check_company_domain(self), ("type", "=", "sale")], limit=1)
+
+    def _l10n_do_fiscal_ensure_sales_journal(self):
+        """Make the sales journal that new invoices open in a fiscal one.
+
+        Odoo refuses to turn on documents in a journal with posted entries, so a company whose sales journal
+        already has them gets a new fiscal sales journal, ahead of the others, as other localizations do.
+        """
+        Journal = self.env["account.journal"]
+        for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
+            default = company._l10n_do_fiscal_default_sales_journal()
+            if not default or default.l10n_latam_use_documents:
+                continue
+            taken_codes = set(
+                Journal.with_context(active_test=False).search(Journal._check_company_domain(company)).mapped("code")
+            )
+            Journal.create(
+                {
+                    "name": "Facturas fiscales",
+                    "code": next(c for c in ("FISC", *(f"FISC{n}" for n in range(2, 100))) if c not in taken_codes),
+                    "type": "sale",
+                    "company_id": company.id,
+                    "sequence": default.sequence - 1,
+                    "default_account_id": default.default_account_id.id,
+                    "l10n_latam_use_documents": True,
+                }
+            )
 
     def _l10n_do_fiscal_preset_tax_metadata(self):
         ChartTemplate = self.env["account.chart.template"]

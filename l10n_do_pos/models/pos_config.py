@@ -26,6 +26,25 @@ class PosConfig(models.Model):
         if self.filtered(lambda config: config.l10n_do_pos_fiscal_family and config.set_tip_after_payment):
             raise ValidationError(self.env._("With a Dominican fiscal family, the tip is recorded before payment."))
 
+    @api.model
+    def _l10n_do_pos_use_fiscal_journal(self):
+        """Point registers whose invoice journal cannot hold fiscal documents at the company's fiscal sales journal.
+
+        In a database that already had sales, a register invoices into a journal with posted entries, where Odoo
+        does not allow documents. The company's default sales journal is a fiscal one by then.
+        """
+        for company in self.env["res.company"].search([("account_fiscal_country_id.code", "=", "DO")]):
+            fiscal = company._l10n_do_fiscal_default_sales_journal()
+            if fiscal.l10n_latam_use_documents:
+                self.with_context(active_test=False).search(
+                    [
+                        ("company_id", "=", company.id),
+                        ("journal_id.l10n_latam_use_documents", "=", False),
+                        # A register in a foreign currency keeps its journal.
+                        ("journal_id.currency_id", "=", False),
+                    ]
+                ).write({"journal_id": fiscal.id})
+
     def _get_forbidden_change_fields(self):
         return [*super()._get_forbidden_change_fields(), "l10n_do_pos_fiscal_family"]
 

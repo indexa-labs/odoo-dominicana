@@ -2,7 +2,19 @@
 
 This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs without Timbro.
 
-It supports fresh Odoo 20 Community databases only; there is no migration from earlier versions. In particular, a Dominican contact whose tax ID is an 11-digit cédula is a person rather than a company, and an existing database does not recompute that for the contacts it already has.
+It installs on an Odoo 20 Community database that already has data, such as customers, taxes, and posted invoices; see [Installing on a database with data](#installing-on-a-database-with-data). There is no migration from earlier builds of these add-ons.
+
+## Installing on a database with data
+
+Odoo does not allow documents in a journal with posted entries, so the install leaves the posted history as it is, without NCFs, and makes the next sales fiscal:
+
+- When the sales journal that Odoo proposes on a new invoice already has posted entries, the install creates the sales journal "Facturas fiscales" (code `FISC`, or `FISC2` when that code is taken) with documents, and puts it first. It takes the income account of the journal it precedes, which stays as it was for reference. A draft left in the earlier journal posts without an e-CF; move it to "Facturas fiscales" first.
+- Purchase journals with posted entries keep not using documents, so existing bills are recorded as before.
+- Contacts with an 11-digit cédula are recomputed as people rather than companies, archived contacts included.
+- Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under "Sales Taxes to Classify", because an invoice that uses one is refused. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and "Use Suggestions" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.
+- An account that already has the code `11080399` becomes the withholding base account instead of a second account.
+
+The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal route and invoice journal from when it opened. Close the session and install again.
 
 ## Taxpayer lookup
 
