@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-12 14:16+0000\n"
-"PO-Revision-Date: 2026-10-12 14:16+0000\n"
+"POT-Creation-Date: 2026-10-16 11:38+0000\n"
+"PO-Revision-Date: 2026-10-16 11:38+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -50,6 +50,37 @@ msgid ""
 "\n"
 "A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
 msgstr ""
+"# Punto de venta dominicano serie B\n"
+"\n"
+"Este módulo LGPL-3 selecciona la familia fiscal (B o E) de cada configuración, sesión y pedido del punto de venta. Toda venta en una caja con familia fiscal es una factura normal de Odoo, como en las cajas de Argentina y Perú. En una sesión de serie B, la factura recibe su B01 o B02 del asignador de facturas de la extensión del país cuando se publica, y el ticket muestra ese NCF. Los pagos nativos del punto de venta y la contabilidad de la sesión siguen siendo los responsables contables.\n"
+"\n"
+"## Instalación\n"
+"\n"
+"Instálalo en una base de datos de Odoo Community 20.0 que ya tenga ventas del punto de venta. La instalación se rechaza mientras una caja dominicana tenga una sesión abierta, porque una sesión conserva la ruta fiscal y el diario de facturas que tenía al abrirse; cierra las sesiones e instala de nuevo. Las cajas cuyo diario de facturas tiene asientos publicados, donde Odoo no permite documentos, pasan al diario de ventas fiscal de la empresa que crea `l10n_do_fiscal`, y una caja con un diario en moneda extranjera conserva el suyo. Las ventas ya pagadas no cambian. No hay ruta de actualización desde versiones anteriores de estos módulos.\n"
+"\n"
+"Instala `l10n_do_pos`. Su cadena de dependencias incluye `point_of_sale`, `l10n_do` y `l10n_do_fiscal` nativos; no requiere una integración con Timbro ni credenciales de Checkout.\n"
+"\n"
+"Registra las autorizaciones y la evidencia de B01, B02 y B04 de la empresa en la extensión del país. Selecciona **NCF serie B** en la configuración del punto de venta antes de abrir su sesión. Para quitarlo con el teclado, enfoca la familia seleccionada y pulsa Retroceso o Suprimir. La sesión y sus pedidos conservan esa familia. Cambia la configuración solo después de cerrar las sesiones activas y resolver sus resultados fiscales.\n"
+"\n"
+"## Elegir el documento fiscal\n"
+"\n"
+"Cada venta empieza con el consumidor final de la empresa como «Consumo · B02». El botón Factura está activado y bloqueado, porque toda venta se factura; una venta anónima se factura al consumidor final.\n"
+"\n"
+"Junto a él, la pantalla de pago muestra el documento fiscal. Al tocarlo ofrece B02 y B01. Si eliges «Crédito fiscal · B01» con el consumidor final, primero se abre la lista de clientes; busca por RNC, cédula o nombre, y el B01 se aplica cuando eliges un cliente. Una búsqueda de 9 u 11 dígitos llena la identificación fiscal de un cliente nuevo, y los detalles del cliente muestran su «Documento fiscal predeterminado» para las empresas dominicanas. Al elegir un cliente se aplica su documento predeterminado, o B01 cuando tiene un RNC o una cédula dominicanos y B02 en los demás casos. La factura de administración propone el mismo documento con la misma regla.\n"
+"\n"
+"La lista de clientes también consulta el directorio público de contribuyentes (la búsqueda de contribuyentes de `l10n_do_fiscal`) para los cajeros que pueden crear clientes. Un RNC o una cédula completos se buscan mientras se escriben; un nombre se busca cuando el cajero toca «Buscar en el directorio de contribuyentes» o pulsa Enter. Bajo «Directorio de contribuyentes», la lista muestra los contribuyentes que todavía no son clientes en la caja. Al tocar uno, se agrega el cliente con el nombre, la identificación fiscal y el estado en la DGII del directorio, o se carga el cliente que Odoo ya tiene con ese RNC o cédula, se selecciona y se aplica su documento. Una búsqueda de 9 u 11 dígitos que no encuentra ningún cliente ofrece la coincidencia del directorio con un solo toque. Si no se puede agregar el cliente, se abren sus detalles con el RNC por completar. Un cliente cuyo estado en la DGII no es ACTIVO se marca en la lista y al seleccionarlo. La búsqueda es solo orientativa; sin conexión, o cuando el directorio no responde, la lista funciona como antes con una nota breve, y el asignador de facturas igual verifica al comprador.\n"
+"\n"
+"B01 requiere un RNC o una cédula dominicanos válidos. B02 los requiere cuando el total, con impuestos incluidos, llega a DOP 250,000, la base que fija la DGII para las facturas de consumo, y las ventas B02 en moneda extranjera no se admiten. La caja explica qué falta y abre los detalles del cliente antes de cobrar; el asignador de facturas rechaza los mismos casos antes de asignar un número.\n"
+"\n"
+"## Devoluciones y recuperación\n"
+"\n"
+"Una devolución de una venta de serie B también se factura: su nota de crédito nativa revierte la factura de la venta y recibe un B04 del mismo asignador cuando se publica. El ticket muestra el B04 y el NCF modificado de la venta. Se permite una devolución cuando la factura de la venta está publicada con su NCF, y cada devolución parcial recibe su propio B04.\n"
+"\n"
+"Una venta con total negativo que no es una devolución se rechaza, tanto en la caja como en el servidor: usa Reembolso desde la lista de pedidos. La propina se registra antes del pago, porque la factura lleva el NCF una vez que la venta se paga.\n"
+"\n"
+"Una sincronización repetida de un pedido pagado conserva su factura y su NCF. Desinstalar el módulo se rechaza mientras haya una sesión B activa o una venta B sin pagar o a la espera de su factura.\n"
+"\n"
+"Un recorrido en el navegador demuestra que un cajero factura a un cliente con RNC como B01 y que la factura recibe el siguiente NCF; las pruebas del servidor demuestran que las devoluciones parciales reciben notas de crédito B04 que modifican el B02, que la sesión se cierra después, y que una nota de crédito de administración de un B01 recibe un B04. Las verificaciones locales de numeración y contabilidad no establecen la aceptación de la DGII ni que el sistema esté listo para emitir sin conexión.\n"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -124,20 +155,20 @@ msgstr "El pedido del punto de venta conserva su ruta fiscal original."
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
 msgid "A POS order must belong to its session company."
 msgstr ""
-"El pedido del punto de venta debe pertenecer a la compañía de su sesión."
+"El pedido del punto de venta debe pertenecer a la empresa de su sesión."
 
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
 msgid "A POS order must keep its original company."
-msgstr "El pedido del punto de venta debe conservar su compañía original."
+msgstr "El pedido del punto de venta debe conservar su empresa original."
 
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
 msgid "A POS order must keep its original fiscal route and company."
 msgstr ""
-"El pedido del punto de venta debe conservar su ruta fiscal y compañía "
+"El pedido del punto de venta debe conservar su ruta fiscal y empresa "
 "originales."
 
 #. module: l10n_do_pos
@@ -153,7 +184,7 @@ msgstr ""
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
 msgid "A POS refund must stay within its original configuration and company."
 msgstr ""
-"La devolución debe permanecer en su configuración y compañía originales."
+"La devolución debe permanecer en su configuración y empresa originales."
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -263,7 +294,7 @@ msgstr "Elige un tipo de comprobante dominicano B01 o B02."
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_res_company
 msgid "Company"
-msgstr "Compañía"
+msgstr "Empresa"
 
 #. module: l10n_do_pos
 #. odoo-javascript
