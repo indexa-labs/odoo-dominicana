@@ -182,11 +182,16 @@ class AccountMove(models.Model):
         )
 
     def _l10n_do_proposed_document_type(self):
-        """Return the customer's proposed document type among the available ones, keeping a chosen B series."""
+        """Return the customer's proposed document type among the available ones.
+
+        A company that issues e-CF gets the electronic type unless the user chose a B series; any other company gets
+        the B series.
+        """
         self.ensure_one()
         available = self.l10n_latam_available_document_type_ids._origin
         current_prefix = self.l10n_latam_document_type_id.doc_code_prefix or ""
-        for family in ("b", "e") if current_prefix.startswith("B") else ("e", "b"):
+        electronic_first = self.company_id._l10n_do_fiscal_issues_ecf() and not current_prefix.startswith("B")
+        for family in ("e", "b") if electronic_first else ("b", "e"):
             prefix = self.partner_id._l10n_do_document_prefixes(family)[0]
             document_type = available.filtered(lambda record, prefix=prefix: record.doc_code_prefix == prefix)[:1]
             if document_type:

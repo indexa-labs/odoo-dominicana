@@ -55,12 +55,13 @@ class DominicanBuyerDocumentTests(TransactionCase):
     def test_the_customer_default_proposes_the_invoice_document(self):
         buyer = self._buyer(vat="101850043", l10n_do_default_document="consumer")
         move = self.env["account.move"].create({"move_type": "out_invoice", "partner_id": buyer.id})
-        self.assertIn(move.l10n_latam_document_type_id.doc_code_prefix, {"B02", "E32"})
+        self.assertEqual(move.l10n_latam_document_type_id.doc_code_prefix, "B02")
         consumer_type = move.l10n_latam_document_type_id
 
-        # Without a default, a customer with an RNC gets fiscal credit, and the user can still change it.
+        # Without a default, a customer with an RNC gets fiscal credit, and the user can still change it. A company
+        # that does not issue e-CF gets the B series, also with an electronic invoicing add-on installed.
         move.partner_id = self._buyer(vat="101850043")
-        self.assertIn(move.l10n_latam_document_type_id.doc_code_prefix, {"B01", "E31"})
+        self.assertEqual(move.l10n_latam_document_type_id.doc_code_prefix, "B01")
         move.l10n_latam_document_type_id = consumer_type
         self.assertEqual(move.l10n_latam_document_type_id, consumer_type)
 
