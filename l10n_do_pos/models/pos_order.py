@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
+from odoo.tools import format_date
 
 from .pos_order_route import _PROCESS_ORDER_CAPABILITY, _PROCESS_ORDER_CAPABILITY_KEY
 
@@ -34,6 +35,12 @@ class PosOrder(models.Model):
         compute_sudo=True,
         help="The NCF of the sale that a return's B04 credit note modifies, printed on its ticket.",
     )
+    l10n_do_pos_ncf_valid_through = fields.Date(
+        string="NCF valid until",
+        compute="_compute_l10n_do_pos_fiscal_number",
+        compute_sudo=True,
+        help="The expiry of the B01 sequence that numbered the sale, printed on its ticket.",
+    )
 
     @api.depends("account_move.state", "account_move.l10n_do_fiscal_ncf_number_id", "account_move.reversed_entry_id")
     def _compute_l10n_do_pos_fiscal_number(self):
@@ -41,6 +48,7 @@ class PosOrder(models.Model):
             invoice = order.account_move
             number = invoice.l10n_do_fiscal_ncf_number_id.fiscal_number
             order.l10n_do_pos_fiscal_number = number or False
+            order.l10n_do_pos_ncf_valid_through = invoice.l10n_do_fiscal_ncf_number_id.authorization_id.valid_through
             order.l10n_do_pos_modified_ncf = invoice and invoice._l10n_do_fiscal_modified_ncf() or False
             order.l10n_do_pos_fiscal_status_message = (
                 False
@@ -90,6 +98,7 @@ class PosOrder(models.Model):
             "l10n_do_pos_fiscal_number",
             "l10n_do_pos_fiscal_status_message",
             "l10n_do_pos_modified_ncf",
+            "l10n_do_pos_ncf_valid_through",
         ):
             incoming.pop(field_name, None)
         session = self.env["pos.session"].browse(incoming.get("session_id")).exists()
@@ -126,6 +135,14 @@ class PosOrder(models.Model):
             raise UserError(self.env._("A B-series document type requires a B-series sale."))
         return super()._process_order(incoming, existing_order)
 
+    @api.model
+    def sync_from_ui(self, orders):
+        try:
+            return super().sync_from_ui(orders)
+        except RedirectWarning as warning:
+            # The register shows only an error's message, so the warning's action would print as raw text.
+            raise UserError(warning.args[0]) from warning
+
     def _get_common_extra_data(self):
         self.ensure_one()
         extra_data = super()._get_common_extra_data()
@@ -135,6 +152,8 @@ class PosOrder(models.Model):
                     "l10n_do_pos_fiscal_number": self.l10n_do_pos_fiscal_number,
                     "l10n_do_pos_fiscal_status_message": self.l10n_do_pos_fiscal_status_message,
                     "l10n_do_pos_modified_ncf": self.l10n_do_pos_modified_ncf,
+                    "l10n_do_pos_ncf_valid_through": self.l10n_do_pos_ncf_valid_through
+                    and format_date(self.env, self.l10n_do_pos_ncf_valid_through),
                 }
             )
         return extra_data
@@ -152,6 +171,7 @@ class PosOrder(models.Model):
             "l10n_do_pos_fiscal_number",
             "l10n_do_pos_fiscal_status_message",
             "l10n_do_pos_modified_ncf",
+            "l10n_do_pos_ncf_valid_through",
         )
         extra_by_id = {values["id"]: values for values in records.read(list(extra_fields), load=False)}
         for values in result:

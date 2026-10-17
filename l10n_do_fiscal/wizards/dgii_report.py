@@ -138,7 +138,8 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         # The DGII's own tool writes CRLF between lines and nothing after the last one.
         self.write(
             {
-                "file_name": f"DGII_F_{self.report_type}_{rnc}_{period}.TXT",
+                # Odoo matches download extensions in lowercase, so ".TXT" would reach the browser as ".TXT.txt".
+                "file_name": f"DGII_F_{self.report_type}_{rnc}_{period}.txt",
                 "file_data": BinaryBytes("\r\n".join(lines).encode()),
             }
         )

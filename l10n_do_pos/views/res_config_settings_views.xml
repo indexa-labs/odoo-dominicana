@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.l10n_do_pos</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_localization_section']" position="after">
+                <block title="Dominican Republic (DGII)" id="l10n_do_pos_section" invisible="country_code != 'DO'">
+                    <setting id="l10n_do_pos_fiscal_family_setting"
+                             string="Fiscal document family"
+                             help="B uses the NCF the DGII authorized.">
+                        <field name="pos_l10n_do_pos_fiscal_family" widget="badges_selection" readonly="pos_has_active_session"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

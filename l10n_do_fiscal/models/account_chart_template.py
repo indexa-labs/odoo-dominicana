@@ -1,7 +1,29 @@
-from odoo import Command, models
+from odoo import Command, api, models
 from odoo.addons.account.models.chart_template import template
 
 from .account_tax import DO_TAX_METADATA_PRESETS, DO_WITHHOLDING_CLASSIFICATIONS
+
+DO_ITBIS_TAX_XMLIDS = (
+    "tax_18_sale",
+    "tax_16_sale",
+    "tax_0_sale_itbis",
+    "tax_0_sale",
+    "tax_18_of_10",
+    "tax_18_purch",
+    "tax_16_purch",
+    "tax_0_purch",
+    "tax_18_purch_serv",
+    "tax_18_importation",
+    "tax_18_property_cost",
+    "tax_18_serv_cost",
+    "tax_18_10_total_mount",
+)
+
+# Odoo's Dominican template posts cash register differences to the cash discount accounts.
+DO_CASH_DIFFERENCE_ACCOUNTS = (
+    ("default_cash_difference_income_account_id", "profit_account_id", "l10n_do_42040400", "l10n_do_42040300"),
+    ("default_cash_difference_expense_account_id", "loss_account_id", "l10n_do_61081000", "l10n_do_61080100"),
+)
 
 
 class AccountChartTemplate(models.AbstractModel):
@@ -79,6 +101,16 @@ class AccountChartTemplate(models.AbstractModel):
         }
 
     @template("do", "account.tax")
+    def _get_do_fiscal_itbis_labels(self):
+        """Print the ITBIS on Spanish invoices and bills in Spanish.
+
+        Odoo's template translates the description of these taxes but not the label that documents print, so the
+        label takes the Spanish description.
+        """
+        taxes = self._parse_csv("do", "account.tax", module="l10n_do")
+        return {xmlid: {"invoice_label@es": taxes[xmlid]["description@es"]} for xmlid in DO_ITBIS_TAX_XMLIDS}
+
+    @template("do", "account.tax")
     def _get_do_fiscal_cost_itbis_taxes(self):
         """Post non-deductible ITBIS to the purchase line's own account rather than to cost of sales.
 
@@ -117,6 +149,14 @@ class AccountChartTemplate(models.AbstractModel):
             "ret_5_income_gov",
         ]
         return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales}
+
+    @template("do", "res.company")
+    def _get_do_res_company(self):
+        values = super()._get_do_res_company()
+        values[self.env.company.id].update(
+            {company_field: cash_xmlid for company_field, *_, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS}
+        )
+        return values
 
     @template("do", "res.company")
     def _get_do_fiscal_withholding_company(self):
@@ -262,6 +302,38 @@ class AccountChartTemplate(models.AbstractModel):
             if role == "itbis" and not tax.l10n_do_fiscal_withholding_itbis_tax_id:
                 values["l10n_do_fiscal_withholding_itbis_tax_id"] = self.ref("tax_18_purch_serv").id
             tax._l10n_do_fiscal_preset_classification(values)
+
+    @api.model
+    def _l10n_do_fiscal_update_existing_companies(self):
+        """Give Dominican companies set up with an earlier version the cash difference accounts and ITBIS labels.
+
+        It runs on every install and upgrade, and changes only accounts still on Odoo's defaults and untranslated labels.
+        """
+        companies = self.env["res.company"].search([("chart_template", "=", "do")])
+        if not companies:
+            return
+        for company in companies:
+            self._l10n_do_fiscal_use_cash_difference_accounts(company)
+        self._load_translations(companies=companies)
+
+    def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
+        """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""
+        chart = self.with_company(company)
+        Journal = self.env["account.journal"].with_context(active_test=False)
+        for company_field, journal_field, discount_xmlid, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS:
+            discount = chart.ref(discount_xmlid, raise_if_not_found=False)
+            cash = chart.ref(cash_xmlid, raise_if_not_found=False)
+            if not discount or not cash:
+                continue
+            if company[company_field] == discount:
+                company[company_field] = cash
+            Journal.search(
+                [
+                    *Journal._check_company_domain(company),
+                    ("type", "in", ("cash", "bank", "credit")),
+                    (journal_field, "=", discount.id),
+                ]
+            ).write({journal_field: cash.id})
 
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)

@@ -1,5 +1,7 @@
+from datetime import date
+
 from odoo import Command
-from odoo.exceptions import RedirectWarning
+from odoo.exceptions import RedirectWarning, UserError
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import BinaryBytes
@@ -50,7 +52,13 @@ class FirstInvoiceTests(TransactionCase):
         with self.assertRaises(RedirectWarning) as missing_authorization:
             invoice.action_post()
         action = missing_authorization.exception.args[1]
-        self.assertEqual(action["context"]["default_document_type_id"], self.env.ref("l10n_do_fiscal.b01_ncf").id)
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        self.assertEqual(action["context"]["default_document_type_id"], b01.id)
+        # Checking whether a document can be numbered refuses it exactly as numbering it does.
+        authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
+        with self.assertRaises(RedirectWarning) as check_refusal:
+            authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
+        self.assertEqual(check_refusal.exception.args, missing_authorization.exception.args)
 
         with Form(self.env[action["res_model"]].with_context(**action["context"])) as form:
             form.sequence_start = 1
@@ -58,12 +66,67 @@ class FirstInvoiceTests(TransactionCase):
             form.authorized_on = "2026-10-01"
             form.valid_through = "2027-12-31"
             form.authority_reference = "DGII-2026-0001"
-            form.evidence_file = BinaryBytes(b"%PDF-1.4")
+            form.evidence_file = BinaryBytes(b"%PDF-1.4", filename="autorizacion-b01.pdf")
         authorization = form.record
         self.assertEqual(authorization.display_name, "B01 · 1–500")
+        self.assertEqual(authorization.evidence_attachment_id.name, "autorizacion-b01.pdf")
         authorization.action_activate()
+        authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
+        self.assertEqual((authorization.next_number, authorization.state), (1, "active"))
         invoice.action_post()
         self.assertEqual(invoice._l10n_do_get_ncf(), "B0100000001")
+        with self.assertRaisesRegex(RedirectWarning, "B01 authorization has expired"):
+            authorizations._l10n_do_fiscal_check_numbering(self.company, b01, date(2028, 1, 1))
+        self.assertEqual((authorization.next_number, authorization.state), (2, "active"))
+        self.assertFalse(invoice.show_reset_to_draft_button)
+
+        html = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", invoice.ids)[0].decode()
+        self.assertIn("B01 00000001", html)
+        self.assertRegex(html, r"Valid Through</strong>\s*<div[^>]*>12/31/2027</div>")
+
+    def test_an_authorization_numbers_only_within_its_range_dates_and_database(self):
+        self.company.vat = RNC
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
+        authorization = authorizations.create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": b01.id,
+                "sequence_start": 1,
+                "sequence_end": 1,
+                "authorized_on": "2026-10-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-2026-0002",
+            }
+        )
+        authorization.evidence_attachment_id = self.env["ir.attachment"].create(
+            {"name": "dgii.pdf", "raw": b"%PDF", "res_model": authorization._name, "res_id": authorization.id}
+        )
+        authorization.action_activate()
+
+        with self.assertRaises(RedirectWarning) as expired_reservation:
+            authorizations._l10n_do_fiscal_reserve_next_number(self.company, b01, date(2028, 1, 1))
+        self.assertIn("B01 authorization has expired", expired_reservation.exception.args[0])
+        with self.assertRaises(RedirectWarning) as expired_check:
+            authorizations._l10n_do_fiscal_check_numbering(self.company, b01, date(2028, 1, 1))
+        self.assertEqual(expired_check.exception.args, expired_reservation.exception.args)
+
+        parameters = self.env["ir.config_parameter"].sudo()
+        database_uuid = parameters.get_str("database.uuid")
+        parameters.set_str("database.uuid", "restored-copy")
+        for numbering in (
+            authorizations._l10n_do_fiscal_reserve_next_number,
+            authorizations._l10n_do_fiscal_check_numbering,
+        ):
+            with self.assertRaisesRegex(UserError, "different Odoo database copy"):
+                numbering(self.company, b01, date(2026, 10, 17))
+        parameters.set_str("database.uuid", database_uuid)
+        self.assertEqual((authorization.next_number, authorization.state), (1, "active"))
+
+        self._invoice().action_post()
+        self.assertEqual((authorization.next_number, authorization.state), (2, "exhausted"))
+        with self.assertRaisesRegex(RedirectWarning, "No active B01 authorization"):
+            self._invoice().action_post()
 
     def test_a_service_is_sold_as_a_service(self):
         income = self._invoice().invoice_line_ids.account_id

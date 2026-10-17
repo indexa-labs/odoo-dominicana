@@ -1,6 +1,6 @@
 # Dominican B-series POS
 
-This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order. Every sale at a register with a fiscal family is an ordinary Odoo invoice, as in the Argentinian and Peruvian registers. In a B-series session the invoice receives its B01 or B02 from the country extension's invoice allocator when it posts, and the ticket shows that NCF. Native POS payments and session accounting remain the accounting owners.
+This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order. Every sale at a register with a fiscal family is an ordinary Odoo invoice, as in the Argentinian and Peruvian registers. In a B-series session the invoice receives its B01 or B02 from the country extension's invoice allocator when it posts, and the receipt screen and the ticket show that NCF. A B01 ticket also shows the date its sequence is valid until. Native POS payments and session accounting remain the accounting owners.
 
 ## Installation
 
@@ -8,7 +8,7 @@ Install it on an Odoo Community 20.0 database that already has point of sale sal
 
 Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.
 
-Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. To clear it from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.
+Record the company's B01, B02, and B04 authorizations and evidence in the country extension. A register that a Dominican company creates after the install starts with **B-series NCF** and invoices in the company's fiscal sales journal. Choose the family under **Dominican Republic (DGII)** in the point of sale settings, or in the register's configuration, before opening its session. A B-series session opens only when the company has an active B02 authorization with numbers left. Otherwise, a user who can register authorizations gets a link to register it, while cashiers, the register's address, and self-ordering show only the message. To clear the family from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.
 
 ## Choosing the fiscal document
 
@@ -25,6 +25,8 @@ B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, 
 A return of a B-series sale is invoiced too: its native credit note reverses the sale's invoice and receives a B04 from the same allocator when it posts. The ticket shows the B04 and the modified NCF of the sale. A return is allowed once the sale's invoice is posted with its NCF, and partial returns each get their own B04.
 
 A sale with a negative total that is not a return is refused, at the register and on the server: use Refund from the orders list. A tip is recorded before payment, because the invoice carries the NCF once the sale is paid.
+
+When the allocator cannot number a sale or return, for example because its authorization is missing or expired, the register shows the allocator's message, and the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.
 
 A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.
 
