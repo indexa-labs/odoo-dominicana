@@ -29,6 +29,12 @@ _B_CREDIT_NOTE_XMLID = "l10n_do_fiscal.b04_ncf"
 class AccountMove(models.Model):
     _inherit = "account.move"
 
+    # The fiscal position stays precomputed only while its dependencies are precomputed or behind a many2one. Norma
+    # 02-2026 reads the document type, so it is precomputed too, and reaches the supplier through partner_id.
+    l10n_latam_document_type_id = fields.Many2one(
+        compute="_compute_l10n_latam_document_type", store=True, precompute=True
+    )
+
     l10n_do_fiscal_income_type = fields.Selection(
         INCOME_TYPES,
         string="Income Type",
@@ -146,7 +152,7 @@ class AccountMove(models.Model):
                 move.l10n_latam_document_type_id = document_type
         return result
 
-    @api.depends("l10n_latam_document_type_id", "commercial_partner_id.l10n_do_dgii_electronic_issuer")
+    @api.depends("l10n_latam_document_type_id", "partner_id.commercial_partner_id.l10n_do_dgii_electronic_issuer")
     def _compute_fiscal_position_id(self):
         result = super()._compute_fiscal_position_id()
         for move in self.filtered(lambda record: record.fiscal_position_id and record.is_purchase_document()):
@@ -162,7 +168,7 @@ class AccountMove(models.Model):
             chart.ref(xmlid, raise_if_not_found=False)
             for xmlid in ("position_service_moral", "position_security_moral")
         }
-        supplier = self.commercial_partner_id
+        supplier = self.partner_id.commercial_partner_id
         return (
             self.fiscal_position_id in norma_02_05
             and supplier.is_company

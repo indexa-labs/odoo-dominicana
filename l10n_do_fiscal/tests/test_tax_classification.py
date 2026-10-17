@@ -165,6 +165,38 @@ class DominicanTaxClassificationTests(TransactionCase):
         bill.l10n_latam_document_type_id = b01
         self.assertEqual(bill.fiscal_position_id, legal_services)
 
+    def test_a_bill_is_created_with_its_norma_02_2026_position_and_taxes(self):
+        self.assertTrue(self.env["account.move"]._fields["fiscal_position_id"].precompute)
+        legal_services = self.chart.ref("position_service_moral")
+        itbis = self.chart.ref("tax_18_purch")
+        supplier = self.env["res.partner"].create(
+            {
+                "name": "Bufete Electrónico SRL",
+                "vat": "101010101",
+                "country_id": self.env.ref("base.do").id,
+                "property_account_position_id": legal_services.id,
+                "l10n_do_dgii_electronic_issuer": True,
+            }
+        )
+        product = self.env["product.product"].create({"name": "Asesoría legal", "supplier_taxes_id": itbis.ids})
+        bills = {
+            prefix: self.env["account.move"].create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": supplier.id,
+                    "l10n_latam_document_type_id": self.env["l10n_latam.document.type"]
+                    .search([("country_id.code", "=", "DO"), ("doc_code_prefix", "=", prefix)])
+                    .id,
+                    "invoice_line_ids": [Command.create({"product_id": product.id, "price_unit": 1000})],
+                }
+            )
+            for prefix in ("E31", "B01")
+        }
+        self.assertFalse(bills["E31"].fiscal_position_id)
+        self.assertEqual(bills["E31"].invoice_line_ids.tax_ids, itbis)
+        self.assertEqual(bills["B01"].fiscal_position_id, legal_services)
+        self.assertEqual(bills["B01"].invoice_line_ids.tax_ids, self.chart.ref("tax_group_moral_services"))
+
     def test_the_chart_keeps_current_liabilities_current_and_trade_accounts_for_trade(self):
         types = {
             code: self.chart.ref(f"l10n_do_{code}").account_type
