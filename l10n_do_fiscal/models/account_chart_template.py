@@ -1,6 +1,8 @@
 from odoo import Command, models
 from odoo.addons.account.models.chart_template import template
 
+from .account_tax import DO_TAX_METADATA_PRESETS, DO_WITHHOLDING_CLASSIFICATIONS
+
 
 class AccountChartTemplate(models.AbstractModel):
     _inherit = "account.chart.template"
@@ -96,6 +98,25 @@ class AccountChartTemplate(models.AbstractModel):
         }
         self._deref_account_tags("do", taxes)
         return taxes
+
+    @template("do", "account.tax")
+    def _get_do_fiscal_payment_time_withholdings(self):
+        """Withhold ITBIS and ISR when the bill or invoice is paid, not when it is recorded.
+
+        The ITBIS withholding norms trigger on payment ("cuando paguen", Norma General 02-05 Art. 1 and 3), and the
+        606 reports a withholding only with its payment date. A Comprobante de Compras (E41) still states the amounts
+        when it is issued; Timbro computes them from these taxes.
+        """
+        purchases = [xmlid for xmlid, kind in DO_TAX_METADATA_PRESETS.items() if kind in DO_WITHHOLDING_CLASSIFICATIONS]
+        sales = [
+            "ret_100_tax_person_sale",
+            "ret_10_income_person_sale",
+            "ret_10_income_rent_sale",
+            "ret_30_tax_freelance_sale",
+            "ret_30_tax_moral_sale",
+            "ret_5_income_gov",
+        ]
+        return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales}
 
     @template("do", "res.company")
     def _get_do_fiscal_withholding_company(self):

@@ -287,7 +287,6 @@ class DgiiReportTests(HttpCase):
     def test_what_the_customer_withholds_at_payment_is_reported_with_its_date(self):
         # The chart's withholding on sales is recognized by its tax group, as a sale withholding has no classification.
         withholding = self.env["account.chart.template"].with_company(self.company).ref("ret_100_tax_person_sale")
-        withholding.is_withholding_tax = True
         self.bank.inbound_payment_method_line_ids.payment_account_id = self.bank.default_account_id
         invoice = self._invoice()
         register = (

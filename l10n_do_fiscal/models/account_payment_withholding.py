@@ -3,6 +3,8 @@ import json
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .account_tax import DO_WITHHOLDING_CLASSIFICATIONS
+
 
 class AccountPayment(models.Model):
     _inherit = "account.payment"
@@ -149,8 +151,9 @@ class AccountPaymentWithholdingLine(models.Model):
     @api.depends("tax_id.l10n_do_tax_classification", "tax_id.is_withholding_tax")
     def _compute_comodel_percentage_paid_factor(self):
         result = super()._compute_comodel_percentage_paid_factor()
+        # The DGII reports the whole withholding with the payment that settles the bill, not a share per payment.
         self.filtered(
-            lambda line: line.tax_id._l10n_do_fiscal_professional_withholdings()
+            lambda line: line.tax_id.l10n_do_tax_classification in DO_WITHHOLDING_CLASSIFICATIONS
         ).comodel_percentage_paid_factor = 1.0
         return result
 

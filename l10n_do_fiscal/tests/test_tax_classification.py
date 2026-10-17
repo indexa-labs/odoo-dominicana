@@ -1,5 +1,6 @@
 from odoo import Command
 from odoo.exceptions import ValidationError
+from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -44,10 +45,10 @@ class DominicanTaxClassificationTests(TransactionCase):
             "tax_18_sale": ("itbis_18", False),
             "tax_0_sale_itbis": ("zero_rated", False),
             "tax_tip_sale": ("legal_tip", False),
-            "ret_100_tax_person": ("itbis_withholding", False),
-            "ret_15_income_person": ("isr_withholding", False),
-            "ret_3_income_article_70": ("isr_withholding", False),
-            "ret_15_income_foreign_royalties_technology": ("isr_withholding", False),
+            "ret_100_tax_person": ("itbis_withholding", True),
+            "ret_15_income_person": ("isr_withholding", True),
+            "ret_3_income_article_70": ("isr_withholding", True),
+            "ret_15_income_foreign_royalties_technology": ("isr_withholding", True),
             "l10n_do_fiscal_wh_professional_itbis": ("itbis_withholding_professional", True),
             "l10n_do_fiscal_wh_professional_isr": ("isr_withholding_professional", True),
         }
@@ -206,7 +207,7 @@ class DominicanTaxClassificationTests(TransactionCase):
                 ],
             }
         )
-        self.assertEqual((bill.amount_untaxed, bill.amount_total), (1000, 1000))
+        self.assertEqual((bill.amount_total, bill.withholding_total_amount_currency), (1180, 180))
         self.assertFalse(self.chart.ref("ret_75_tax_nonformal_sale").active)
 
     def test_non_deductible_itbis_goes_to_the_account_of_what_was_bought(self):
@@ -238,3 +239,36 @@ class DominicanTaxClassificationTests(TransactionCase):
         )
         [tax_line] = bill.line_ids.filtered("tax_line_id")
         self.assertEqual((tax_line.account_id, tax_line.balance), (office, 180))
+
+    def test_a_supplier_withholding_is_taken_whole_at_payment_not_on_the_bill(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "purchase")], limit=1
+        )
+        journal.l10n_latam_use_documents = False
+        taxes = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral")
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "journal_id": journal.id,
+                "partner_id": self.env["res.partner"].create({"name": "Consultora"}).id,
+                "invoice_date": "2026-10-15",
+                "invoice_line_ids": [
+                    Command.create(
+                        {"name": "Consultoría", "quantity": 1, "price_unit": 1000, "tax_ids": [Command.set(taxes.ids)]}
+                    )
+                ],
+            }
+        )
+        bill.action_post()
+        self.assertEqual((bill.amount_total, bill.withholding_total_amount_currency), (1180, 54))
+
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=bill.ids)
+            .create({})
+        )
+        with Form(register) as form:
+            form.withhold = "withhold_pay"
+            form.withholding_outstanding_account_id = self.chart.ref("l10n_do_21030201")
+            form.amount = 500
+        self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
