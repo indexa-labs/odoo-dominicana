@@ -169,6 +169,6 @@ class AccountChartTemplate(models.AbstractModel):
         (company or self.env.company)._l10n_do_fiscal_ensure_final_consumer()
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
-            # Dominican businesses commonly price in US dollars; the DGII rate keeps it current.
+            # Dominican businesses commonly price in US dollars.
             self.env.ref("base.USD").sudo().active = True
         return result

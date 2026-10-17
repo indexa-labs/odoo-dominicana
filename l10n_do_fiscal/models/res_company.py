@@ -135,10 +135,13 @@ class ResCompany(models.Model):
             if partner and (partner.vat or (partner.company_id and partner.company_id != company)):
                 raise ValidationError(self.env._("The final consumer must belong to the company and have no tax ID."))
 
-    def _l10n_do_fill_from_business(
+    def _l10n_do_fiscal_fill_missing_details(
         self, *, legal_name=None, address=None, city=None, phone=None, email=None, income_type=None
     ):
-        """Fill the company from what its owner already declared elsewhere, keeping anything entered here."""
+        """Fill the company from what its owner already declared elsewhere, keeping the details entered here.
+
+        The declared income type replaces the generic default, as the owner chose it for this business.
+        """
         self.ensure_one()
         values = {}
         if legal_name and self.name in (False, "", "My Company"):
