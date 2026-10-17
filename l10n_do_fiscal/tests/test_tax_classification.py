@@ -336,3 +336,13 @@ class DominicanTaxClassificationTests(TransactionCase):
             form.withholding_outstanding_account_id = self.chart.ref("l10n_do_21030201")
             form.amount = 500
         self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
+
+
+@tagged("post_install", "-at_install")
+class DominicanSpanishTests(TransactionCase):
+    def test_the_606_fields_of_l10n_do_read_in_spanish(self):
+        self.env["res.lang"]._activate_lang("es_DO")
+        self.env["ir.module.module"]._load_module_terms(["l10n_do_fiscal"], ["es_DO"], overwrite=True)
+        bill = self.env["account.move"].with_context(lang="es_DO").fields_get(["l10n_do_payment_type"])
+        self.assertEqual(bill["l10n_do_payment_type"]["string"], "Forma de pago")
+        self.assertIn(("2", "2 - Cheques/Transferencias/Depósito"), bill["l10n_do_payment_type"]["selection"])
