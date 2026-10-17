@@ -13,6 +13,8 @@ Odoo does not allow documents in a journal with posted entries, so the install l
 - Contacts with an 11-digit cédula are recomputed as people rather than companies, archived contacts included.
 - Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under "Sales Taxes to Classify", because an invoice that uses one is refused. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and "Use Suggestions" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.
 - An account that already has the code `11080399` becomes the withholding base account instead of a second account.
+- Cash differences move from the cash discount accounts `42040400` and `61081000`, where Odoo's chart puts them, to `42040300` Ingresos por Sobrante en Caja and `61080100` Pérdidas por Faltante en Caja. This changes the company defaults and the cash, bank, and credit card journals only where they still use the discount accounts. New companies start with the surplus and shortage accounts.
+- The ITBIS sales and purchase taxes get Spanish invoice labels, such as "18% ITBIS Ventas", in the installed Spanish languages. A label already translated stays as it is.
 
 The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal route and invoice journal from when it opened. Close the session and install again.
 
