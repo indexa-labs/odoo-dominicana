@@ -506,6 +506,7 @@ class TaxpayerLookupTourTests(HttpCase):
             self.env["res.partner"].search([("vat", "=", "131793916")]),
             [{"name": "INDEXA SRL", "country_id": self.env.ref("base.do").id, "l10n_do_dgii_status": "ACTIVO"}],
         )
+        self.assertFalse(self.env["res.partner"].search_count([("name", "=", "131793916")]))
 
     def test_a_foreign_contact_keeps_partner_autocomplete(self):
         if "partner_autocomplete" not in self.env["ir.module.module"]._installed():
