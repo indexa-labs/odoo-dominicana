@@ -1,6 +1,6 @@
 {
     "name": "DGII Taxes and NCF",
-    "summary": "B-series authorization records and online invoice assignment",
+    "summary": "B-series authorization records, online invoice assignment, and the 607 and 608 reports",
     "version": "20.0.3.1.0",
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
@@ -18,6 +18,7 @@
         "views/res_config_settings_views.xml",
         "views/res_partner_views.xml",
         "wizards/account_payment_register_views.xml",
+        "wizards/dgii_report_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

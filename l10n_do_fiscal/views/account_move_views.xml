@@ -9,6 +9,8 @@
                 <field name="l10n_do_fiscal_income_type"
                        invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund']"
                        readonly="state != 'draft' or posted_before"/>
+                <field name="l10n_do_fiscal_cancellation_type"
+                       invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund'] or state != 'cancel'"/>
             </xpath>
         </field>
     </record>

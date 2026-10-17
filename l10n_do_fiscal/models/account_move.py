@@ -8,6 +8,20 @@ from odoo.fields import Domain
 
 from .res_company import INCOME_TYPES
 
+# The DGII's table of cancellation reasons for Format 608 (Norma General 07-2018, Annex C).
+CANCELLATION_TYPES = [
+    ("01", "Deterioration of a pre-printed invoice"),
+    ("02", "Printing errors (pre-printed invoice)"),
+    ("03", "Defective printing"),
+    ("04", "Correction of the information"),
+    ("05", "Exchange of products"),
+    ("06", "Return of products"),
+    ("07", "Omission of products"),
+    ("08", "Errors in the NCF sequence"),
+    ("09", "Cessation of operations"),
+    ("10", "Loss or theft of NCF books"),
+]
+
 _B_DOCUMENT_TYPE_XMLIDS = ("l10n_do_fiscal.b01_ncf", "l10n_do_fiscal.b02_ncf")
 _B_CREDIT_NOTE_XMLID = "l10n_do_fiscal.b04_ncf"
 
@@ -28,6 +42,14 @@ class AccountMove(models.Model):
     def _compute_l10n_do_fiscal_income_type(self):
         for move in self:
             move.l10n_do_fiscal_income_type = move.company_id.l10n_do_fiscal_default_income_type
+
+    l10n_do_fiscal_cancellation_type = fields.Selection(
+        CANCELLATION_TYPES,
+        string="Cancellation Reason",
+        copy=False,
+        help="Why the fiscal number of this cancelled document is no longer used. "
+        "The DGII asks for it on the cancelled numbers report (Format 608).",
+    )
 
     l10n_do_fiscal_ncf_number_ids = fields.One2many(
         "l10n_do_fiscal.ncf.number",

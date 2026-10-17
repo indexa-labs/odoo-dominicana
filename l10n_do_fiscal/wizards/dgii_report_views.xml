@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dgii_report_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.dgii.report.form</field>
+        <field name="model">l10n_do_fiscal.dgii.report</field>
+        <field name="arch" type="xml">
+            <form string="DGII Report">
+                <group>
+                    <group>
+                        <field name="company_id"/>
+                        <field name="report_type"/>
+                    </group>
+                    <group>
+                        <field name="month"/>
+                        <field name="year"/>
+                        <field name="include_electronic" invisible="report_type != '607'"/>
+                    </group>
+                </group>
+                <group string="Consumer invoice summary" invisible="report_type != '607'">
+                    <field name="currency_id" invisible="1"/>
+                    <field name="consumer_count"/>
+                    <field name="consumer_amount"/>
+                </group>
+                <p class="text-muted" invisible="report_type != '607'">
+                    The file lists consumer invoices only from DOP 250,000. Enter these totals for all consumer
+                    invoices of the month in the consumer invoice summary of the Oficina Virtual.
+                </p>
+                <footer>
+                    <button name="action_download" type="object" string="Download TXT" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Close" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dgii_report_607" model="ir.actions.act_window">
+        <field name="name">607 Sales</field>
+        <field name="res_model">l10n_do_fiscal.dgii.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': '607'}</field>
+    </record>
+    <record id="action_dgii_report_608" model="ir.actions.act_window">
+        <field name="name">608 Cancelled Numbers</field>
+        <field name="res_model">l10n_do_fiscal.dgii.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': '608'}</field>
+    </record>
+
+    <menuitem id="menu_l10n_do_fiscal_reports" name="Dominican Republic (DGII)"
+              parent="account.menu_finance_reports" groups="account.group_account_manager" sequence="30"/>
+    <menuitem id="menu_dgii_report_607" action="action_dgii_report_607" parent="menu_l10n_do_fiscal_reports"
+              groups="account.group_account_manager" sequence="10"/>
+    <menuitem id="menu_dgii_report_608" action="action_dgii_report_608" parent="menu_l10n_do_fiscal_reports"
+              groups="account.group_account_manager" sequence="20"/>
+</odoo>
