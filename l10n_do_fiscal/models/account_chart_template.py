@@ -76,6 +76,27 @@ class AccountChartTemplate(models.AbstractModel):
             }
         }
 
+    @template("do", "account.tax")
+    def _get_do_fiscal_cost_itbis_taxes(self):
+        """Post non-deductible ITBIS to the purchase line's own account rather than to cost of sales.
+
+        ITBIS that cannot be advanced is part of what was bought: the inventory or fixed-asset cost (NIIF para PYMES
+        13.6 and 17.10), or the expense. Without an account on the tax line, Odoo posts the tax to the account of the
+        line it applies to.
+        """
+        taxes = {
+            xmlid: {
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": repartition_type, "document_type": document_type, **tags})
+                    for document_type in ("invoice", "refund")
+                    for repartition_type, tags in (("base", {}), ("tax", {"tag_ids": "tax.cost.purchase"}))
+                ]
+            }
+            for xmlid in ("tax_18_property_cost", "tax_18_serv_cost")
+        }
+        self._deref_account_tags("do", taxes)
+        return taxes
+
     @template("do", "res.company")
     def _get_do_fiscal_withholding_company(self):
         return (

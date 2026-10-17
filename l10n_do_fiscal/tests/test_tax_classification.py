@@ -208,3 +208,33 @@ class DominicanTaxClassificationTests(TransactionCase):
         )
         self.assertEqual((bill.amount_untaxed, bill.amount_total), (1000, 1000))
         self.assertFalse(self.chart.ref("ret_75_tax_nonformal_sale").active)
+
+    def test_non_deductible_itbis_goes_to_the_account_of_what_was_bought(self):
+        office = self.env["account.account"].search(
+            [("company_ids", "in", self.company.id), ("account_type", "=", "expense")], limit=1
+        )
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "purchase")], limit=1
+        )
+        journal.l10n_latam_use_documents = False
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "journal_id": journal.id,
+                "partner_id": self.env["res.partner"].create({"name": "Papelería"}).id,
+                "invoice_date": "2026-10-15",
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Papel",
+                            "quantity": 1,
+                            "price_unit": 1000,
+                            "account_id": office.id,
+                            "tax_ids": [Command.set(self.chart.ref("tax_18_serv_cost").ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        [tax_line] = bill.line_ids.filtered("tax_line_id")
+        self.assertEqual((tax_line.account_id, tax_line.balance), (office, 180))
