@@ -508,6 +508,18 @@ class TaxpayerLookupTourTests(HttpCase):
         )
         self.assertFalse(self.env["res.partner"].search_count([("name", "=", "131793916")]))
 
+    def test_an_invoice_lists_the_customer_with_a_typed_rnc_without_the_directory(self):
+        self.env["res.partner"].create(
+            {"name": "INDEXA SRL", "vat": "131793916", "country_id": self.env.ref("base.do").id}
+        )
+        with fake_taxpayer_directory({"131793916": taxpayer_response()}) as requests_made:
+            self.start_tour(
+                "/odoo/action-account.action_move_out_invoice_type/new",
+                "l10n_do_fiscal_customer_with_rnc",
+                login="admin",
+            )
+        self.assertEqual(requests_made, [])
+
     def test_a_foreign_contact_keeps_partner_autocomplete(self):
         if "partner_autocomplete" not in self.env["ir.module.module"]._installed():
             self.skipTest("Partner Autocomplete is not installed.")

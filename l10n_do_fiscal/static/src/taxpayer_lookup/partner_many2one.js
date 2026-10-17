@@ -14,8 +14,10 @@ import {
  * taxpayers from the public directory: an RNC, a cédula, or a name lists those without a contact yet, and
  * choosing one creates the contact. The server returns nothing outside the Dominican Republic.
  *
- * A typed RNC or cédula lists its taxpayer right after the matching contacts, before the create options, so
- * Enter picks the taxpayer instead of creating a contact named with the number. A name lists taxpayers last.
+ * A typed RNC or cédula that no contact matches lists its taxpayer first, before the create options, so Enter
+ * picks the taxpayer instead of creating a contact named with the number. The options wait for the directory
+ * only then: a contact that matches is listed at once, and the directory is not asked. A name lists taxpayers
+ * last.
  */
 patch(Many2XAutocomplete.prototype, {
     get suggestsTaxpayers() {
@@ -40,13 +42,11 @@ patch(Many2XAutocomplete.prototype, {
         if (!this.suggestsTaxpayers || !isTaxId(request)) {
             return super.suggest(request, lock);
         }
-        const [suggestions, taxpayerOptions] = await Promise.all([
-            super.suggest(request, lock),
-            this.loadTaxpayerOptions(request),
-        ]);
-        const afterRecords =
-            suggestions.findLastIndex((suggestion) => suggestion.data?.slotName === "autoCompleteItem") + 1;
-        suggestions.splice(afterRecords, 0, ...taxpayerOptions);
+        const suggestions = await super.suggest(request, lock);
+        if (suggestions.some((suggestion) => suggestion.data?.slotName === "autoCompleteItem")) {
+            return suggestions;
+        }
+        suggestions.unshift(...(await lock(this.loadTaxpayerOptions(request))));
         return suggestions;
     },
 
