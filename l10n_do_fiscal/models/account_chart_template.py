@@ -3,6 +3,22 @@ from odoo.addons.account.models.chart_template import template
 
 from .account_tax import DO_TAX_METADATA_PRESETS, DO_WITHHOLDING_CLASSIFICATIONS
 
+DO_ITBIS_TAX_XMLIDS = (
+    "tax_18_sale",
+    "tax_16_sale",
+    "tax_0_sale_itbis",
+    "tax_0_sale",
+    "tax_18_of_10",
+    "tax_18_purch",
+    "tax_16_purch",
+    "tax_0_purch",
+    "tax_18_purch_serv",
+    "tax_18_importation",
+    "tax_18_property_cost",
+    "tax_18_serv_cost",
+    "tax_18_10_total_mount",
+)
+
 
 class AccountChartTemplate(models.AbstractModel):
     _inherit = "account.chart.template"
@@ -77,6 +93,16 @@ class AccountChartTemplate(models.AbstractModel):
                 "name@es": "Proveedor no registrado (Comprobante de Compras)",
             }
         }
+
+    @template("do", "account.tax")
+    def _get_do_fiscal_itbis_labels(self):
+        """Print the ITBIS on Spanish invoices and bills in Spanish.
+
+        Odoo's template translates the description of these taxes but not the label that documents print, so the
+        label takes the Spanish description.
+        """
+        taxes = self._parse_csv("do", "account.tax", module="l10n_do")
+        return {xmlid: {"invoice_label@es": taxes[xmlid]["description@es"]} for xmlid in DO_ITBIS_TAX_XMLIDS}
 
     @template("do", "account.tax")
     def _get_do_fiscal_cost_itbis_taxes(self):
