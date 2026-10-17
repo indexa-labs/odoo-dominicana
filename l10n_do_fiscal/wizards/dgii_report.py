@@ -320,15 +320,10 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         return settlements
 
     def _payment_form(self, line):
-        """Return the 607 payment-form column for a line that settled an invoice.
-
-        A cash journal is cash and a bank journal is a cheque, transfer, or deposit. A card payment cannot be
-        told from a transfer in a bank journal, so add-ons that know the instrument extend this method.
-        """
+        """Return the 607 payment-form column for a line that settled an invoice, from its journal's DGII form."""
         if line.move_id.is_invoice(include_receipts=True):
             return "other"  # A credit note applied to the invoice.
-        journal_type = (line.payment_id.journal_id or line.move_id.journal_id).type
-        return {"cash": "cash", "bank": "bank"}.get(journal_type, "other")
+        return (line.payment_id.journal_id or line.move_id.journal_id).l10n_do_payment_form or "other"
 
     def _payment_withholdings(self, line, amount):
         """Return (kind, DOP amount, date) for what the customer withheld at a payment, for the share it settled."""

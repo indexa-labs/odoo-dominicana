@@ -11,6 +11,7 @@
     "data": [
         "security/ir.access.csv",
         "data/l10n_latam_document_type_data.xml",
+        "views/account_journal_views.xml",
         "views/account_move_views.xml",
         "views/account_tax_views.xml",
         "views/ncf_authorization_views.xml",

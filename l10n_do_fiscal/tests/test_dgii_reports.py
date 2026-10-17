@@ -264,6 +264,26 @@ class DgiiReportTests(HttpCase):
             ],
         )
 
+    def test_a_payment_into_a_card_journal_is_reported_as_card(self):
+        card = self.env["account.journal"].create(
+            {"name": "Tarjetas", "type": "bank", "code": "TARJ", "l10n_do_payment_form": "card"}
+        )
+        self._pay(self._invoice(price=100), 118, card, "2026-09-12")
+        [line] = self._report().splitlines()[1:]
+        self.assertEqual(
+            line,
+            row(
+                buyer_id=BUYER_RNC,
+                id_type="1",
+                ncf="B0100000001",
+                income_type="1",
+                date="20260905",
+                amount="100.00",
+                itbis="18.00",
+                card="118.00",
+            ),
+        )
+
     def test_what_the_customer_withholds_at_payment_is_reported_with_its_date(self):
         # The chart's withholding on sales is recognized by its tax group, as a sale withholding has no classification.
         withholding = self.env["account.chart.template"].with_company(self.company).ref("ret_100_tax_person_sale")

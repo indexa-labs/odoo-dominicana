@@ -431,6 +431,16 @@ msgstr ""
 "ajustes manuales del impuesto antes de retener."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__cash
+msgid "Cash"
+msgstr "Efectivo"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__bank
+msgid "Cheque, transfer, or deposit"
+msgstr "Cheque, transferencia o depósito"
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "Classify Taxes"
 msgstr "Clasificar impuestos"
@@ -546,6 +556,11 @@ msgid "DGII Evidence"
 msgstr "Evidencia de la DGII"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__l10n_do_payment_form
+msgid "DGII Payment Form"
+msgstr "Forma de pago DGII"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authority_reference
 msgid "DGII Reference"
 msgstr "Referencia de la DGII"
@@ -561,6 +576,11 @@ msgstr "Estado en la DGII"
 #: model:ir.module.module,shortdesc:base.module_l10n_do_fiscal
 msgid "DGII Taxes and NCF"
 msgstr "Impuestos DGII y NCF"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__card
+msgid "Debit or credit card"
+msgstr "Tarjeta de débito o crédito"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_document
@@ -790,9 +810,26 @@ msgid "From"
 msgstr "Desde"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__gift
+msgid "Gift voucher or certificate"
+msgstr "Bono o certificado de regalo"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__government
 msgid "Government"
 msgstr "Gubernamental"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_journal__l10n_do_payment_form
+msgid ""
+"How the DGII classifies payments in this journal on the 606, the 607, and "
+"the e-CF. A bank journal cannot tell a card settlement from a transfer, so "
+"choose Debit or credit card on the journal that receives card payments."
+msgstr ""
+"Cómo clasifica la DGII los pagos de este diario en el 606, el 607 y el e-CF."
+" Un diario de banco no distingue una liquidación de tarjeta de una "
+"transferencia, así que elige Tarjeta de débito o crédito en el diario que "
+"recibe los pagos con tarjeta."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
@@ -1082,6 +1119,11 @@ msgstr "Ingresos por operaciones (no financieros)"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__ordinary
 msgid "Ordinary regime"
 msgstr "Régimen ordinario"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__other
+msgid "Other"
+msgstr "Otra"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__06
