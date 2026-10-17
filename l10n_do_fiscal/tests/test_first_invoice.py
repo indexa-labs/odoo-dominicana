@@ -1,3 +1,5 @@
+from datetime import date
+
 from odoo import Command
 from odoo.exceptions import RedirectWarning
 from odoo.tests import Form
@@ -50,7 +52,13 @@ class FirstInvoiceTests(TransactionCase):
         with self.assertRaises(RedirectWarning) as missing_authorization:
             invoice.action_post()
         action = missing_authorization.exception.args[1]
-        self.assertEqual(action["context"]["default_document_type_id"], self.env.ref("l10n_do_fiscal.b01_ncf").id)
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        self.assertEqual(action["context"]["default_document_type_id"], b01.id)
+        # Checking whether a document can be numbered refuses it exactly as numbering it does.
+        authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
+        with self.assertRaises(RedirectWarning) as check_refusal:
+            authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
+        self.assertEqual(check_refusal.exception.args, missing_authorization.exception.args)
 
         with Form(self.env[action["res_model"]].with_context(**action["context"])) as form:
             form.sequence_start = 1
@@ -63,8 +71,13 @@ class FirstInvoiceTests(TransactionCase):
         self.assertEqual(authorization.display_name, "B01 · 1–500")
         self.assertEqual(authorization.evidence_attachment_id.name, "autorizacion-b01.pdf")
         authorization.action_activate()
+        authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
+        self.assertEqual((authorization.next_number, authorization.state), (1, "active"))
         invoice.action_post()
         self.assertEqual(invoice._l10n_do_get_ncf(), "B0100000001")
+        with self.assertRaisesRegex(RedirectWarning, "B01 authorization has expired"):
+            authorizations._l10n_do_fiscal_check_numbering(self.company, b01, date(2028, 1, 1))
+        self.assertEqual((authorization.next_number, authorization.state), (2, "active"))
         self.assertFalse(invoice.show_reset_to_draft_button)
 
         html = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", invoice.ids)[0].decode()

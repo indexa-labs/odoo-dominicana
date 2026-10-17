@@ -74,27 +74,11 @@ class PosConfig(models.Model):
         self.ensure_one()
         if self.l10n_do_pos_fiscal_family != "b":
             return
-        today = fields.Date.context_today(self)
-        consumer = self.env.ref("l10n_do_fiscal.b02_ncf")
         authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
         try:
-            active = authorizations.sudo().search(
-                [
-                    ("company_id", "=", self.company_id.id),
-                    ("issuer_rnc", "=", authorizations._validated_company_rnc(self.company_id)),
-                    ("document_type_id", "=", consumer.id),
-                    ("state", "=", "active"),
-                    ("owner_database_uuid", "=", authorizations._current_database_uuid()),
-                ]
+            authorizations._l10n_do_fiscal_check_numbering(
+                self.company_id, self.env.ref("l10n_do_fiscal.b02_ncf"), fields.Date.context_today(self)
             )
-            # Every authorization the allocator could number from passes this filter, so the allocator below only
-            # runs when it raises its warning, which opens the authorization to register.
-            if not active.filtered(
-                lambda auth: (
-                    auth.next_number <= auth.sequence_end and (not auth.valid_through or auth.valid_through >= today)
-                )
-            ):
-                authorizations._l10n_do_fiscal_reserve_next_number(self.company_id, consumer, today)
         except RedirectWarning as warning:
             if authorizations.has_access("create"):
                 raise

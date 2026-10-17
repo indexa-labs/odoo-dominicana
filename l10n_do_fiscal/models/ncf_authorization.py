@@ -136,9 +136,36 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     @api.model
     def _l10n_do_fiscal_reserve_next_number(self, company, document_type, assignment_date):
         """Select one active authorization and consume capacity through its native owner."""
+        issuer_rnc, authorizations = self._l10n_do_fiscal_numbering_candidates(company, document_type)
+        expired = False
+        for authorization in authorizations:
+            sequence_number = authorization._take_next_number(assignment_date)
+            if sequence_number:
+                return {
+                    "authorization_id": authorization.id,
+                    "issuer_rnc": issuer_rnc,
+                    "sequence_number": sequence_number,
+                }
+            expired = expired or sequence_number is None
+        self._l10n_do_fiscal_raise_no_numbering(company, document_type, issuer_rnc, expired)
+
+    @api.model
+    def _l10n_do_fiscal_check_numbering(self, company, document_type, document_date):
+        """Raise what reserving a number for this document would raise, without reserving one."""
+        issuer_rnc, authorizations = self._l10n_do_fiscal_numbering_candidates(company, document_type)
+        expired = False
+        for authorization in authorizations:
+            sequence_number = authorization._l10n_do_fiscal_usable_number(document_date)
+            if sequence_number:
+                return
+            expired = expired or sequence_number is None
+        self._l10n_do_fiscal_raise_no_numbering(company, document_type, issuer_rnc, expired)
+
+    @api.model
+    def _l10n_do_fiscal_numbering_candidates(self, company, document_type):
         self._validate_document_type(document_type)
         issuer_rnc = self._validated_company_rnc(company)
-        company_authorizations = self.sudo().search(
+        return issuer_rnc, self.sudo().search(
             [
                 ("company_id", "=", company.id),
                 ("issuer_rnc", "=", issuer_rnc),
@@ -147,20 +174,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             ],
             order="authorized_on, id",
         )
-        outside_authorization_date = False
-        for authorization in company_authorizations:
-            sequence_number = authorization._take_next_number(assignment_date)
-            if sequence_number is None:
-                outside_authorization_date = True
-                continue
-            if not sequence_number:
-                continue
-            return {
-                "authorization_id": authorization.id,
-                "issuer_rnc": issuer_rnc,
-                "sequence_number": sequence_number,
-            }
 
+    @api.model
+    def _l10n_do_fiscal_raise_no_numbering(self, company, document_type, issuer_rnc, expired):
         other_company_authorization = self.sudo().search(
             [
                 ("company_id", "!=", company.id),
@@ -176,7 +192,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     "This RNC and document type are assigned to another Odoo company. Shared use requires an approved ownership mapping."
                 )
             )
-        if outside_authorization_date:
+        if expired:
             message = self.env._(
                 "The %(document_type)s authorization has expired. Register the new DGII authorization to keep numbering.",
                 document_type=document_type.doc_code_prefix,
@@ -397,37 +413,42 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     def _take_next_number(self, invoice_date):
         self.ensure_one()
-        self.env.cr.execute(
-            f"SELECT state, next_number, sequence_end, valid_through, owner_database_uuid "
-            f"FROM {self._table} WHERE id = %s FOR UPDATE",
-            (self.id,),
-        )
-        row = self.env.cr.fetchone()
-        if not row or row[0] != "active":
+        self.env.cr.execute(f"SELECT id FROM {self._table} WHERE id = %s FOR UPDATE", (self.id,))
+        if not self.env.cr.rowcount:
             return False
-        state, next_number, sequence_end, valid_through, owner_database_uuid = row
+        self.invalidate_recordset()
+        next_number = self._l10n_do_fiscal_usable_number(invoice_date)
+        if next_number:
+            self.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
+                {
+                    "next_number": next_number + 1,
+                    "state": "exhausted" if next_number == self.sequence_end else self.state,
+                }
+            )
+        return next_number
+
+    def _l10n_do_fiscal_usable_number(self, invoice_date):
+        """Return the number this authorization assigns to a document dated invoice_date today.
+
+        None means the date is past the authorization's expiry, and False that it cannot number at all.
+        """
+        self.ensure_one()
+        if self.state != "active":
+            return False
         database_uuid = self._current_database_uuid()
-        if not database_uuid or owner_database_uuid != database_uuid:
+        if not database_uuid or self.owner_database_uuid != database_uuid:
             raise UserError(
                 self.env._(
                     "This authorization belongs to a different Odoo database copy. Stop NCF "
                     "issuance and reconcile its original owner before continuing."
                 )
             )
-        if next_number > sequence_end:
+        if self.next_number > self.sequence_end:
             return False
         assignment_date = fields.Date.context_today(self)
-        if valid_through and max(invoice_date, assignment_date) > valid_through:
+        if self.valid_through and max(invoice_date, assignment_date) > self.valid_through:
             return None
-        next_state = "exhausted" if next_number == sequence_end else state
-        self.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
-            {
-                "next_number": next_number + 1,
-                "state": next_state,
-            }
-        )
-        self.invalidate_recordset(["next_number", "state"])
-        return next_number
+        return self.next_number
 
     def write(self, vals):
         internal_write = (

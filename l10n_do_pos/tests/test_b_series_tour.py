@@ -152,6 +152,8 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
         self.assertEqual(config.l10n_do_pos_fiscal_family, "b")
 
         config.open_ui()
+        # Opening the session checks the B02 numbering without reserving a number.
+        self.assertEqual(self.authorizations["l10n_do_fiscal.b02_ncf"].next_number, 1)
         sale = self._sync("new-shop-sale", config=config)
         self.assertEqual(sale.account_move.journal_id, fiscal)
         self.assertEqual(sale.l10n_do_pos_fiscal_number, "B0200000001")
