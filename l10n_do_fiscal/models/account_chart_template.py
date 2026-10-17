@@ -18,6 +18,29 @@ class AccountChartTemplate(models.AbstractModel):
             }
         }
 
+    @template("do", "account.account")
+    def _get_do_fiscal_account_types(self):
+        """Classify the chart's current liabilities as current, and keep trade accounts for trade balances.
+
+        Odoo's template marks everything under group 21 "Pasivo Corriente" except trade payables as non-current, and
+        loans, payroll, social security, and balances with shareholders or employees as trade payables or
+        receivables. The DGII's IR-2 balance sheet lists taxes payable, loans, and other payables among short-term
+        creditors, apart from supplier payables, and NIIF para PYMES 4.7 makes a liability current when it is due
+        within twelve months.
+        """
+        trade_payables = {"21010200", "21010300", "21010400"}
+        trade_receivables = {"11030101", "11030201", "11030203", "11030210"}
+        corrections = {}
+        for xmlid, account in self._parse_csv("do", "account.account", module="l10n_do").items():
+            code, account_type = account.get("code") or "", account.get("account_type")
+            if len(code) != 8:
+                continue
+            if code.startswith("21") and code not in trade_payables and account_type != "liability_current":
+                corrections[xmlid] = {"account_type": "liability_current"}
+            elif account_type == "asset_receivable" and code not in trade_receivables:
+                corrections[xmlid] = {"account_type": "asset_current"}
+        return corrections
+
     @template("do", "res.company")
     def _get_do_fiscal_withholding_company(self):
         return (

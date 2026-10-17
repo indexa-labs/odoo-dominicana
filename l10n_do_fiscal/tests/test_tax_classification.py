@@ -163,3 +163,22 @@ class DominicanTaxClassificationTests(TransactionCase):
         self.assertFalse(bill.fiscal_position_id)
         bill.l10n_latam_document_type_id = b01
         self.assertEqual(bill.fiscal_position_id, legal_services)
+
+    def test_the_chart_keeps_current_liabilities_current_and_trade_accounts_for_trade(self):
+        types = {
+            code: self.chart.ref(f"l10n_do_{code}").account_type
+            for code in ("21030101", "21030501", "21010100", "21010600", "21021000", "21010200", "11030204", "11030201")
+        }
+        self.assertEqual(
+            types,
+            {
+                "21030101": "liability_current",  # ITBIS on sales
+                "21030501": "liability_current",  # ISR payable
+                "21010100": "liability_current",  # bank loans
+                "21010600": "liability_current",  # payroll
+                "21021000": "liability_current",  # INFOTEP
+                "21010200": "liability_payable",  # local suppliers
+                "11030204": "asset_current",  # shareholders
+                "11030201": "asset_receivable",  # customers
+            },
+        )
