@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from lxml import etree
 from odoo import Command, fields
 from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
@@ -167,12 +168,34 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
             {"pos_config_id": self.main_pos_config.id, "pos_l10n_do_pos_fiscal_family": False}
         )
         self.assertFalse(self.main_pos_config.l10n_do_pos_fiscal_family)
+        # The family cannot change while a session is open.
+        arch = etree.fromstring(self.env["res.config.settings"].get_view()["arch"])
+        (field,) = arch.xpath("//field[@name='pos_l10n_do_pos_fiscal_family']")
+        self.assertEqual(field.get("readonly"), "pos_has_active_session")
 
     def test_a_b_series_session_opens_only_with_b02_numbering(self):
         self.authorizations["l10n_do_fiscal.b02_ncf"].action_suspend()
         with self.assertRaisesRegex(RedirectWarning, "No active B02 authorization"):
             self.main_pos_config.open_ui()
+        # A cashier cannot register authorizations, and the register's address shows only an error's message.
+        with self.assertRaisesRegex(UserError, "No active B02 authorization"):
+            self.main_pos_config.with_user(self.pos_user).open_ui()
+        self.authenticate("pos_user", "pos_user")
+        response = self.url_open(f"/pos/ui/{self.main_pos_config.id}")
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("No active B02 authorization", response.text)
         self.assertFalse(self.main_pos_config.current_session_id)
+
+    def test_a_b_series_session_needs_b02_numbering_its_company_and_database_own(self):
+        company = self.main_pos_config.company_id
+        company.vat = "133662574"
+        with self.assertRaisesRegex(RedirectWarning, "No active B02 authorization"):
+            self.main_pos_config.open_ui()
+        company.vat = "131793916"
+        self.env["ir.config_parameter"].sudo().set_str("database.uuid", "restored-copy")
+        with self.assertRaisesRegex(UserError, "different Odoo database copy"):
+            self.main_pos_config.open_ui()
+        self.assertEqual(self.authorizations["l10n_do_fiscal.b02_ncf"].next_number, 1)
 
     def test_the_register_shows_a_missing_authorization_as_a_message(self):
         self.main_pos_config.open_ui()

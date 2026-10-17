@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 
 class PosConfig(models.Model):
@@ -62,6 +62,13 @@ class PosConfig(models.Model):
         self._l10n_do_pos_check_b_numbering()
         return result
 
+    def open_session_if_not_opened(self):
+        try:
+            return super().open_session_if_not_opened()
+        except RedirectWarning as warning:
+            # The register's address and self-ordering open sessions too, and they show only an error's message.
+            raise UserError(warning.args[0]) from warning
+
     def _l10n_do_pos_check_b_numbering(self):
         """Refuse a B-series session that could not number its first consumer sale."""
         self.ensure_one()
@@ -70,21 +77,28 @@ class PosConfig(models.Model):
         today = fields.Date.context_today(self)
         consumer = self.env.ref("l10n_do_fiscal.b02_ncf")
         authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
-        active = authorizations.sudo().search(
-            [
-                ("company_id", "=", self.company_id.id),
-                ("document_type_id", "=", consumer.id),
-                ("state", "=", "active"),
-            ]
-        )
-        # Every authorization the allocator could number from passes this filter, so the allocator below only
-        # runs when it raises its warning, which opens the authorization to register.
-        if not active.filtered(
-            lambda auth: (
-                auth.next_number <= auth.sequence_end and (not auth.valid_through or auth.valid_through >= today)
+        try:
+            active = authorizations.sudo().search(
+                [
+                    ("company_id", "=", self.company_id.id),
+                    ("issuer_rnc", "=", authorizations._validated_company_rnc(self.company_id)),
+                    ("document_type_id", "=", consumer.id),
+                    ("state", "=", "active"),
+                    ("owner_database_uuid", "=", authorizations._current_database_uuid()),
+                ]
             )
-        ):
-            authorizations._l10n_do_fiscal_reserve_next_number(self.company_id, consumer, today)
+            # Every authorization the allocator could number from passes this filter, so the allocator below only
+            # runs when it raises its warning, which opens the authorization to register.
+            if not active.filtered(
+                lambda auth: (
+                    auth.next_number <= auth.sequence_end and (not auth.valid_through or auth.valid_through >= today)
+                )
+            ):
+                authorizations._l10n_do_fiscal_reserve_next_number(self.company_id, consumer, today)
+        except RedirectWarning as warning:
+            if authorizations.has_access("create"):
+                raise
+            raise UserError(warning.args[0]) from warning
 
     def _get_forbidden_change_fields(self):
         return [*super()._get_forbidden_change_fields(), "l10n_do_pos_fiscal_family"]

@@ -10,7 +10,7 @@
                     <setting id="l10n_do_pos_fiscal_family_setting"
                              string="Fiscal document family"
                              help="B uses the NCF the DGII authorized.">
-                        <field name="pos_l10n_do_pos_fiscal_family" widget="badges_selection"/>
+                        <field name="pos_l10n_do_pos_fiscal_family" widget="badges_selection" readonly="pos_has_active_session"/>
                     </setting>
                 </block>
             </xpath>
