@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 14:40+0000\n"
-"PO-Revision-Date: 2026-10-17 14:40+0000\n"
+"POT-Creation-Date: 2026-10-17 17:59+0000\n"
+"PO-Revision-Date: 2026-10-17 17:59+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -33,6 +33,8 @@ msgid ""
 "- Contacts with an 11-digit cédula are recomputed as people rather than companies, archived contacts included.\n"
 "- Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under \"Sales Taxes to Classify\", because an invoice that uses one is refused. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and \"Use Suggestions\" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.\n"
 "- An account that already has the code `11080399` becomes the withholding base account instead of a second account.\n"
+"- Cash differences move from the cash discount accounts `42040400` and `61081000`, where Odoo's chart puts them, to `42040300` Ingresos por Sobrante en Caja and `61080100` Pérdidas por Faltante en Caja. This changes the company defaults and the cash, bank, and credit card journals only where they still use the discount accounts. New companies start with the surplus and shortage accounts.\n"
+"- The ITBIS sales and purchase taxes get Spanish invoice labels, such as \"18% ITBIS Ventas\", in the installed Spanish languages. A label already translated stays as it is.\n"
 "\n"
 "The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal route and invoice journal from when it opened. Close the session and install again.\n"
 "\n"
@@ -769,6 +771,7 @@ msgstr "El directorio indica otro régimen"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__display_name
@@ -1073,6 +1076,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__id
@@ -1237,6 +1241,11 @@ msgstr "Última actualización por"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
 msgid "Last Updated on"
 msgstr "Última actualización el"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_latam_document_type
+msgid "Latam Document Type"
+msgstr "Tipo de Documento Latam"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__legal_tip
