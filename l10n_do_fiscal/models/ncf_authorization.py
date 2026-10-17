@@ -10,6 +10,9 @@ _B_DOCUMENT_TYPES = {"B01": ("01", "invoice"), "B02": ("02", "invoice"), "B04": 
 # and credit notes (B04) do not.
 _B_EXPIRING_PREFIXES = {"B01"}
 _MAX_NCF_SEQUENCE = 99_999_999
+_SEQUENCE_HELP = (
+    "As stated in the DGII's response to your request in the Oficina Virtual (Solicitudes > Comprobantes Fiscales)."
+)
 
 
 class L10nDoFiscalNcfAuthorization(models.Model):
@@ -38,8 +41,10 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         ondelete="restrict",
         domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02', 'B04'])]",
     )
-    sequence_start = fields.Integer(string="First Number", required=True, readonly=True, copy=False)
-    sequence_end = fields.Integer(string="Last Number", required=True, readonly=True, copy=False)
+    sequence_start = fields.Integer(
+        string="First Number", required=True, readonly=True, copy=False, help=_SEQUENCE_HELP
+    )
+    sequence_end = fields.Integer(string="Last Number", required=True, readonly=True, copy=False, help=_SEQUENCE_HELP)
     next_number = fields.Integer(required=True, readonly=True, copy=False)
     owner_database_uuid = fields.Char(string="Owning Database UUID", readonly=True, copy=False)
     authorized_on = fields.Date(string="Authorization Date", required=True, readonly=True, copy=False)
@@ -56,7 +61,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     evidence_file = fields.Binary(
         string="DGII Evidence File", compute="_compute_evidence_file", inverse="_inverse_evidence_file"
     )
-    evidence_filename = fields.Char(compute="_compute_evidence_file", readonly=False)
     state = fields.Selection(
         [
             ("draft", "Draft"),
@@ -83,13 +87,13 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
 
     def _compute_evidence_file(self):
-        self.evidence_file = self.evidence_filename = False
+        self.evidence_file = False
 
     def _inverse_evidence_file(self):
         for authorization in self.filtered("evidence_file"):
             authorization.evidence_attachment_id = self.env["ir.attachment"].create(
                 {
-                    "name": authorization.evidence_filename or self.env._("DGII authorization"),
+                    "name": authorization.evidence_file.filename or self.env._("DGII authorization"),
                     "raw": authorization.evidence_file,
                     "res_model": authorization._name,
                     "res_id": authorization.id,

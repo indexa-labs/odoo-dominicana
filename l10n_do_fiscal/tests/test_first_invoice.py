@@ -58,9 +58,10 @@ class FirstInvoiceTests(TransactionCase):
             form.authorized_on = "2026-10-01"
             form.valid_through = "2027-12-31"
             form.authority_reference = "DGII-2026-0001"
-            form.evidence_file = BinaryBytes(b"%PDF-1.4")
+            form.evidence_file = BinaryBytes(b"%PDF-1.4", filename="autorizacion-b01.pdf")
         authorization = form.record
         self.assertEqual(authorization.display_name, "B01 · 1–500")
+        self.assertEqual(authorization.evidence_attachment_id.name, "autorizacion-b01.pdf")
         authorization.action_activate()
         invoice.action_post()
         self.assertEqual(invoice._l10n_do_get_ncf(), "B0100000001")

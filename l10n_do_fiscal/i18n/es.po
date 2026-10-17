@@ -364,6 +364,16 @@ msgid "April"
 msgstr "Abril"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_end
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_start
+msgid ""
+"As stated in the DGII's response to your request in the Oficina Virtual "
+"(Solicitudes > Comprobantes Fiscales)."
+msgstr ""
+"Según la respuesta de la DGII a tu solicitud en la Oficina Virtual "
+"(Solicitudes > Comprobantes Fiscales)."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__assigned_at
 msgid "Assigned on"
 msgstr "Asignado el"
@@ -895,11 +905,6 @@ msgid ""
 msgstr ""
 "Cada línea de servicio y nota de crédito vinculada debe usar el mismo grupo "
 "de impuestos de servicios profesionales y una cantidad positiva."
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_filename
-msgid "Evidence Filename"
-msgstr "Nombre del archivo de evidencia"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1519,6 +1524,11 @@ msgstr ""
 "Concilia el pago existente con esta factura antes de registrar otro pago."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
+msgid "Register a DGII authorization"
+msgstr "Registra una autorización de la DGII"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Register authorization"
@@ -1550,6 +1560,15 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__04
 msgid "Rental income"
 msgstr "Ingresos por arrendamientos"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
+msgid ""
+"Request NCF sequences in the DGII Oficina Virtual, under Solicitudes &gt; Comprobantes Fiscales.\n"
+"                Enter the authorization from the DGII's response. B01 sequences expire; B02 and B04 do not."
+msgstr ""
+"Solicita las secuencias de NCF en la Oficina Virtual de la DGII, en Solicitudes &gt; Comprobantes Fiscales.\n"
+"                Registra la autorización según la respuesta de la DGII. Las secuencias B01 vencen; las B02 y B04, no."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__06
