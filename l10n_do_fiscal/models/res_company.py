@@ -149,6 +149,11 @@ class ResCompany(models.Model):
             "params": {"action_id": self.env.ref("account.action_account_config").id},
         }
 
+    def _l10n_do_fiscal_issues_ecf(self):
+        """Whether the company issues e-CF, so its invoices propose an electronic type before a B series."""
+        self.ensure_one()
+        return False
+
     def _l10n_do_fiscal_fill_missing_details(
         self,
         *,

@@ -12,7 +12,7 @@
                     </group>
                     <group>
                         <field name="month"/>
-                        <field name="year"/>
+                        <field name="year" options="{'enable_formatting': false}"/>
                         <field name="include_electronic" invisible="report_type != '607'"/>
                     </group>
                 </group>

@@ -4,6 +4,7 @@ import { patch } from "@web/core/utils/patch";
 import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
 import { ResPartner } from "@point_of_sale/app/models/res_partner";
+import { FeedbackScreen } from "@point_of_sale/app/screens/feedback_screen/feedback_screen";
 import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment_screen";
 import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
@@ -17,6 +18,7 @@ const SERIES_DOCUMENTS = { b: ["B02", "B01"], e: ["E32", "E31", "E45", "E44", "E
 const DOCUMENT_NAMES = {
     B01: _t("Factura de Crédito Fiscal"),
     B02: _t("Factura de Consumo"),
+    B04: _t("Nota de Crédito"),
     E31: _t("Factura de Crédito Fiscal"),
     E32: _t("Factura de Consumo"),
     E44: _t("Comprobante para Regímenes Especiales"),
@@ -318,8 +320,24 @@ patch(GeneratePrinterData.prototype, {
             // The server reads both from the invoice or the return's credit note.
             data.extra_data.l10n_do_pos_fiscal_status_message = this.order.l10n_do_pos_fiscal_status_message || false;
             data.extra_data.l10n_do_pos_modified_ncf = this.order.l10n_do_pos_modified_ncf || false;
+            data.extra_data.l10n_do_pos_ncf_valid_through =
+                this.order.l10n_do_pos_ncf_valid_through &&
+                this.order.formatDateOrTime("l10n_do_pos_ncf_valid_through", "date");
         }
         return data;
+    },
+});
+
+patch(FeedbackScreen.prototype, {
+    /** The fiscal document and NCF of a paid B-series sale, once its invoice is posted. */
+    get l10nDoFiscalDocument() {
+        const order = this.currentOrder;
+        if (order?.l10n_do_pos_fiscal_family !== "b" || !order.l10n_do_pos_fiscal_number) {
+            return false;
+        }
+        const number = order.l10n_do_pos_fiscal_number;
+        // A B-series NCF starts with its document type, such as B04 for a return's credit note.
+        return { label: fiscalDocumentLabel(number.slice(0, 3)), number };
     },
 });
 

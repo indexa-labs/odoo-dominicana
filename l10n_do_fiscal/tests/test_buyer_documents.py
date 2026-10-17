@@ -55,12 +55,13 @@ class DominicanBuyerDocumentTests(TransactionCase):
     def test_the_customer_default_proposes_the_invoice_document(self):
         buyer = self._buyer(vat="101850043", l10n_do_default_document="consumer")
         move = self.env["account.move"].create({"move_type": "out_invoice", "partner_id": buyer.id})
-        self.assertIn(move.l10n_latam_document_type_id.doc_code_prefix, {"B02", "E32"})
+        self.assertEqual(move.l10n_latam_document_type_id.doc_code_prefix, "B02")
         consumer_type = move.l10n_latam_document_type_id
 
-        # Without a default, a customer with an RNC gets fiscal credit, and the user can still change it.
+        # Without a default, a customer with an RNC gets fiscal credit, and the user can still change it. A company
+        # that does not issue e-CF gets the B series, also with an electronic invoicing add-on installed.
         move.partner_id = self._buyer(vat="101850043")
-        self.assertIn(move.l10n_latam_document_type_id.doc_code_prefix, {"B01", "E31"})
+        self.assertEqual(move.l10n_latam_document_type_id.doc_code_prefix, "B01")
         move.l10n_latam_document_type_id = consumer_type
         self.assertEqual(move.l10n_latam_document_type_id, consumer_type)
 
@@ -71,3 +72,17 @@ class DominicanBuyerDocumentTests(TransactionCase):
         credit_buyer.vat = False
         self.assertFalse(credit_buyer.l10n_do_default_document)
         self.assertIn("was cleared", credit_buyer.message_ids[:1].body)
+
+    def test_dominican_document_types_are_named_and_found_by_their_series(self):
+        DocumentType = self.env["l10n_latam.document.type"].with_context(lang="en_US")
+        b02, e31 = DocumentType.browse([self.env.ref("l10n_do_fiscal.b02_ncf").id, self.env.ref("l10n_do.ecf_31").id])
+        self.assertEqual(b02.display_name, "(B02) Factura de Consumo")
+        self.assertEqual(e31.display_name, f"(E31) {e31.name}")
+        self.assertEqual(DocumentType.search([("display_name", "ilike", "b02")]), b02)
+        self.assertIn(e31, DocumentType.search([("display_name", "ilike", "E31")]))
+
+        other = DocumentType.create(
+            {"name": "Factura", "code": "99", "doc_code_prefix": "ZZ9", "country_id": self.env.ref("base.ar").id}
+        )
+        self.assertEqual(other.display_name, "(99) Factura")
+        self.assertFalse(DocumentType.search([("display_name", "ilike", "ZZ9")]))

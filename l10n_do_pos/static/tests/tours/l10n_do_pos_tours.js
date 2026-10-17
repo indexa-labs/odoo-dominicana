@@ -40,6 +40,11 @@ registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
             FeedbackScreen.isShown(),
+            {
+                content: "the receipt screen shows the sale's fiscal document and NCF",
+                trigger:
+                    ".feedback-screen .o_l10n_do_fiscal_document:contains('Factura de Crédito Fiscal · B01'):contains('B0100000001')",
+            },
         ].flat(),
 });
 

@@ -71,10 +71,30 @@ class AccountMove(models.Model):
         readonly=True,
     )
 
+    l10n_do_fiscal_ncf_valid_through = fields.Date(
+        string="Valid Through",
+        compute="_compute_l10n_do_fiscal_ncf_valid_through",
+    )
+
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_l10n_do_fiscal_ncf_number_id(self):
         for move in self:
             move.l10n_do_fiscal_ncf_number_id = move.l10n_do_fiscal_ncf_number_ids[:1]
+
+    @api.depends("l10n_do_fiscal_ncf_number_ids.authorization_id.valid_through")
+    def _compute_l10n_do_fiscal_ncf_valid_through(self):
+        for move in self:
+            authorization = move.l10n_do_fiscal_ncf_number_ids[:1].authorization_id
+            move.l10n_do_fiscal_ncf_valid_through = authorization.valid_through
+
+    @api.depends("l10n_do_fiscal_ncf_number_ids")
+    def _compute_show_reset_to_draft_button(self):
+        result = super()._compute_show_reset_to_draft_button()
+        numbered_ids = set(
+            self.env["l10n_do_fiscal.ncf.number"].sudo().search([("move_id", "in", self.ids)]).move_id.ids
+        )
+        self.filtered(lambda move: move.id in numbered_ids).show_reset_to_draft_button = False
+        return result
 
     def _get_l10n_latam_documents_domain(self):
         domain = super()._get_l10n_latam_documents_domain()
@@ -182,11 +202,16 @@ class AccountMove(models.Model):
         )
 
     def _l10n_do_proposed_document_type(self):
-        """Return the customer's proposed document type among the available ones, keeping a chosen B series."""
+        """Return the customer's proposed document type among the available ones.
+
+        A company that issues e-CF gets the electronic type unless the user chose a B series; any other company gets
+        the B series.
+        """
         self.ensure_one()
         available = self.l10n_latam_available_document_type_ids._origin
         current_prefix = self.l10n_latam_document_type_id.doc_code_prefix or ""
-        for family in ("b", "e") if current_prefix.startswith("B") else ("e", "b"):
+        electronic_first = self.company_id._l10n_do_fiscal_issues_ecf() and not current_prefix.startswith("B")
+        for family in ("e", "b") if electronic_first else ("b", "e"):
             prefix = self.partner_id._l10n_do_document_prefixes(family)[0]
             document_type = available.filtered(lambda record, prefix=prefix: record.doc_code_prefix == prefix)[:1]
             if document_type:

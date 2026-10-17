@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 18:34+0000\n"
-"PO-Revision-Date: 2026-10-17 18:34+0000\n"
+"POT-Creation-Date: 2026-10-17 20:41+0000\n"
+"PO-Revision-Date: 2026-10-17 20:41+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -33,6 +33,10 @@ msgid ""
 "- Contacts with an 11-digit cédula are recomputed as people rather than companies, archived contacts included.\n"
 "- Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under \"Sales Taxes to Classify\", because an invoice that uses one is refused. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and \"Use Suggestions\" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.\n"
 "- An account that already has the code `11080399` becomes the withholding base account instead of a second account.\n"
+"- Cash differences move from the cash discount accounts `42040400` and `61081000`, where Odoo's chart puts them, to `42040300` Ingresos por Sobrante en Caja and `61080100` Pérdidas por Faltante en Caja. This changes the company defaults and the cash, bank, and credit card journals only where they still use the discount accounts. New companies start with the surplus and shortage accounts.\n"
+"- The ITBIS sales and purchase taxes get Spanish invoice labels, such as \"18% ITBIS Ventas\", in the installed Spanish languages. A label already translated stays as it is.\n"
+"\n"
+"An upgrade of the add-on makes the last two changes as well, so companies set up with an earlier version get them.\n"
 "\n"
 "The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal route and invoice journal from when it opened. Close the session and install again.\n"
 "\n"
@@ -87,6 +91,10 @@ msgstr ""
 "- Los contactos con una cédula de 11 dígitos se recalculan como personas y no como empresas, incluidos los contactos archivados.\n"
 "- Los impuestos de venta sin clasificación de la DGII aparecen en Facturación › Configuración › Ajustes › República Dominicana (DGII), bajo «Impuestos de ventas por clasificar», porque una factura que use uno se rechaza. A un impuesto de 18% o 16% se le sugiere ITBIS 18% o ITBIS 16%, y «Usar sugerencias» lo aplica a los impuestos seleccionados. Un impuesto de 0% no tiene sugerencia, porque exento y de tasa cero son tratamientos distintos. Las retenciones en ventas no aparecen en la lista; el e-CF todavía no las admite.\n"
 "- Una cuenta que ya tiene el código `11080399` pasa a ser la cuenta base de retenciones, en lugar de crear una segunda cuenta.\n"
+"- Las diferencias de caja pasan de las cuentas de descuento por pronto pago `42040400` y `61081000`, donde las pone el plan de Odoo, a `42040300` Ingresos por Sobrante en Caja y `61080100` Pérdidas por Faltante en Caja. Esto cambia los valores por defecto de la empresa y los diarios de efectivo, banco y tarjeta de crédito solo donde todavía usan las cuentas de descuento. Las empresas nuevas empiezan con las cuentas de sobrante y faltante.\n"
+"- Los impuestos de ITBIS de ventas y de compras reciben etiquetas en español para la factura, como «18% ITBIS Ventas», en los idiomas españoles instalados. Una etiqueta que ya está traducida se mantiene como está.\n"
+"\n"
+"Una actualización del módulo también hace los dos últimos cambios, así que las empresas configuradas con una versión anterior los reciben.\n"
 "\n"
 "La instalación se rechaza mientras un punto de venta dominicano tenga una sesión abierta, porque una sesión conserva la serie fiscal y el diario de facturas que tenía al abrirse. Cierra la sesión e instala de nuevo.\n"
 "\n"
@@ -180,6 +188,11 @@ msgstr "608 Comprobantes anulados"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__report_type__608
 msgid "608 Cancelled numbers"
 msgstr "608 Comprobantes anulados"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
+msgid "<strong>Valid Through</strong>"
+msgstr "<strong>Válida hasta</strong>"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -383,6 +396,16 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__4
 msgid "April"
 msgstr "Abril"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_end
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_start
+msgid ""
+"As stated in the DGII's response to your request in the Oficina Virtual "
+"(Solicitudes > Comprobantes Fiscales)."
+msgstr ""
+"Según la respuesta de la DGII a tu solicitud en la Oficina Virtual "
+"(Solicitudes > Comprobantes Fiscales)."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__assigned_at
@@ -758,6 +781,7 @@ msgstr "El directorio indica otro régimen"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__display_name
@@ -876,11 +900,6 @@ msgid ""
 msgstr ""
 "Cada línea de servicio y nota de crédito vinculada debe usar el mismo grupo "
 "de impuestos de servicios profesionales y una cantidad positiva."
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_filename
-msgid "Evidence Filename"
-msgstr "Nombre del archivo de evidencia"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1069,6 +1088,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__id
@@ -1206,6 +1226,11 @@ msgstr "Última actualización por"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
 msgid "Last Updated on"
 msgstr "Última actualización el"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_latam_document_type
+msgid "Latam Document Type"
+msgstr "Tipo de documento LATAM"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__legal_tip
@@ -1521,6 +1546,11 @@ msgstr ""
 "Concilia el pago existente con esta factura antes de registrar otro pago."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
+msgid "Register a DGII authorization"
+msgstr "Registra una autorización de la DGII"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Register authorization"
@@ -1552,6 +1582,15 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__04
 msgid "Rental income"
 msgstr "Ingresos por arrendamientos"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
+msgid ""
+"Request NCF sequences in the DGII Oficina Virtual, under Solicitudes &gt; Comprobantes Fiscales.\n"
+"                Enter the authorization from the DGII's response. B01 sequences expire; B02 and B04 do not."
+msgstr ""
+"Solicita las secuencias de NCF en la Oficina Virtual de la DGII, en Solicitudes &gt; Comprobantes Fiscales.\n"
+"                Registra la autorización según la respuesta de la DGII. Las secuencias B01 vencen; las B02 y B04, no."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__06
@@ -2192,6 +2231,8 @@ msgid "Valid RNC or Cédula"
 msgstr "RNC o cédula válido"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_valid_through
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 msgid "Valid Through"
 msgstr "Válida hasta"

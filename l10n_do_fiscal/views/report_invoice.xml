@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@name='invoice_date']" position="after">
+            <div t-if="o.l10n_do_fiscal_ncf_valid_through" class="col" name="l10n_do_fiscal_ncf_valid_through">
+                <strong>Valid Through</strong>
+                <div t-field="o.l10n_do_fiscal_ncf_valid_through">2027-12-31</div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

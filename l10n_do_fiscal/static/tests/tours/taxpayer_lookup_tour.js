@@ -152,13 +152,32 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_customer_from_directory"
             run: "edit 131793916",
         },
         {
-            content: "the directory suggests the taxpayer",
-            trigger: ".o-autocomplete--dropdown-item.o_l10n_do_taxpayer_option:contains('INDEXA SRL'):contains('RNC 131793916')",
-            run: "click",
+            content: "the directory's taxpayer comes before the create options",
+            trigger: ".o-autocomplete--dropdown-item:first-child.o_l10n_do_taxpayer_option:contains('INDEXA SRL'):contains('RNC 131793916') a.ui-state-active",
+        },
+        {
+            content: "Enter picks the taxpayer",
+            trigger: ".o_form_view .o_field_widget[name='partner_id'] input",
+            run: "press Enter",
         },
         {
             content: "the invoice has the new customer",
             trigger: ".o_form_view .o_field_widget[name='partner_id'] input:value(INDEXA SRL)",
+        },
+        { content: "discard the draft invoice", trigger: ".o_form_view .o_form_button_cancel", run: "click" },
+    ],
+});
+
+registry.category("web_tour.tours").add("l10n_do_fiscal_customer_with_rnc", {
+    steps: () => [
+        {
+            content: "type an existing customer's RNC on the invoice",
+            trigger: ".o_form_view .o_field_widget[name='partner_id'] input",
+            run: "edit 131793916",
+        },
+        {
+            content: "the customer is listed first",
+            trigger: ".o-autocomplete--dropdown-item:first-child:not(.o_l10n_do_taxpayer_option):contains('INDEXA SRL') a.ui-state-active",
         },
         { content: "discard the draft invoice", trigger: ".o_form_view .o_form_button_cancel", run: "click" },
     ],

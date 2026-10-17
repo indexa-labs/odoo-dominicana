@@ -122,7 +122,7 @@ class DgiiReportTests(HttpCase):
         )
         action = wizard.action_download()
         self.assertEqual(action["type"], "ir.actions.act_url")
-        self.assertIn(f"DGII_F_{report_type}_{RNC}_2026{int(month):02d}.TXT", wizard.file_name)
+        self.assertEqual(wizard.file_name, f"DGII_F_{report_type}_{RNC}_2026{int(month):02d}.txt")
         return wizard.file_data.content.decode()
 
     def test_a_taxable_invoice_is_reported_as_a_credit_sale(self):
@@ -391,7 +391,7 @@ class DgiiReportTests(HttpCase):
         response = self.url_open(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(f"DGII_F_607_{RNC}_202609.TXT", response.headers["Content-Disposition"])
+        self.assertTrue(response.headers["Content-Disposition"].endswith(f"DGII_F_607_{RNC}_202609.txt"))
         self.assertEqual(response.content, wizard.file_data.content)
 
     def test_only_account_managers_generate_the_reports(self):

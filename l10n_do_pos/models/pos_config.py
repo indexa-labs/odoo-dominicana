@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 
 class PosConfig(models.Model):
@@ -14,6 +14,18 @@ class PosConfig(models.Model):
         copy=False,
     )
     l10n_do_pos_fiscal_route_available = fields.Boolean(compute="_compute_l10n_do_pos_fiscal_route_available")
+
+    @api.model
+    def default_get(self, fields):
+        defaults = super().default_get(fields)
+        # A default on the field itself would also fill registers that exist when the add-on installs.
+        if "l10n_do_pos_fiscal_family" in fields and "l10n_do_pos_fiscal_family" not in defaults:
+            defaults["l10n_do_pos_fiscal_family"] = self._l10n_do_pos_default_fiscal_family(self.env.company)
+        return defaults
+
+    @api.model
+    def _l10n_do_pos_default_fiscal_family(self, company):
+        return "b" if company.account_fiscal_country_id.code == "DO" else False
 
     @api.depends("company_id.account_fiscal_country_id")
     def _compute_l10n_do_pos_fiscal_route_available(self):
@@ -44,6 +56,33 @@ class PosConfig(models.Model):
                         ("journal_id.currency_id", "=", False),
                     ]
                 ).write({"journal_id": fiscal.id})
+
+    def _check_before_creating_new_session(self):
+        result = super()._check_before_creating_new_session()
+        self._l10n_do_pos_check_b_numbering()
+        return result
+
+    def open_session_if_not_opened(self):
+        try:
+            return super().open_session_if_not_opened()
+        except RedirectWarning as warning:
+            # The register's address and self-ordering open sessions too, and they show only an error's message.
+            raise UserError(warning.args[0]) from warning
+
+    def _l10n_do_pos_check_b_numbering(self):
+        """Refuse a B-series session that could not number its first consumer sale."""
+        self.ensure_one()
+        if self.l10n_do_pos_fiscal_family != "b":
+            return
+        authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
+        try:
+            authorizations._l10n_do_fiscal_check_numbering(
+                self.company_id, self.env.ref("l10n_do_fiscal.b02_ncf"), fields.Date.context_today(self)
+            )
+        except RedirectWarning as warning:
+            if authorizations.has_access("create"):
+                raise
+            raise UserError(warning.args[0]) from warning
 
     def _get_forbidden_change_fields(self):
         return [*super()._get_forbidden_change_fields(), "l10n_do_pos_fiscal_family"]

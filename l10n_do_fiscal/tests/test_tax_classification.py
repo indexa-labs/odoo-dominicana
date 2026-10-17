@@ -2,6 +2,7 @@ from odoo import Command
 from odoo.exceptions import ValidationError
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools import SQL, convert_file
 
 
 @tagged("post_install", "-at_install")
@@ -346,3 +347,33 @@ class DominicanSpanishTests(TransactionCase):
         bill = self.env["account.move"].with_context(lang="es_DO").fields_get(["l10n_do_payment_type"])
         self.assertEqual(bill["l10n_do_payment_type"]["string"], "Forma de pago")
         self.assertIn(("2", "2 - Cheques/Transferencias/Depósito"), bill["l10n_do_payment_type"]["selection"])
+
+    def test_invoices_and_bills_print_the_itbis_in_spanish(self):
+        self.env["res.lang"]._activate_lang("es_DO")
+        self.env.ref("base.DOP").active = True
+        company = self.env["res.company"].create(
+            {"name": "Colmado", "country_id": self.env.ref("base.do").id, "currency_id": self.env.ref("base.DOP").id}
+        )
+        self.env.user.company_ids |= company
+        self.env["account.chart.template"].try_loading("do", company, install_demo=False)
+        chart = self.env["account.chart.template"].with_company(company)
+        taxes = chart.ref("tax_18_sale") | chart.ref("tax_18_purch")
+
+        def labels():
+            taxes.invalidate_recordset(["invoice_label"])
+            return taxes.with_context(lang="es_DO").mapped("invoice_label")
+
+        self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])
+
+        # A company set up before this version has them only in English until the add-on is upgraded.
+        self.env.flush_all()
+        self.env.cr.execute(
+            SQL(
+                "UPDATE account_tax SET invoice_label = jsonb_build_object('en_US', invoice_label->>'en_US') "
+                "WHERE id IN %s",
+                tuple(taxes.ids),
+            )
+        )
+        self.assertEqual(labels(), ["18% ITBIS Sales", "18% ITBIS Purchases"])
+        convert_file(self.env, "l10n_do_fiscal", "data/account_chart_template_data.xml", {}, mode="update")
+        self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])

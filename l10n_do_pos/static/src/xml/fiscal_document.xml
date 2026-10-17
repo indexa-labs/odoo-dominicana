@@ -12,6 +12,14 @@
             </button>
         </xpath>
     </t>
+    <t t-inherit="point_of_sale.FeedbackScreen" t-inherit-mode="extension">
+        <xpath expr="//FeedbackPaymentSummary" position="after">
+            <div t-if="!this.loading() and this.l10nDoFiscalDocument" class="o_l10n_do_fiscal_document fs-4 text-center mt-2">
+                <span t-out="this.l10nDoFiscalDocument.label"/>
+                <span class="ms-2 fw-bolder" t-out="this.l10nDoFiscalDocument.number"/>
+            </div>
+        </xpath>
+    </t>
     <t t-inherit="point_of_sale.PartnerLine" t-inherit-mode="extension">
         <xpath expr="//t[@t-if='this.ui.isSmall']//div[hasclass('company-field')]" position="after">
             <t t-call="l10n_do_pos.PartnerTaxId"/>
