@@ -65,6 +65,7 @@ class FirstInvoiceTests(TransactionCase):
         authorization.action_activate()
         invoice.action_post()
         self.assertEqual(invoice._l10n_do_get_ncf(), "B0100000001")
+        self.assertFalse(invoice.show_reset_to_draft_button)
 
     def test_a_service_is_sold_as_a_service(self):
         income = self._invoice().invoice_line_ids.account_id

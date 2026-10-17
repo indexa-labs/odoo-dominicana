@@ -76,6 +76,15 @@ class AccountMove(models.Model):
         for move in self:
             move.l10n_do_fiscal_ncf_number_id = move.l10n_do_fiscal_ncf_number_ids[:1]
 
+    @api.depends("l10n_do_fiscal_ncf_number_ids")
+    def _compute_show_reset_to_draft_button(self):
+        result = super()._compute_show_reset_to_draft_button()
+        numbered_ids = set(
+            self.env["l10n_do_fiscal.ncf.number"].sudo().search([("move_id", "in", self.ids)]).move_id.ids
+        )
+        self.filtered(lambda move: move.id in numbered_ids).show_reset_to_draft_button = False
+        return result
+
     def _get_l10n_latam_documents_domain(self):
         domain = super()._get_l10n_latam_documents_domain()
         if (
