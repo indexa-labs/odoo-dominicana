@@ -135,6 +135,22 @@ class ResCompany(models.Model):
             if partner and (partner.vat or (partner.company_id and partner.company_id != company)):
                 raise ValidationError(self.env._("The final consumer must belong to the company and have no tax ID."))
 
+    def _l10n_do_fill_from_business(
+        self, *, legal_name=None, address=None, city=None, phone=None, email=None, income_type=None
+    ):
+        """Fill the company from what its owner already declared elsewhere, keeping anything entered here."""
+        self.ensure_one()
+        values = {}
+        if legal_name and self.name in (False, "", "My Company"):
+            values["name"] = legal_name
+        for field, value in (("street", address), ("city", city), ("phone", phone), ("email", email)):
+            if value and not self[field]:
+                values[field] = value
+        if income_type in dict(INCOME_TYPES):
+            values["l10n_do_fiscal_default_income_type"] = income_type
+        if values:
+            self.write(values)
+
     def _l10n_do_fiscal_ensure_final_consumer(self):
         for company in self.filtered(
             lambda record: (
