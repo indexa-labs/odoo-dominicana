@@ -71,6 +71,10 @@ class AccountMove(models.Model):
         readonly=True,
     )
 
+    l10n_do_fiscal_ncf_valid_through = fields.Date(
+        string="Valid Through", related="l10n_do_fiscal_ncf_number_id.authorization_id.valid_through"
+    )
+
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_l10n_do_fiscal_ncf_number_id(self):
         for move in self:

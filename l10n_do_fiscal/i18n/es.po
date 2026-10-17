@@ -181,6 +181,11 @@ msgid "608 Cancelled numbers"
 msgstr "608 Comprobantes anulados"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
+msgid "<strong>Valid Through</strong>"
+msgstr "<strong>Válida hasta</strong>"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
@@ -949,6 +954,8 @@ msgid "Exhausted"
 msgstr "Agotada"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_valid_through
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 msgid ""
 "Expiry date of a B01 sequence. Under DGII Norma General 06-2018, article 9, "
@@ -2210,6 +2217,8 @@ msgid "Valid RNC or Cédula"
 msgstr "RNC o cédula válido"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_valid_through
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 msgid "Valid Through"
 msgstr "Válida hasta"
