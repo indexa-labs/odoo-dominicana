@@ -72,13 +72,20 @@ class AccountMove(models.Model):
     )
 
     l10n_do_fiscal_ncf_valid_through = fields.Date(
-        string="Valid Through", related="l10n_do_fiscal_ncf_number_id.authorization_id.valid_through"
+        string="Valid Through",
+        compute="_compute_l10n_do_fiscal_ncf_valid_through",
     )
 
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_l10n_do_fiscal_ncf_number_id(self):
         for move in self:
             move.l10n_do_fiscal_ncf_number_id = move.l10n_do_fiscal_ncf_number_ids[:1]
+
+    @api.depends("l10n_do_fiscal_ncf_number_ids.authorization_id.valid_through")
+    def _compute_l10n_do_fiscal_ncf_valid_through(self):
+        for move in self:
+            authorization = move.l10n_do_fiscal_ncf_number_ids[:1].authorization_id
+            move.l10n_do_fiscal_ncf_valid_through = authorization.valid_through
 
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_show_reset_to_draft_button(self):
