@@ -165,6 +165,38 @@ class DominicanTaxClassificationTests(TransactionCase):
         bill.l10n_latam_document_type_id = b01
         self.assertEqual(bill.fiscal_position_id, legal_services)
 
+    def test_a_posted_bill_keeps_its_position_when_its_supplier_starts_issuing_e_cf(self):
+        legal_services = self.chart.ref("position_service_moral")
+        supplier = self.env["res.partner"].create(
+            {
+                "name": "Consultora SRL",
+                "vat": "101010101",
+                "country_id": self.env.ref("base.do").id,
+                "property_account_position_id": legal_services.id,
+            }
+        )
+        e31 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "E31")]
+        )
+        posted, draft = (
+            self.env["account.move"].create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": supplier.id,
+                    "invoice_date": "2026-10-15",
+                    "l10n_latam_document_type_id": e31.id,
+                    "l10n_latam_document_number": number,
+                    "invoice_line_ids": [Command.create({"name": "Asesoría legal", "price_unit": 1000})],
+                }
+            )
+            for number in ("E310000000001", "E310000000002")
+        )
+        posted.action_post()
+
+        supplier.l10n_do_dgii_electronic_issuer = True
+        self.assertEqual(posted.fiscal_position_id, legal_services)
+        self.assertFalse(draft.fiscal_position_id)
+
     def test_a_bill_is_created_with_its_norma_02_2026_position_and_taxes(self):
         self.assertTrue(self.env["account.move"]._fields["fiscal_position_id"].precompute)
         legal_services = self.chart.ref("position_service_moral")

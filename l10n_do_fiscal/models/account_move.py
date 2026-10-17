@@ -154,8 +154,13 @@ class AccountMove(models.Model):
 
     @api.depends("l10n_latam_document_type_id", "partner_id.commercial_partner_id.l10n_do_dgii_electronic_issuer")
     def _compute_fiscal_position_id(self):
-        result = super()._compute_fiscal_position_id()
-        for move in self.filtered(lambda record: record.fiscal_position_id and record.is_purchase_document()):
+        # The supplier's e-CF flag can change after posting; an issued document keeps the position it was issued with.
+        issued = self.filtered(lambda record: record.id and record.state != "draft")
+        for move in issued:
+            move.fiscal_position_id = move.fiscal_position_id
+        drafts = self - issued
+        result = super(AccountMove, drafts)._compute_fiscal_position_id()
+        for move in drafts.filtered(lambda record: record.fiscal_position_id and record.is_purchase_document()):
             if move._l10n_do_fiscal_exempt_from_norma_02_05():
                 move.fiscal_position_id = False
         return result
