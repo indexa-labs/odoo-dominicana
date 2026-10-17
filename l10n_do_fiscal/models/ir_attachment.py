@@ -40,7 +40,9 @@ class IrAttachment(models.Model):
         attachments = self.sorted(key=lambda attachment: attachment.id)
         locked_attachments = attachments.try_lock_for_update()
         if len(locked_attachments) != len(attachments):
-            raise UserError(self.env._("The DGII evidence is being changed. Retry after the other operation finishes."))
+            raise UserError(
+                self.env._("The DGII evidence is being changed. Try again when the other operation finishes.")
+            )
         locked_attachments.invalidate_recordset()
         return locked_attachments
 

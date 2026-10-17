@@ -24,7 +24,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     )
     _next_number_bounds = models.Constraint(
         "CHECK(next_number >= sequence_start AND next_number <= sequence_end + 1)",
-        "The next number must remain inside the authorized range or mark it exhausted.",
+        "The next number must be inside the authorized range.",
     )
 
     company_id = fields.Many2one("res.company", required=True, index=True, ondelete="restrict")
@@ -41,12 +41,12 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     sequence_start = fields.Integer(string="First Number", required=True, readonly=True, copy=False)
     sequence_end = fields.Integer(string="Last Number", required=True, readonly=True, copy=False)
     next_number = fields.Integer(required=True, readonly=True, copy=False)
-    owner_database_uuid = fields.Char(string="Owning Database UUID", readonly=True, copy=False)
+    owner_database_uuid = fields.Char(string="Activating Database UUID", readonly=True, copy=False)
     authorized_on = fields.Date(string="Authorization Date", required=True, readonly=True, copy=False)
     valid_through = fields.Date(
         readonly=True,
         copy=False,
-        help="Expiry date of a B01 sequence. Under DGII Norma General 06-2018, article 9, B02 and B04 do not expire.",
+        help="Expiry date of a Factura de Crédito Fiscal (B01) sequence. Under DGII Norma General 06-2018, article 9, the Factura de Consumo (B02) and Nota de Crédito (B04) sequences do not expire.",
     )
     authority_reference = fields.Char(string="DGII Reference", required=True, readonly=True, copy=False)
     evidence_attachment_id = fields.Many2one(
@@ -117,7 +117,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         rnc = partner._validate_identifier("DO_RNC", rnc_value, validation="error")["value"]
         rnc = re.sub(r"\D", "", rnc)
         if not _RNC_PATTERN.fullmatch(rnc):
-            raise ValidationError(self.env._("The company RNC must contain nine digits."))
+            raise ValidationError(self.env._("The company RNC must have 9 digits."))
         return rnc
 
     @api.model
@@ -127,7 +127,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             document_type.code,
             document_type.internal_type,
         ):
-            raise ValidationError(self.env._("Only Dominican B01, B02, and B04 authorizations are supported."))
+            raise ValidationError(
+                self.env._(
+                    "Only authorizations for the Factura de Crédito Fiscal (B01), the Factura de Consumo (B02), and the Nota de Crédito (B04) are supported."
+                )
+            )
 
     @api.model
     def _l10n_do_fiscal_reserve_next_number(self, company, document_type, assignment_date):
@@ -169,7 +173,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if other_company_authorization:
             raise UserError(
                 self.env._(
-                    "This RNC and document type are assigned to another Odoo company. Shared use requires an approved ownership mapping."
+                    "This RNC and document type are assigned to another Odoo company. Two Odoo companies cannot use the same RNC and document type."
                 )
             )
         if outside_authorization_date:
@@ -203,7 +207,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     def create(self, vals_list):
         if "default_owner_database_uuid" in self.env.context:
             raise ValidationError(
-                self.env._("The database owner is assigned by Odoo and cannot be supplied by a caller.")
+                self.env._("Odoo assigns the authorization's database. You cannot provide this value.")
             )
         prepared_values = []
         for vals in vals_list:
@@ -215,7 +219,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             ):
                 raise ValidationError(
                     self.env._(
-                        "Create authorizations as drafts and let the system derive the issuer RNC and database owner."
+                        "Create authorizations as drafts. Odoo fills in the issuer RNC and, on activation, the database."
                     )
                 )
             company = self.env["res.company"].browse(vals.get("company_id"))
@@ -256,7 +260,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 if authorization.valid_through < authorization.authorized_on:
                     raise ValidationError(self.env._("The expiry date cannot precede the authorization date."))
             elif authorization.valid_through:
-                raise ValidationError(self.env._("B02 and B04 sequences do not expire; leave the expiry date empty."))
+                raise ValidationError(
+                    self.env._(
+                        "The sequences of the Factura de Consumo (B02) and the Nota de Crédito (B04) do not expire; leave the expiry date empty."
+                    )
+                )
             if authorization.sequence_start <= 0 or authorization.sequence_end > _MAX_NCF_SEQUENCE:
                 raise ValidationError(self.env._("The authorized range must be between 1 and 99,999,999."))
             if authorization.sequence_start > authorization.sequence_end:
@@ -306,7 +314,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     def action_activate(self):
         if "default_owner_database_uuid" in self.env.context:
             raise ValidationError(
-                self.env._("The database owner is assigned by Odoo and cannot be supplied by a caller.")
+                self.env._("Odoo assigns the authorization's database. You cannot provide this value.")
             )
         for authorization in self:
             authorization.ensure_one()
@@ -352,7 +360,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             if other_company:
                 raise ValidationError(
                     self.env._(
-                        "This RNC and document type already have an active authorization in another Odoo company. Shared use requires an approved ownership mapping."
+                        "This RNC and document type already have an active authorization in another Odoo company. Two Odoo companies cannot use the same RNC and document type."
                     )
                 )
             if overlaps:
@@ -406,8 +414,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if not database_uuid or owner_database_uuid != database_uuid:
             raise UserError(
                 self.env._(
-                    "This authorization belongs to a different Odoo database copy. Stop NCF "
-                    "issuance and reconcile its original owner before continuing."
+                    "This authorization belongs to a different copy of the Odoo database. Do not assign more "
+                    "NCFs until you confirm which database is the original."
                 )
             )
         if next_number > sequence_end:
@@ -441,7 +449,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     or any(authorization.state != "draft" for authorization in self)
                 ):
                     raise AccessError(
-                        self.env._("The authorization database owner can only be stamped once at activation.")
+                        self.env._("The authorization's database can only be assigned once, when it is activated.")
                     )
             return super().write(vals)
         if {
@@ -454,8 +462,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         } & vals.keys():
             raise AccessError(
                 self.env._(
-                    "Use the authorization actions; issuer, state, number capacity, and database "
-                    "owner cannot be edited directly."
+                    "Use the buttons on the authorization; you cannot edit the issuer, status, next number, "
+                    "or database directly."
                 )
             )
         namespaces = sorted({(authorization.issuer_rnc, authorization.document_type_id.id) for authorization in self})
@@ -464,7 +472,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         self.invalidate_recordset(["state"])
         if any(authorization.state != "draft" for authorization in self):
             raise UserError(
-                self.env._("An accepted authorization is immutable. Register a new authorization to correct it.")
+                self.env._("An accepted authorization cannot be changed. To correct it, register a new one.")
             )
         vals = dict(vals)
         if "sequence_start" in vals:

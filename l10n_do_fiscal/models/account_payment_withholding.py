@@ -38,7 +38,7 @@ class AccountPayment(models.Model):
             ):
                 raise UserError(
                     self.env._(
-                        "Keep the financial details of a posted withholding payment unchanged. Review a correction with your accountant."
+                        "The financial details of a posted withholding payment cannot be changed. Review any correction with your accountant."
                     )
                 )
         draft_payments = country_payments.filtered(lambda payment: not payment.move_id.posted_before)
@@ -71,7 +71,7 @@ class AccountPayment(models.Model):
             or self.partner_type != "supplier"
         ):
             raise UserError(
-                self.env._("Register professional-services withholding for one supplier bill in DOP at a time.")
+                self.env._("Register professional-services withholding for one vendor bill in DOP at a time.")
             )
         values = bills._l10n_do_fiscal_withholding_values(payment=self)
         currency = self.currency_id
@@ -169,7 +169,7 @@ class AccountPaymentWithholdingLine(models.Model):
             )
         ):
             raise UserError(
-                self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")
+                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
             )
         return super().create(vals_list)
 
@@ -180,7 +180,7 @@ class AccountPaymentWithholdingLine(models.Model):
             )
         ):
             raise UserError(
-                self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")
+                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
             )
         return super().write(vals)
 
@@ -192,5 +192,5 @@ class AccountPaymentWithholdingLine(models.Model):
             )
         ):
             raise UserError(
-                self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")
+                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
             )

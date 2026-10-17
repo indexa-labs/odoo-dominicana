@@ -74,9 +74,9 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         help="The DGII receives e-CF directly, so an electronic invoice issuer leaves them out of the 607. "
         "Include them only to compare with another system.",
     )
-    consumer_count = fields.Integer(string="Consumer Invoices", compute="_compute_consumer_summary")
+    consumer_count = fields.Integer(string="Facturas de Consumo", compute="_compute_consumer_summary")
     consumer_amount = fields.Monetary(
-        string="Consumer Invoices Amount", currency_field="currency_id", compute="_compute_consumer_summary"
+        string="Facturas de Consumo Amount", currency_field="currency_id", compute="_compute_consumer_summary"
     )
     currency_id = fields.Many2one(related="company_id.currency_id")
     file_name = fields.Char(readonly=True)

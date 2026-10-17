@@ -47,7 +47,7 @@ class AccountPaymentRegister(models.TransientModel):
         bills._l10n_do_fiscal_lock_withholding()
         if bills and self.withhold != "payment" and (len(self.line_ids.move_id) != 1 or not self.can_edit_wizard):
             raise UserError(
-                self.env._("Register professional-services withholding for one supplier bill in DOP at a time.")
+                self.env._("Register professional-services withholding for one vendor bill in DOP at a time.")
             )
         return super()._create_payments()
 

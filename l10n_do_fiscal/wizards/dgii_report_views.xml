@@ -16,14 +16,14 @@
                         <field name="include_electronic" invisible="report_type != '607'"/>
                     </group>
                 </group>
-                <group string="Consumer invoice summary" invisible="report_type != '607'">
+                <group string="Facturas de Consumo summary" invisible="report_type != '607'">
                     <field name="currency_id" invisible="1"/>
                     <field name="consumer_count"/>
                     <field name="consumer_amount"/>
                 </group>
                 <p class="text-muted" invisible="report_type != '607'">
-                    The file lists consumer invoices only from DOP 250,000. Enter these totals for all consumer
-                    invoices of the month in the consumer invoice summary of the Oficina Virtual.
+                    The file lists Facturas de Consumo only from RD$ 250,000.00. Enter the totals of all the month's Facturas de Consumo
+                    in the Facturas de Consumo summary of the Oficina Virtual.
                 </p>
                 <footer>
                     <button name="action_download" type="object" string="Download TXT" class="btn-primary" data-hotkey="q"/>

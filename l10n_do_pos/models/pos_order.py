@@ -20,7 +20,7 @@ class PosOrder(models.Model):
         copy=False,
         ondelete="restrict",
         index=True,
-        help="The B01 or B02 that the sale's invoice receives, or the B04 of a return's credit note.",
+        help="Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's invoice; Nota de Crédito (B04) for a return's credit note.",
     )
     l10n_do_pos_fiscal_number = fields.Char(
         string="NCF",
@@ -32,7 +32,7 @@ class PosOrder(models.Model):
         string="Modified NCF",
         compute="_compute_l10n_do_pos_fiscal_number",
         compute_sudo=True,
-        help="The NCF of the sale that a return's B04 credit note modifies, printed on its ticket.",
+        help="The NCF of the sale that a return's Nota de Crédito (B04) modifies, printed on its receipt.",
     )
 
     @api.depends("account_move.state", "account_move.l10n_do_fiscal_ncf_number_id", "account_move.reversed_entry_id")
@@ -45,22 +45,20 @@ class PosOrder(models.Model):
             order.l10n_do_pos_fiscal_status_message = (
                 False
                 if number or order.l10n_do_pos_fiscal_family != "b"
-                else self.env._(
-                    "No B-series number has been assigned. Confirm the fiscal status before treating this ticket as a tax document."
-                )
+                else self.env._("This sale has no B-series NCF yet, so this receipt is not valid as an invoice.")
             )
 
     @api.model_create_multi
     def create(self, vals_list):
         trusted_process = self.env.context.get(_PROCESS_ORDER_CAPABILITY_KEY) is _PROCESS_ORDER_CAPABILITY
         if not trusted_process and any("l10n_do_pos_document_type_id" in vals for vals in vals_list):
-            raise AccessError(self.env._("Select the B-series document type in the POS sale flow."))
+            raise AccessError(self.env._("Select the B-series document type in the POS, during the sale."))
         return super().create(vals_list)
 
     def write(self, vals):
         trusted_process = self.env.context.get(_PROCESS_ORDER_CAPABILITY_KEY) is _PROCESS_ORDER_CAPABILITY
         if "l10n_do_pos_document_type_id" in vals and not trusted_process:
-            raise AccessError(self.env._("Select the B-series document type in the POS sale flow."))
+            raise AccessError(self.env._("Select the B-series document type in the POS, during the sale."))
         return super().write(vals)
 
     @api.constrains("l10n_do_pos_document_type_id", "l10n_do_pos_fiscal_family", "company_id")
@@ -77,7 +75,11 @@ class PosOrder(models.Model):
                 or document_type not in allowed
                 or order.company_id.account_fiscal_country_id.code != "DO"
             ):
-                raise ValidationError(self.env._("A B-series sale takes a B01 or B02, and a B-series return a B04."))
+                raise ValidationError(
+                    self.env._(
+                        "A B-series sale takes a Factura de Crédito Fiscal (B01) or a Factura de Consumo (B02), and a B-series return a Nota de Crédito (B04)."
+                    )
+                )
 
     @api.model
     def _l10n_do_pos_b_document_types(self):
@@ -120,7 +122,11 @@ class PosOrder(models.Model):
                     lambda record: record.doc_code_prefix == prefix
                 )
             if document_type not in self._l10n_do_pos_b_document_types():
-                raise UserError(self.env._("Choose either a Dominican B01 or B02 document type."))
+                raise UserError(
+                    self.env._(
+                        "Choose either the Factura de Crédito Fiscal (B01) or the Factura de Consumo (B02) as the document type."
+                    )
+                )
             incoming["l10n_do_pos_document_type_id"] = document_type.id
         elif document_type_id:
             raise UserError(self.env._("A B-series document type requires a B-series sale."))

@@ -29,7 +29,7 @@ class ResCompany(models.Model):
         string="Final Consumer",
         readonly=True,
         copy=False,
-        help="Contact without an RNC for consumer invoices and point-of-sale sales.",
+        help="Contact without an RNC for Facturas de Consumo and point-of-sale sales.",
     )
 
     l10n_do_fiscal_unclassified_tax_count = fields.Integer(

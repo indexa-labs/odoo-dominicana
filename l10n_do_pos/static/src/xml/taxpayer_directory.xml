@@ -29,7 +29,7 @@
                             </span>
                             <span t-if="this.isL10nDoInactive(taxpayer.dgii_status)" class="badge text-bg-warning" t-out="taxpayer.dgii_status"/>
                             <span class="ms-auto text-nowrap">
-                                <t t-if="taxpayer.partner_id">Load customer</t>
+                                <t t-if="taxpayer.partner_id">Choose customer</t>
                                 <t t-else="">Add customer</t>
                             </span>
                         </button>
@@ -63,7 +63,7 @@
                         </td>
                         <td class="text-end align-middle pe-3">
                             <span class="btn btn-light border text-nowrap">
-                                <t t-if="taxpayer.partner_id"><i class="oi me-1" data-icon="person"/>Load</t>
+                                <t t-if="taxpayer.partner_id"><i class="oi me-1" data-icon="person"/>Choose</t>
                                 <t t-else=""><i class="oi me-1" data-icon="person_add"/>Add</t>
                             </span>
                         </td>

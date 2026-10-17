@@ -330,7 +330,9 @@ class AccountMove(models.Model):
         self._l10n_do_fiscal_check_post_permissions()
         if not self._l10n_do_fiscal_is_b_invoice():
             raise UserError(
-                self.env._("B-number assignment supports B01 and B02 invoices and the B04 credit notes of them.")
+                self.env._(
+                    "B-series NCFs are assigned only to a Factura de Crédito Fiscal (B01), a Factura de Consumo (B02), or the Nota de Crédito (B04) that reverses one of them."
+                )
             )
         if not self.l10n_latam_use_documents:
             raise UserError(self.env._("Enable LATAM documents on this journal before posting the invoice."))
@@ -380,9 +382,7 @@ class AccountMove(models.Model):
             or number.fiscal_number != f"{document_type.get('prefix')}{number.sequence_number:08d}"
             or self.l10n_latam_document_number != f"{number.sequence_number:08d}"
         ):
-            raise ValidationError(
-                self.env._("The saved NCF snapshot failed its integrity or native invoice identity check.")
-            )
+            raise ValidationError(self.env._("The saved copy of the NCF no longer matches the invoice."))
         return number
 
     def _l10n_do_fiscal_reserve_number(self):
@@ -407,7 +407,9 @@ class AccountMove(models.Model):
 
         if self.move_type == "out_refund":
             if not self.reversed_entry_id.l10n_do_fiscal_ncf_number_id:
-                raise UserError(self.env._("Post the original B invoice with its NCF before its B04 credit note."))
+                raise UserError(
+                    self.env._("Post the original invoice with its B-series NCF before its Nota de Crédito (B04).")
+                )
         else:
             self.partner_id._l10n_do_fiscal_check_buyer_policy(
                 self.l10n_latam_document_type_id,
@@ -460,7 +462,7 @@ class AccountMove(models.Model):
             if protected_moves and (protected_fields.intersection(vals) or vals.get("state") == "draft"):
                 raise UserError(
                     self.env._(
-                        "An invoice with an assigned NCF cannot be changed or reset to draft. Keep it posted and use the supported fiscal correction workflow."
+                        "An invoice with an assigned NCF cannot be changed or reset to draft. To correct it, issue a credit note."
                     )
                 )
         return super().write(vals)
@@ -470,7 +472,7 @@ class AccountMove(models.Model):
         if self.env["l10n_do_fiscal.ncf.number"].sudo().search_count([("move_id", "in", self.ids)]):
             raise UserError(
                 self.env._(
-                    "An invoice with an assigned NCF cannot be reset to draft. Keep it posted and use the supported fiscal correction workflow."
+                    "An invoice with an assigned NCF cannot be reset to draft. To correct it, issue a credit note."
                 )
             )
         return super().button_draft()
@@ -491,11 +493,15 @@ class AccountMove(models.Model):
             )
         )
         if unissued.filtered(lambda record: record.l10n_latam_document_type_id == self.env.ref(_B_CREDIT_NOTE_XMLID)):
-            raise UserError(self.env._("A B04 credit note must reverse a B01 or B02 invoice."))
+            raise UserError(
+                self.env._(
+                    "A Nota de Crédito (B04) must reverse a Factura de Crédito Fiscal (B01) or a Factura de Consumo (B02)."
+                )
+            )
         if unissued:
             raise UserError(
                 self.env._(
-                    "This B document type has no issuer. Supplier credit notes can be recorded without issuing a new NCF."
+                    "This B document type has no issuer configured. Vendor credit notes can be recorded without issuing a new NCF."
                 )
             )
         for move in self.filtered(
@@ -510,7 +516,7 @@ class AccountMove(models.Model):
                 raise UserError(
                     self.env._(
                         "This electronic document type has no issuer. Choose a supported B document "
-                        "or install its electronic issuance integration."
+                        "or install the module that issues this type of document."
                     )
                 )
         candidates = self.filtered(lambda move: move._l10n_do_fiscal_is_b_invoice())
@@ -522,9 +528,7 @@ class AccountMove(models.Model):
             move._l10n_do_fiscal_check_post_permissions()
             locked_move = move.try_lock_for_update()
             if not locked_move:
-                raise UserError(
-                    self.env._("Another posting attempt is in progress for this invoice. Retry after it finishes.")
-                )
+                raise UserError(self.env._("This invoice is already being posted. Try again when it finishes."))
             locked_move.invalidate_recordset()
             reservation = locked_move._l10n_do_fiscal_reserve_number()
             if reservation:
@@ -533,9 +537,7 @@ class AccountMove(models.Model):
         posted_moves = super()._post(soft=soft)
         posted_ids = set(posted_moves.ids)
         if reservations.keys() - posted_ids:
-            raise UserError(
-                self.env._("The invoice was not posted, so its NCF reservation was rolled back. Retry posting later.")
-            )
+            raise UserError(self.env._("The invoice was not posted, so its NCF is still available. Try again later."))
         for move_id, reservation in reservations.items():
             move = posted_moves.browse(move_id)
             move.invalidate_recordset()

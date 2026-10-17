@@ -62,7 +62,7 @@
                     </group>
                     <group>
                         <field name="authorized_on" readonly="state != 'draft'"/>
-                        <field name="valid_through" string="Valid Through (B01 Only)" readonly="state != 'draft'"/>
+                        <field name="valid_through" string="Valid Through (Factura de Crédito Fiscal Only)" readonly="state != 'draft'"/>
                         <field name="authority_reference" readonly="state != 'draft'"/>
                         <field name="evidence_attachment_id" invisible="not evidence_attachment_id" readonly="1"/>
                         <field name="evidence_file" string="DGII Evidence" filename="evidence_filename"

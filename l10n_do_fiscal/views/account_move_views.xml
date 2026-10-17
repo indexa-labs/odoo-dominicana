@@ -24,7 +24,7 @@
                     <field name="l10n_do_fiscal_withholding_issue" nolabel="1"/>
                 </div>
                 <div class="alert alert-warning" role="alert" invisible="not l10n_do_fiscal_withholding_excess_amount_currency">
-                    Withholding exceeds the credit-adjusted amount by
+                    Withholding exceeds the amount adjusted for credit notes by
                     <field name="l10n_do_fiscal_withholding_excess_amount_currency" nolabel="1"/>.
                     Review the existing withholding with your accountant before making a refund or offset.
                 </div>

@@ -182,9 +182,9 @@ class AccountTax(models.Model):
             ):
                 raise ValidationError(
                     self.env._(
-                        "A professional-services withholding is withheld at payment: ITBIS at -18% of an 18% billed "
-                        "ITBIS, or ISR at -15% with ISR withholding type 2, excluded from the price and without "
-                        "affecting other taxes."
+                        "A professional-services withholding applies at payment and must be ITBIS at -18% of an 18% "
+                        "billed ITBIS, or ISR at -15% with ISR withholding type 2, not included in the price and "
+                        "without affecting other taxes."
                     )
                 )
 

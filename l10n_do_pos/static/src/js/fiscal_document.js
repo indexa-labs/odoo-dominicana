@@ -15,13 +15,13 @@ import { GeneratePrinterData } from "@point_of_sale/app/utils/printer/generate_p
 const SERIES_DOCUMENTS = { b: ["B02", "B01"], e: ["E32", "E31", "E45", "E44", "E46"] };
 // The names cashiers use for each fiscal document, by its DGII type.
 const DOCUMENT_NAMES = {
-    B01: _t("Fiscal credit"),
-    B02: _t("Consumer"),
-    E31: _t("Fiscal credit"),
-    E32: _t("Consumer"),
-    E44: _t("Special regimes"),
-    E45: _t("Government"),
-    E46: _t("Export"),
+    B01: _t("Factura de Crédito Fiscal"),
+    B02: _t("Factura de Consumo"),
+    E31: _t("Factura de Crédito Fiscal"),
+    E32: _t("Factura de Consumo"),
+    E44: _t("Comprobante para Regímenes Especiales"),
+    E45: _t("Comprobante Gubernamental"),
+    E46: _t("Comprobante para Exportaciones"),
 };
 // A 9-digit RNC or an 11-digit cédula, which is a natural person's RNC.
 const DOMINICAN_TAX_ID = /^(\d{9}|\d{11})$/;
@@ -188,15 +188,15 @@ patch(PosOrder.prototype, {
         const partner = this.getPartner();
         if ((prefix === "B01" || prefix === "E31") && !partner?.l10n_do_tax_id_valid) {
             return this.hasL10nDoTaxId()
-                ? _t("The customer's RNC or cédula is not valid. Correct it to issue a fiscal credit invoice.")
-                : _t("Add the customer's RNC or cédula to issue a fiscal credit invoice.");
+                ? _t("The customer's RNC or cédula is not valid. Correct it to issue a Factura de Crédito Fiscal.")
+                : _t("Add the customer's RNC or cédula to issue a Factura de Crédito Fiscal.");
         }
         if (
             prefix === "B02" &&
             !partner?.l10n_do_tax_id_valid &&
             this.currency.round(this.priceIncl) >= CONSUMER_IDENTITY_THRESHOLD_DOP
         ) {
-            return _t("For sales of RD$250,000 or more, add the customer's RNC or cédula.");
+            return _t("For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula.");
         }
         return false;
     },
@@ -292,8 +292,8 @@ patch(OrderPaymentValidation.prototype, {
         }
         if (order.isL10nDoSale() && order.getL10nDoDocumentPrefix() === "B02" && this.pos.currency.name !== "DOP") {
             this.pos.dialog.add(AlertDialog, {
-                title: _t("B02 is unavailable in this currency"),
-                body: _t("B02 sales in a foreign currency are not supported. Choose an approved DOP POS configuration."),
+                title: _t("The Factura de Consumo (B02) is unavailable in this currency"),
+                body: _t("A Factura de Consumo (B02) cannot be issued in a foreign currency. Choose an approved POS configuration in Dominican pesos."),
             });
             return false;
         }
@@ -329,7 +329,7 @@ patch(TicketScreen.prototype, {
         if (sale?.l10n_do_pos_fiscal_family === "b" && !sale.l10n_do_pos_fiscal_number) {
             this.dialog.add(AlertDialog, {
                 title: _t("Refund"),
-                body: _t("This sale's invoice has no NCF yet. Return it once its invoice is posted."),
+                body: _t("This sale's invoice has no NCF yet. You can return it once its invoice is posted."),
             });
             return;
         }

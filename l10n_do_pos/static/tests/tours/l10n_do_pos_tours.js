@@ -19,7 +19,7 @@ registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
             ProductScreen.clickPayButton(),
             {
                 content: "a consumer sale is a B02",
-                trigger: ".payment-buttons .o_l10n_do_document:contains('Consumer · B02')",
+                trigger: ".payment-buttons .o_l10n_do_document:contains('Factura de Consumo · B02')",
             },
             {
                 content: "open the fiscal document choices",
@@ -28,14 +28,14 @@ registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
             },
             {
                 content: "a B-series register offers B02 and B01 only",
-                trigger: ".modal:not(:has(.selection-item:contains('E3'))) .selection-item:contains('Fiscal credit · B01')",
+                trigger: ".modal:not(:has(.selection-item:contains('E3'))) .selection-item:contains('Factura de Crédito Fiscal · B01')",
                 run: "click",
             },
             PartnerList.searchCustomerValue("101850043"),
             PartnerList.clickPartner("Cliente Crédito Fiscal"),
             {
                 content: "the customer with an RNC gets a B01",
-                trigger: ".payment-buttons .o_l10n_do_document:contains('Fiscal credit · B01')",
+                trigger: ".payment-buttons .o_l10n_do_document:contains('Factura de Crédito Fiscal · B01')",
             },
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
@@ -105,7 +105,7 @@ function registerClearFiscalFamilyTours(suffix, { familyLabel, refusal }) {
 
 registerClearFiscalFamilyTours("", {
     familyLabel: "B-series NCF",
-    refusal: "Resolve pending fiscal outcomes before changing the fiscal document family.",
+    refusal: "Resolve pending fiscal documents before changing the fiscal series.",
 });
 registerClearFiscalFamilyTours("_es", {
     familyLabel: "NCF de la serie B",

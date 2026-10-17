@@ -3,7 +3,7 @@
     <record id="b01_ncf" model="l10n_latam.document.type">
         <field name="sequence" eval="20"/>
         <field name="code">01</field>
-        <field name="name">Tax Credit Invoice</field>
+        <field name="name">Factura de Crédito Fiscal</field>
         <field name="name@es_419">Factura de Crédito Fiscal</field>
         <field name="country_id" ref="base.do"/>
         <field name="internal_type">invoice</field>
@@ -13,7 +13,7 @@
     <record id="b02_ncf" model="l10n_latam.document.type">
         <field name="sequence" eval="21"/>
         <field name="code">02</field>
-        <field name="name">Consumer Invoice</field>
+        <field name="name">Factura de Consumo</field>
         <field name="name@es_419">Factura de Consumo</field>
         <field name="country_id" ref="base.do"/>
         <field name="internal_type">invoice</field>
@@ -23,7 +23,7 @@
     <record id="b04_ncf" model="l10n_latam.document.type">
         <field name="sequence" eval="22"/>
         <field name="code">04</field>
-        <field name="name">Credit Note</field>
+        <field name="name">Nota de Crédito</field>
         <field name="name@es_419">Nota de Crédito</field>
         <field name="country_id" ref="base.do"/>
         <field name="internal_type">credit_note</field>
@@ -33,7 +33,7 @@
     <record id="l10n_do_document_type_e41" model="l10n_latam.document.type">
         <field name="sequence" eval="11"/>
         <field name="country_id" ref="base.do"/>
-        <field name="name">Electronic Purchase Voucher</field>
+        <field name="name">Comprobante Electrónico de Compras</field>
         <field name="name@es_419">Comprobante Electrónico de Compras</field>
         <field name="code">41</field>
         <field name="doc_code_prefix">E41</field>
@@ -42,7 +42,7 @@
     <record id="l10n_do_document_type_e43" model="l10n_latam.document.type">
         <field name="sequence" eval="12"/>
         <field name="country_id" ref="base.do"/>
-        <field name="name">Electronic Minor Expenses Voucher</field>
+        <field name="name">Comprobante Electrónico para Gastos Menores</field>
         <field name="name@es_419">Comprobante Electrónico para Gastos Menores</field>
         <field name="code">43</field>
         <field name="doc_code_prefix">E43</field>
@@ -51,7 +51,7 @@
     <record id="l10n_do_document_type_e44" model="l10n_latam.document.type">
         <field name="sequence" eval="13"/>
         <field name="country_id" ref="base.do"/>
-        <field name="name">Electronic Special Regimes Voucher</field>
+        <field name="name">Comprobante Electrónico para Regímenes Especiales</field>
         <field name="name@es_419">Comprobante Electrónico para Regímenes Especiales</field>
         <field name="code">44</field>
         <field name="doc_code_prefix">E44</field>
@@ -60,7 +60,7 @@
     <record id="l10n_do_document_type_e45" model="l10n_latam.document.type">
         <field name="sequence" eval="14"/>
         <field name="country_id" ref="base.do"/>
-        <field name="name">Electronic Government Invoice</field>
+        <field name="name">Comprobante Electrónico Gubernamental</field>
         <field name="name@es_419">Comprobante Electrónico Gubernamental</field>
         <field name="code">45</field>
         <field name="doc_code_prefix">E45</field>
@@ -69,7 +69,7 @@
     <record id="l10n_do_document_type_e46" model="l10n_latam.document.type">
         <field name="sequence" eval="15"/>
         <field name="country_id" ref="base.do"/>
-        <field name="name">Electronic Export Invoice</field>
+        <field name="name">Comprobante Electrónico para Exportaciones</field>
         <field name="name@es_419">Comprobante Electrónico para Exportaciones</field>
         <field name="code">46</field>
         <field name="doc_code_prefix">E46</field>
@@ -78,7 +78,7 @@
     <record id="l10n_do_document_type_e47" model="l10n_latam.document.type">
         <field name="sequence" eval="16"/>
         <field name="country_id" ref="base.do"/>
-        <field name="name">Electronic Payments Abroad Voucher</field>
+        <field name="name">Comprobante Electrónico para Pagos al Exterior</field>
         <field name="name@es_419">Comprobante Electrónico para Pagos al Exterior</field>
         <field name="code">47</field>
         <field name="doc_code_prefix">E47</field>

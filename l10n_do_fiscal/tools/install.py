@@ -34,8 +34,8 @@ def refuse_open_pos_sessions(env):
     if registers:
         raise UserError(
             env._(
-                "Close the open point of sale sessions before installing the Dominican fiscal add-ons: %(registers)s. "
-                "A session keeps its fiscal route from when it opened.",
+                "Close the open point of sale sessions before installing the Dominican fiscal modules: %(registers)s. "
+                "A session keeps its fiscal series from when it opened.",
                 registers=", ".join(registers),
             )
         )

@@ -9,7 +9,7 @@
                 <block title="Dominican Republic (DGII)" id="l10n_do_fiscal_settings" invisible="country_code != 'DO'">
                     <setting id="l10n_do_fiscal_default_income_type"
                              string="Default Income Type"
-                             help="Initial income classification for Dominican sales; choose the transaction's actual type when it differs."
+                             help="Proposed on Dominican sales; if a sale has a different income type, choose it on the invoice"
                              company_dependent="1">
                         <field name="l10n_do_fiscal_default_income_type" class="w-100"/>
                     </setting>

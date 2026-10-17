@@ -27,7 +27,7 @@ class AccountMove(models.Model):
         string="Excess Withholding",
         compute="_compute_l10n_do_fiscal_withholding_excess",
         currency_field="currency_id",
-        help="Withholding above the credit-adjusted amount. Review it with your accountant; it is not an automatic refund or offset.",
+        help="Withholding above the amount adjusted for credit notes. Review it with your accountant; it does not create an automatic refund or offset.",
     )
 
     def _l10n_do_fiscal_has_professional_withholding(self):
@@ -45,7 +45,7 @@ class AccountMove(models.Model):
         if self.state != "posted" or self.currency_id.name != "DOP" or self.currency_id != company.currency_id:
             raise UserError(
                 self.env._(
-                    "This withholding treatment requires a posted supplier bill in DOP, with DOP as the company currency."
+                    "This withholding treatment requires a posted vendor bill in DOP, with DOP as the company currency."
                 )
             )
         if (
@@ -58,7 +58,7 @@ class AccountMove(models.Model):
         ):
             raise UserError(
                 self.env._(
-                    "Confirm the payer's ordinary tax regime and the resident individual supplier's ordinary tax regime and tax ID on their contacts."
+                    "On the contacts, confirm the ordinary tax regime of the payer and of the resident individual supplier, and the supplier's tax ID."
                 )
             )
         if self.invoice_date < fields.Date.to_date("2026-07-01"):
@@ -88,7 +88,9 @@ class AccountMove(models.Model):
             or billed_itbis.tax_exigibility != "on_invoice"
         ):
             raise UserError(
-                self.env._("This treatment supports only tax-excluded professional services with 18% billed ITBIS.")
+                self.env._(
+                    "This treatment applies only to professional services with tax-excluded prices and 18% billed ITBIS."
+                )
             )
         groups = {}
         for document in documents:
@@ -99,7 +101,7 @@ class AccountMove(models.Model):
                 or document.commercial_partner_id != supplier
             ):
                 raise UserError(
-                    self.env._("Review the linked credit's company, supplier, and currency before withholding.")
+                    self.env._("Review the linked credit note's company, supplier, and currency before withholding.")
                 )
             lines = document.invoice_line_ids.filtered(lambda line: line.display_type == "product")
             if not lines or any(
@@ -185,7 +187,7 @@ class AccountMove(models.Model):
             ):
                 raise UserError(
                     self.env._(
-                        "Review the bill and linked credits: their ITBIS rounding is unsupported for this withholding treatment."
+                        "ITBIS rounding does not allow this withholding treatment. Review the bill and the linked credit notes."
                     )
                 )
             if values["tax_id"] == isr.id:
@@ -335,7 +337,9 @@ class AccountMove(models.Model):
         for bill in self.sorted("id"):
             if not bill.try_lock_for_update(allow_referencing=True):
                 raise UserError(
-                    self.env._("Another payment or credit is being processed for this bill. Retry after it finishes.")
+                    self.env._(
+                        "Another payment or credit note is being processed for this bill. Try again when it finishes."
+                    )
                 )
         self.invalidate_recordset()
         self.line_ids.invalidate_recordset()
@@ -388,7 +392,7 @@ class AccountMove(models.Model):
                 for move in self
                 if move.reversed_entry_id
             ):
-                raise UserError(self.env._("Keep the posted supplier credit linked to its original bill."))
+                raise UserError(self.env._("A posted credit note cannot be unlinked from its original bill."))
             bills = self | self.reversed_entry_id | self.browse(vals.get("reversed_entry_id", []))
             bills.filtered(
                 lambda move: move._l10n_do_fiscal_has_professional_withholding()
@@ -401,7 +405,7 @@ class AccountMove(models.Model):
             "posted_before"
         ).origin_payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings():
             raise UserError(
-                self.env._("Keep posted withholding lines unchanged. Review a correction with your accountant.")
+                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
             )
 
     def _post(self, soft=True):

@@ -434,14 +434,15 @@ class CedulaWithholdingTests(TaxpayerLookupCase):
         self.assertTrue(bill.l10n_do_fiscal_withholding_supported)
         # A supplier with an RNC is a company, which this treatment does not cover.
         self.assertIn(
-            "Confirm the payer", self._professional_bill(self._supplier("101850043")).l10n_do_fiscal_withholding_issue
+            "confirm the ordinary tax regime of the payer",
+            self._professional_bill(self._supplier("101850043")).l10n_do_fiscal_withholding_issue,
         )
 
     def test_a_payer_identified_by_a_cedula_does_not_withhold(self):
         self.company.partner_id.write({"vat": "40212345678", "l10n_do_fiscal_tax_regime": "ordinary"})
         self.assertFalse(self.company.partner_id.is_company)
         bill = self._professional_bill(self._supplier("00113918205"))
-        self.assertIn("Confirm the payer", bill.l10n_do_fiscal_withholding_issue)
+        self.assertIn("confirm the ordinary tax regime of the payer", bill.l10n_do_fiscal_withholding_issue)
 
 
 @tagged("post_install", "-at_install")

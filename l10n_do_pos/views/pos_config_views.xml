@@ -8,7 +8,7 @@
             <xpath expr="//setting[field[@name='default_partner_id']]" position="after">
                 <field name="l10n_do_pos_fiscal_route_available" invisible="1"/>
                 <setting id="l10n_do_pos_fiscal_family_setting"
-                         string="Fiscal document family"
+                         string="Fiscal series"
                          invisible="not l10n_do_pos_fiscal_route_available">
                     <field name="l10n_do_pos_fiscal_family" widget="badges_selection"/>
                 </setting>

@@ -45,7 +45,7 @@ class L10nDoFiscalNcfNumber(models.Model):
     )
     state = fields.Selection(
         [("assigned", "Assigned to a posted invoice")],
-        string="Disposition",
+        string="Status",
         required=True,
         default="assigned",
         readonly=True,
@@ -107,12 +107,10 @@ class L10nDoFiscalNcfNumber(models.Model):
 
     def write(self, vals):
         if vals:
-            raise UserError(self.env._("The identity and fiscal content of an NCF assignment are immutable."))
+            raise UserError(self.env._("An NCF assignment cannot be changed."))
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_unassigned(self):
         if self:
-            raise UserError(
-                self.env._("An assigned fiscal number cannot be deleted or returned to available capacity.")
-            )
+            raise UserError(self.env._("An assigned fiscal number cannot be deleted or made available again."))

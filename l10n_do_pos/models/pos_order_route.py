@@ -40,7 +40,7 @@ class PosOrder(models.Model):
 
     l10n_do_pos_fiscal_family = fields.Selection(
         selection=[("b", "B-series NCF")],
-        string="Fiscal document family",
+        string="Fiscal series",
         readonly=True,
         copy=False,
         index=True,
@@ -53,7 +53,7 @@ class PosOrder(models.Model):
         ondelete="restrict",
         check_company=True,
         index=True,
-        help="Retained only when native recovery moves an order to another POS session.",
+        help="Kept only when Odoo's recovery moves an order to another POS session.",
     )
 
     def _l10n_do_pos_fiscal_route_is_unresolved(self):
@@ -74,7 +74,7 @@ class PosOrder(models.Model):
                 "l10n_do_pos_origin_session_id",
             }
             if protected_fields.intersection(vals) and not trusted_process:
-                raise AccessError(self.env._("A POS fiscal route is assigned from its native session."))
+                raise AccessError(self.env._("The fiscal series of the order is determined from its session."))
             values = {key: value for key, value in vals.items() if key not in protected_fields}
             session = self.env["pos.session"]
             session_id = values.get("session_id", default_session_id)
@@ -132,9 +132,9 @@ class PosOrder(models.Model):
                 for order in self
             )
         ):
-            raise UserError(self.env._("The income type of a paid POS sale cannot change."))
+            raise UserError(self.env._("The income type of a paid POS sale cannot be changed."))
         if protected_fields.intersection(vals) and not trusted_route_write:
-            raise UserError(self.env._("A POS order keeps its original fiscal route."))
+            raise UserError(self.env._("A POS order keeps its original fiscal series."))
 
         if "company_id" in vals and any(order.company_id.id != vals["company_id"] for order in self):
             raise AccessError(self.env._("A POS order must keep its original company."))
@@ -193,7 +193,7 @@ class PosOrder(models.Model):
             or source_order.state not in ("paid", "done", "invoiced")
             or not source_order.l10n_do_pos_fiscal_family
         ):
-            raise AccessError(self.env._("A POS refund must retain one paid sale's fiscal route."))
+            raise AccessError(self.env._("A POS return must keep the fiscal series of a single paid sale."))
 
         source_session = source_order.l10n_do_pos_origin_session_id or source_order.session_id
         target_session = self.session_id
@@ -229,7 +229,7 @@ class PosOrder(models.Model):
                 origin_session.company_id != order.company_id
                 or origin_session.l10n_do_pos_fiscal_family != order.l10n_do_pos_fiscal_family
             ):
-                raise AccessError(self.env._("A POS order must keep its original fiscal route and company."))
+                raise AccessError(self.env._("A POS order must keep its original fiscal series and company."))
             if order.session_id:
                 self._l10n_do_pos_check_same_route(origin_session, order.session_id)
 

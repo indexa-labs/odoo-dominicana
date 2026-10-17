@@ -10,7 +10,7 @@ class PosSession(models.Model):
 
     l10n_do_pos_fiscal_family = fields.Selection(
         selection=[("b", "B-series NCF")],
-        string="Fiscal document family",
+        string="Fiscal series",
         readonly=True,
         copy=False,
         index=True,
@@ -22,15 +22,15 @@ class PosSession(models.Model):
         default_config_id = self.default_get(["config_id"]).get("config_id")
         for vals in vals_list:
             if "l10n_do_pos_fiscal_family" in vals:
-                raise AccessError(self.env._("A POS fiscal route is selected from its configuration."))
+                raise AccessError(
+                    self.env._("The fiscal series of the point of sale is selected in its configuration.")
+                )
             config = self.env["pos.config"].browse(vals.get("config_id", default_config_id)).exists()
             if len(config) != 1:
                 raise UserError(self.env._("Select a valid POS configuration before opening a session."))
             config.check_access("read")
             if not config.try_lock_for_update():
-                raise UserError(
-                    self.env._("Another POS configuration update is in progress. Retry opening the session.")
-                )
+                raise UserError(self.env._("Another POS configuration update is in progress. Open the session again."))
             config.invalidate_recordset()
             prepared_values.append(
                 {
@@ -43,7 +43,7 @@ class PosSession(models.Model):
 
     def write(self, vals):
         if "l10n_do_pos_fiscal_family" in vals:
-            raise UserError(self.env._("A POS session keeps the fiscal route selected when it was opened."))
+            raise UserError(self.env._("A POS session keeps the fiscal series selected when it was opened."))
         return super().write(vals)
 
     @api.model

@@ -54,16 +54,17 @@ class ResPartner(models.Model):
     )
     l10n_do_default_document = fields.Selection(
         [
-            ("consumer", "Consumer"),
-            ("fiscal_credit", "Fiscal Credit"),
-            ("government", "Government"),
-            ("special_regime", "Special Regimes"),
-            ("export", "Export"),
+            ("consumer", "Factura de Consumo"),
+            ("fiscal_credit", "Factura de Crédito Fiscal"),
+            ("government", "Comprobante Gubernamental"),
+            ("special_regime", "Comprobante para Regímenes Especiales"),
+            ("export", "Comprobante para Exportaciones"),
         ],
         string="Default Fiscal Document",
         help=(
             "Proposed on this customer's invoices and point-of-sale invoices, where it can still be changed. "
-            "When empty, a customer with an RNC or cédula gets Fiscal Credit, and anyone else gets Consumer."
+            "When empty, a customer with an RNC or cédula gets a Factura de Crédito Fiscal, and anyone else gets a "
+            "Factura de Consumo."
         ),
     )
     l10n_do_document_prefixes = fields.Json(
@@ -181,9 +182,10 @@ class ResPartner(models.Model):
             if partner.l10n_do_default_document not in partner._l10n_do_eligible_documents():
                 raise ValidationError(
                     self.env._(
-                        "%(partner)s cannot have %(document)s as the default fiscal document. Fiscal Credit and "
-                        "Government need an RNC or cédula, Special Regimes needs a special-regime buyer identity, "
-                        "and Export needs a customer abroad.",
+                        "%(partner)s cannot have %(document)s as the default fiscal document. A Factura de Crédito "
+                        "Fiscal and a Comprobante Gubernamental need an RNC or cédula, a Comprobante para Regímenes "
+                        "Especiales needs a buyer under a special regime, and a Comprobante para Exportaciones needs "
+                        "a customer abroad.",
                         partner=partner.display_name,
                         document=labels[partner.l10n_do_default_document],
                     )
@@ -316,25 +318,27 @@ class ResPartner(models.Model):
             raise UserError(self.env._("Select one customer before applying the B-series buyer policy."))
         prefix = document_type.doc_code_prefix
         if prefix not in _B_DOCUMENT_PREFIXES:
-            raise UserError(self.env._("B-series buyer policy supports B01 and B02 documents only."))
+            raise UserError(
+                self.env._(
+                    "The B-series buyer policy supports only the Factura de Crédito Fiscal (B01) and the Factura de Consumo (B02)."
+                )
+            )
 
         tax_id = self._l10n_do_valid_domestic_tax_id() if self else ""
         if prefix == "B01" and not tax_id:
             raise UserError(
-                self.env._("A B01 tax-credit invoice requires the customer's valid Dominican RNC or cédula.")
+                self.env._(
+                    "A Factura de Crédito Fiscal (B01) requires the customer to have a valid Dominican RNC or cédula."
+                )
             )
 
         if prefix == "B02":
             if currency.name != "DOP":
-                raise UserError(
-                    self.env._(
-                        "B02 consumer invoices in a foreign currency are not supported until the DGII threshold basis is qualified."
-                    )
-                )
+                raise UserError(self.env._("A Factura de Consumo (B02) cannot be issued in a foreign currency yet."))
             if currency.compare_amounts(amount_total, _CONSUMER_IDENTITY_DOP_THRESHOLD) >= 0 and not tax_id:
                 raise UserError(
                     self.env._(
-                        "A B02 invoice at or above DOP 250,000 requires a valid Dominican RNC or cédula; foreign-identity cases are not supported."
+                        "A Factura de Consumo (B02) of RD$ 250,000.00 or more requires a valid Dominican RNC or cédula; it cannot be issued to a customer with a foreign ID."
                     )
                 )
         return tax_id

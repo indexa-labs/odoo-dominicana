@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 11:38+0000\n"
-"PO-Revision-Date: 2026-10-16 11:38+0000\n"
+"POT-Creation-Date: 2026-10-17 18:34+0000\n"
+"PO-Revision-Date: 2026-10-17 18:34+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -32,9 +32,9 @@ msgid ""
 "\n"
 "## Choosing the fiscal document\n"
 "\n"
-"Every sale starts with the company's final consumer as a \"Consumer · B02\". The Invoice button is on and locked, because every sale is invoiced; an anonymous sale is invoiced to the final consumer.\n"
+"Every sale starts with the company's final consumer as a \"Factura de Consumo · B02\". The Invoice button is on and locked, because every sale is invoiced; an anonymous sale is invoiced to the final consumer.\n"
 "\n"
-"Beside it, the payment screen shows the fiscal document. Tapping it offers B02 and B01. Choosing \"Fiscal credit · B01\" with the final consumer opens the customer list first; search by RNC, cédula, or name, and the B01 applies once a customer is chosen. A 9- or 11-digit search fills a new customer's tax ID, and the customer's details show their \"Default Fiscal Document\" for Dominican companies. Choosing a customer applies their default, or B01 when they have a Dominican RNC or cédula and B02 otherwise. The back-office invoice proposes the same document from the same rule.\n"
+"Beside it, the payment screen shows the fiscal document. Tapping it offers B02 and B01. Choosing \"Factura de Crédito Fiscal · B01\" with the final consumer opens the customer list first; search by RNC, cédula, or name, and the B01 applies once a customer is chosen. A 9- or 11-digit search fills a new customer's tax ID, and the customer's details show their \"Default Fiscal Document\" for Dominican companies. Choosing a customer applies their default, or B01 when they have a Dominican RNC or cédula and B02 otherwise. The back-office invoice proposes the same document from the same rule.\n"
 "\n"
 "The customer list also looks up the public taxpayer directory (`l10n_do_fiscal`'s taxpayer lookup) for cashiers who can create customers. A complete RNC or cédula is looked up as it is typed; a name is looked up when the cashier taps \"Search the taxpayer directory\" or presses Enter. Under \"Taxpayer directory\", the list shows the taxpayers that are not customers in the register yet. Tapping one adds the customer with the directory's name, tax ID, and DGII status, or loads the customer Odoo already has with that RNC or cédula, selects them, and applies their document. A 9- or 11-digit search that finds no customer offers the directory's match as one tap. If the customer cannot be added, its details open with the RNC to complete. A customer whose DGII status is not ACTIVO is flagged in the list and when selected. The lookup is advisory; offline or when the directory does not answer, the list works as before with a short note, and the invoice allocator still checks the buyer.\n"
 "\n"
@@ -64,9 +64,9 @@ msgstr ""
 "\n"
 "## Elegir el documento fiscal\n"
 "\n"
-"Cada venta empieza con el consumidor final de la empresa como «Consumo · B02». El botón Factura está activado y bloqueado, porque toda venta se factura; una venta anónima se factura al consumidor final.\n"
+"Cada venta empieza con el consumidor final de la empresa como «Factura de Consumo · B02». El botón Factura está activado y bloqueado, porque toda venta se factura; una venta anónima se factura al consumidor final.\n"
 "\n"
-"Junto a él, la pantalla de pago muestra el documento fiscal. Al tocarlo ofrece B02 y B01. Si eliges «Crédito fiscal · B01» con el consumidor final, primero se abre la lista de clientes; busca por RNC, cédula o nombre, y el B01 se aplica cuando eliges un cliente. Una búsqueda de 9 u 11 dígitos llena la identificación fiscal de un cliente nuevo, y los detalles del cliente muestran su «Comprobante por defecto» para las empresas dominicanas. Al elegir un cliente se aplica su comprobante por defecto, o B01 cuando tiene un RNC o una cédula dominicanos y B02 en los demás casos. La factura de administración propone el mismo documento con la misma regla.\n"
+"Junto a él, la pantalla de pago muestra el documento fiscal. Al tocarlo ofrece B02 y B01. Si eliges «Factura de Crédito Fiscal · B01» con el consumidor final, primero se abre la lista de clientes; busca por RNC, cédula o nombre, y el B01 se aplica cuando eliges un cliente. Una búsqueda de 9 u 11 dígitos llena la identificación fiscal de un cliente nuevo, y los detalles del cliente muestran su «Comprobante por defecto» para las empresas dominicanas. Al elegir un cliente se aplica su comprobante por defecto, o B01 cuando tiene un RNC o una cédula dominicanos y B02 en los demás casos. La factura de administración propone el mismo documento con la misma regla.\n"
 "\n"
 "La lista de clientes también consulta el directorio público de contribuyentes (la búsqueda de contribuyentes de `l10n_do_fiscal`) para los cajeros que pueden crear clientes. Un RNC o una cédula completos se buscan mientras se escriben; un nombre se busca cuando el cajero toca «Buscar en el directorio de contribuyentes» o usa la tecla Enter. Bajo «Directorio de contribuyentes», la lista muestra los contribuyentes que todavía no son clientes en la caja. Al tocar uno, se agrega el cliente con el nombre, la identificación fiscal y el estado en la DGII del directorio, o se carga el cliente que Odoo ya tiene con ese RNC o cédula, se selecciona y se aplica su documento. Una búsqueda de 9 u 11 dígitos que no encuentra ningún cliente ofrece la coincidencia del directorio con un solo toque. Si no se puede agregar el cliente, se abren sus detalles con el RNC por completar. Un cliente cuyo estado en la DGII no es ACTIVO se marca en la lista y al seleccionarlo. La búsqueda es solo orientativa; sin conexión, o cuando el directorio no responde, la lista funciona como antes con una nota breve, y el asignador de facturas igual verifica al comprador.\n"
 "\n"
@@ -117,22 +117,23 @@ msgstr ""
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid "A B-series sale takes a B01 or B02, and a B-series return a B04."
+msgid ""
+"A B-series sale takes a Factura de Crédito Fiscal (B01) or a Factura de "
+"Consumo (B02), and a B-series return a Nota de Crédito (B04)."
 msgstr ""
-"Una venta de la serie B lleva B01 o B02, y una devolución de la serie B "
-"lleva B04."
+"Una venta de la serie B lleva una Factura de Crédito Fiscal (B01) o una "
+"Factura de Consumo (B02), y una devolución de la serie B lleva una Nota de "
+"Crédito (B04)."
 
 #. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
-msgid "A POS fiscal route is assigned from its native session."
-msgstr "La serie fiscal del pedido se determina desde su sesión."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid "A POS fiscal route is selected from its configuration."
-msgstr "La serie fiscal del punto de venta se selecciona en su configuración."
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"A Factura de Consumo (B02) cannot be issued in a foreign currency. Choose an"
+" approved POS configuration in Dominican pesos."
+msgstr ""
+"La Factura de Consumo (B02) no se puede emitir en moneda extranjera. Elige "
+"una configuración aprobada del punto de venta en pesos dominicanos."
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -147,7 +148,7 @@ msgstr ""
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
-msgid "A POS order keeps its original fiscal route."
+msgid "A POS order keeps its original fiscal series."
 msgstr "El pedido del punto de venta conserva su serie fiscal original."
 
 #. module: l10n_do_pos
@@ -166,18 +167,10 @@ msgstr "El pedido del punto de venta debe conservar su empresa original."
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
-msgid "A POS order must keep its original fiscal route and company."
+msgid "A POS order must keep its original fiscal series and company."
 msgstr ""
 "El pedido del punto de venta debe conservar su serie fiscal y empresa "
 "originales."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
-msgid "A POS refund must retain one paid sale's fiscal route."
-msgstr ""
-"La devolución del punto de venta debe conservar la serie fiscal de una sola "
-"venta pagada."
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -188,8 +181,16 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+msgid "A POS return must keep the fiscal series of a single paid sale."
+msgstr ""
+"La devolución del punto de venta debe conservar la serie fiscal de una sola "
+"venta pagada."
+
+#. module: l10n_do_pos
+#. odoo-python
 #: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid "A POS session keeps the fiscal route selected when it was opened."
+msgid "A POS session keeps the fiscal series selected when it was opened."
 msgstr "La sesión conserva la serie fiscal seleccionada al abrirse."
 
 #. module: l10n_do_pos
@@ -223,32 +224,32 @@ msgstr "Agregar cliente"
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "Add the customer's RNC or cédula to issue a fiscal credit invoice."
+msgid "Add the customer's RNC or cédula to issue a Factura de Crédito Fiscal."
 msgstr ""
-"Agrega el RNC o la cédula del cliente para emitir una factura de crédito "
-"fiscal."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_config.py:0
-msgid ""
-"Another POS configuration update is in progress. Retry after it finishes."
-msgstr ""
-"Hay otra actualización de la configuración del punto de venta en curso. "
-"Inténtalo de nuevo cuando termine."
+"Agrega el RNC o la cédula del cliente para emitir una Factura de Crédito "
+"Fiscal."
 
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_session.py:0
 msgid ""
-"Another POS configuration update is in progress. Retry opening the session."
+"Another POS configuration update is in progress. Open the session again."
 msgstr ""
 "Hay otra actualización de la configuración del punto de venta en curso. "
 "Vuelve a abrir la sesión."
 
 #. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_config.py:0
+msgid ""
+"Another POS configuration update is in progress. Try again when it finishes."
+msgstr ""
+"Hay otra actualización de la configuración del punto de venta en curso. "
+"Inténtalo de nuevo cuando termine."
+
+#. module: l10n_do_pos
 #: model:ir.module.module,summary:base.module_l10n_do_pos
-msgid "Assigns online B-series NCFs to native POS sales"
+msgid "Assigns B-series NCFs online to sales in Odoo's point of sale"
 msgstr ""
 "Asigna NCF de la serie B en línea a las ventas del punto de venta de Odoo"
 
@@ -271,25 +272,25 @@ msgstr "Comprobante fiscal de la serie B"
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "B02 is unavailable in this currency"
-msgstr "La factura de consumo (B02) no está disponible en esta moneda"
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Choose"
+msgstr "Elegir"
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid ""
-"B02 sales in a foreign currency are not supported. Choose an approved DOP "
-"POS configuration."
-msgstr ""
-"Las facturas de consumo (B02) no se pueden emitir en moneda extranjera. "
-"Elige una configuración aprobada del punto de venta en pesos dominicanos."
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Choose customer"
+msgstr "Elegir cliente"
 
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid "Choose either a Dominican B01 or B02 document type."
-msgstr "Elige un tipo de comprobante dominicano B01 o B02."
+msgid ""
+"Choose either the Factura de Crédito Fiscal (B01) or the Factura de Consumo "
+"(B02) as the document type."
+msgstr ""
+"Elige la Factura de Crédito Fiscal (B01) o la Factura de Consumo (B02) como "
+"tipo de comprobante."
 
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_res_company
@@ -299,8 +300,20 @@ msgstr "Empresa"
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "Consumer"
-msgstr "Consumo"
+msgid "Comprobante Gubernamental"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Comprobante para Exportaciones"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Comprobante para Regímenes Especiales"
+msgstr ""
 
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_res_partner
@@ -327,15 +340,31 @@ msgid "Display Name"
 msgstr "Nombre para mostrar"
 
 #. module: l10n_do_pos
-#. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "Export"
-msgstr "Exportación"
-
-#. module: l10n_do_pos
 #: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__03
 msgid "Extraordinary income"
 msgstr "Ingresos extraordinarios"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Factura de Consumo"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Factura de Crédito Fiscal"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
+msgid ""
+"Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's "
+"invoice; Nota de Crédito (B04) for a return's credit note."
+msgstr ""
+"Factura de Crédito Fiscal (B01) o Factura de Consumo (B02) para la factura "
+"de la venta; Nota de Crédito (B04) para la nota de crédito de una "
+"devolución."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__02
@@ -345,22 +374,8 @@ msgstr "Ingresos financieros"
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "Fiscal credit"
-msgstr "Crédito fiscal"
-
-#. module: l10n_do_pos
-#. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Fiscal document"
 msgstr "Comprobante fiscal"
-
-#. module: l10n_do_pos
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_family
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_family
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__l10n_do_pos_fiscal_family
-#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_config_view_form_fiscal_family
-msgid "Fiscal document family"
-msgstr "Serie fiscal"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -369,17 +384,19 @@ msgid "Fiscal document: %(document)s"
 msgstr "Comprobante fiscal: %(document)s"
 
 #. module: l10n_do_pos
-#. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "For sales of RD$250,000 or more, add the customer's RNC or cédula."
-msgstr ""
-"Para ventas de RD$ 250,000.00 o más, agrega el RNC o la cédula del cliente."
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__l10n_do_pos_fiscal_family
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_config_view_form_fiscal_family
+msgid "Fiscal series"
+msgstr "Serie fiscal"
 
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "Government"
-msgstr "Gubernamental"
+msgid "For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula."
+msgstr ""
+"Para ventas de RD$ 250,000.00 o más, agrega el RNC o la cédula del cliente."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
@@ -422,6 +439,13 @@ msgid "Journal Entry"
 msgstr "Asiento contable"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
+msgid "Kept only when Odoo's recovery moves an order to another POS session."
+msgstr ""
+"Se conserva solo cuando la recuperación de Odoo mueve un pedido a otra "
+"sesión del punto de venta."
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_route_available
 msgid "L10N Do Pos Fiscal Route Available"
 msgstr "Serie fiscal disponible en el punto de venta"
@@ -437,18 +461,6 @@ msgid "Latam Document Type"
 msgstr "Tipo de documento LATAM"
 
 #. module: l10n_do_pos
-#. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
-msgid "Load"
-msgstr "Elegir"
-
-#. module: l10n_do_pos
-#. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
-msgid "Load customer"
-msgstr "Elegir cliente"
-
-#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf
 msgid "Modified NCF"
 msgstr "NCF modificado"
@@ -462,16 +474,6 @@ msgstr "Módulo"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_number
 msgid "NCF"
 msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid ""
-"No B-series number has been assigned. Confirm the fiscal status before "
-"treating this ticket as a tax document."
-msgstr ""
-"Esta venta todavía no tiene NCF de la serie B, así que este recibo no vale "
-"como factura."
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -503,11 +505,6 @@ msgid "Other income"
 msgstr "Otros ingresos"
 
 #. module: l10n_do_pos
-#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
-msgid "POS B-series NCF"
-msgstr "Punto de venta con NCF serie B"
-
-#. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_pos_config
 msgid "Point of Sale Configuration"
 msgstr "Configuración del punto de venta"
@@ -523,6 +520,11 @@ msgid "Point of Sale Session"
 msgstr "Sesión del punto de venta"
 
 #. module: l10n_do_pos
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
+msgid "Point of Sale with B-series NCF"
+msgstr "Punto de venta con NCF serie B"
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Refund"
@@ -536,19 +538,10 @@ msgstr "Ingresos por arrendamientos"
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_config.py:0
-msgid ""
-"Resolve pending fiscal outcomes before changing the fiscal document family."
+msgid "Resolve pending fiscal documents before changing the fiscal series."
 msgstr ""
 "Resuelve los comprobantes fiscales pendientes antes de cambiar la serie "
 "fiscal."
-
-#. module: l10n_do_pos
-#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
-msgid ""
-"Retained only when native recovery moves an order to another POS session."
-msgstr ""
-"Se conserva solo cuando la recuperación de Odoo mueve un pedido a otra "
-"sesión del punto de venta."
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -599,7 +592,7 @@ msgstr "Selecciona una sesión válida para este pedido del punto de venta."
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid "Select the B-series document type in the POS sale flow."
+msgid "Select the B-series document type in the POS, during the sale."
 msgstr ""
 "Selecciona el tipo de comprobante de la serie B durante la venta en el punto"
 " de venta."
@@ -614,24 +607,9 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "Special regimes"
-msgstr "Regímenes especiales"
-
-#. module: l10n_do_pos
-#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "Taxpayer directory"
 msgstr "Directorio de contribuyentes"
-
-#. module: l10n_do_pos
-#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
-msgid ""
-"The B01 or B02 that the sale's invoice receives, or the B04 of a return's "
-"credit note."
-msgstr ""
-"El B01 o B02 que recibe la factura de la venta, o el B04 de la nota de "
-"crédito de una devolución."
 
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.view_partner_form_pos_ui_l10n_do_pos
@@ -645,40 +623,70 @@ msgid "The DGII lists this taxpayer as %s."
 msgstr "La DGII registra a este contribuyente como %s."
 
 #. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "The Factura de Consumo (B02) is unavailable in this currency"
+msgstr "La Factura de Consumo (B02) no está disponible en esta moneda"
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf
 msgid ""
-"The NCF of the sale that a return's B04 credit note modifies, printed on its"
-" ticket."
+"The NCF of the sale that a return's Nota de Crédito (B04) modifies, printed "
+"on its receipt."
 msgstr ""
-"El NCF de la venta que modifica la nota de crédito B04 de una devolución, "
-"impreso en su ticket."
+"El NCF de la venta que modifica la Nota de Crédito (B04) de una devolución, "
+"impreso en su recibo."
 
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
-"The customer's RNC or cédula is not valid. Correct it to issue a fiscal "
-"credit invoice."
+"The customer's RNC or cédula is not valid. Correct it to issue a Factura de "
+"Crédito Fiscal."
 msgstr ""
 "El RNC o la cédula del cliente no es válido. Corrígelo para emitir una "
-"factura de crédito fiscal."
+"Factura de Crédito Fiscal."
 
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
-msgid "The income type of a paid POS sale cannot change."
+msgid "The fiscal series of the order is determined from its session."
+msgstr "La serie fiscal del pedido se determina desde su sesión."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_session.py:0
+msgid ""
+"The fiscal series of the point of sale is selected in its configuration."
+msgstr "La serie fiscal del punto de venta se selecciona en su configuración."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+msgid "The income type of a paid POS sale cannot be changed."
 msgstr ""
 "El tipo de ingreso de una venta pagada del punto de venta no se puede "
 "cambiar."
 
 #. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"This sale has no B-series NCF yet, so this receipt is not valid as an "
+"invoice."
+msgstr ""
+"Esta venta todavía no tiene NCF de la serie B, así que este recibo no vale "
+"como factura."
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
-"This sale's invoice has no NCF yet. Return it once its invoice is posted."
+"This sale's invoice has no NCF yet. You can return it once its invoice is "
+"posted."
 msgstr ""
 "La factura de esta venta todavía no tiene NCF. Puedes hacer la devolución "
-"cuando su factura esté confirmada."
+"cuando su factura esté registrada."
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -696,7 +704,7 @@ msgstr "Usuario"
 #. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_config.py:0
-msgid "With a Dominican fiscal family, the tip is recorded before payment."
+msgid "With fiscal series B or E, the tip is recorded before payment."
 msgstr "Con la serie fiscal B o E, la propina se registra antes del pago."
 
 #. module: l10n_do_pos

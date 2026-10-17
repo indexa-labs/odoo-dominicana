@@ -10,7 +10,7 @@ class PosConfig(models.Model):
 
     l10n_do_pos_fiscal_family = fields.Selection(
         selection=[("b", "B-series NCF")],
-        string="Fiscal document family",
+        string="Fiscal series",
         copy=False,
     )
     l10n_do_pos_fiscal_route_available = fields.Boolean(compute="_compute_l10n_do_pos_fiscal_route_available")
@@ -24,7 +24,7 @@ class PosConfig(models.Model):
     def _check_l10n_do_pos_tip_timing(self):
         # The sale's invoice carries its fiscal number when it is paid, so a later tip would change it.
         if self.filtered(lambda config: config.l10n_do_pos_fiscal_family and config.set_tip_after_payment):
-            raise ValidationError(self.env._("With a Dominican fiscal family, the tip is recorded before payment."))
+            raise ValidationError(self.env._("With fiscal series B or E, the tip is recorded before payment."))
 
     @api.model
     def _l10n_do_pos_use_fiscal_journal(self):
@@ -64,7 +64,7 @@ class PosConfig(models.Model):
             for config in self.sorted("id"):
                 if not config.try_lock_for_update():
                     raise UserError(
-                        self.env._("Another POS configuration update is in progress. Retry after it finishes.")
+                        self.env._("Another POS configuration update is in progress. Try again when it finishes.")
                     )
                 config.invalidate_recordset()
                 new_family = vals["l10n_do_pos_fiscal_family"] or False
@@ -72,9 +72,7 @@ class PosConfig(models.Model):
                     continue
                 unresolved_orders = self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain())
                 if unresolved_orders.filtered(lambda order: order._l10n_do_pos_fiscal_route_is_unresolved()):
-                    raise UserError(
-                        self.env._("Resolve pending fiscal outcomes before changing the fiscal document family.")
-                    )
+                    raise UserError(self.env._("Resolve pending fiscal documents before changing the fiscal series."))
         return super().write(vals)
 
     def get_limited_partners_loading(self, offset=0):

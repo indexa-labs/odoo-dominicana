@@ -1,7 +1,7 @@
 {
-    "name": "POS B-series NCF",
-    "summary": "Assigns online B-series NCFs to native POS sales",
-    "version": "20.0.2.1.1",
+    "name": "Point of Sale with B-series NCF",
+    "summary": "Assigns B-series NCFs online to sales in Odoo's point of sale",
+    "version": "20.0.2.1.2",
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
