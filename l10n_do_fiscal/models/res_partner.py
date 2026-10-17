@@ -25,6 +25,7 @@ LOOKUP_FIELDS = (
     "l10n_do_dgii_checked_on",
     "l10n_do_dgii_payment_regime",
     "l10n_do_dgii_issued_exception",
+    "l10n_do_dgii_electronic_issuer",
 )
 # The directory's checksum status for a tax ID the DGII issued: one that passes the check digit, and one the DGII
 # issued although it fails it.
@@ -100,6 +101,15 @@ class ResPartner(models.Model):
         help=(
             "The taxpayer directory lists this RNC or cédula as issued by the DGII although it fails the check "
             "digit, so Odoo accepts it."
+        ),
+    )
+    l10n_do_dgii_electronic_issuer = fields.Boolean(
+        string="Electronic Issuer (Directory)",
+        readonly=True,
+        help=(
+            "The public taxpayer directory lists this RNC as authorized by the DGII to issue e-CF, as of the last "
+            "lookup. A company that pays a company issuing e-CF does not apply the ITBIS withholdings of Norma "
+            "General 02-05 to its e-CF (Norma General 02-2026)."
         ),
     )
     l10n_do_dgii_payment_regime_differs = fields.Boolean(
@@ -443,4 +453,5 @@ class ResPartner(models.Model):
             "l10n_do_dgii_payment_regime": text("paymentRegime"),
             "l10n_do_dgii_checked_on": fields.Date.to_string(fields.Date.context_today(self)),
             "l10n_do_dgii_issued_exception": issued_exception,
+            "l10n_do_dgii_electronic_issuer": taxpayer.get("isElectronicInvoicer") is True,
         }

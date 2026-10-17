@@ -137,3 +137,29 @@ class DominicanTaxClassificationTests(TransactionCase):
         bill.action_post()
         with self.assertRaisesRegex(ValidationError, "used on a posted bill"):
             withholding.l10n_do_tax_classification = "isr_withholding"
+
+    def test_a_company_issuing_e_cf_is_not_withheld_under_norma_02_05_on_its_e_cf(self):
+        legal_services = self.chart.ref("position_service_moral")
+        supplier = self.env["res.partner"].create(
+            {
+                "name": "Consultora SRL",
+                "vat": "101010101",
+                "country_id": self.env.ref("base.do").id,
+                "property_account_position_id": legal_services.id,
+            }
+        )
+        e31, b01 = (
+            self.env["l10n_latam.document.type"].search(
+                [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", prefix)]
+            )
+            for prefix in ("E31", "B01")
+        )
+        bill = self.env["account.move"].create(
+            {"move_type": "in_invoice", "partner_id": supplier.id, "l10n_latam_document_type_id": e31.id}
+        )
+        self.assertEqual(bill.fiscal_position_id, legal_services)
+
+        supplier.l10n_do_dgii_electronic_issuer = True
+        self.assertFalse(bill.fiscal_position_id)
+        bill.l10n_latam_document_type_id = b01
+        self.assertEqual(bill.fiscal_position_id, legal_services)

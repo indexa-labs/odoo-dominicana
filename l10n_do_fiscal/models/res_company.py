@@ -42,6 +42,7 @@ class ResCompany(models.Model):
     l10n_do_dgii_checked_on = fields.Date(related="partner_id.l10n_do_dgii_checked_on")
     l10n_do_dgii_payment_regime = fields.Char(related="partner_id.l10n_do_dgii_payment_regime")
     l10n_do_dgii_issued_exception = fields.Boolean(related="partner_id.l10n_do_dgii_issued_exception")
+    l10n_do_dgii_electronic_issuer = fields.Boolean(related="partner_id.l10n_do_dgii_electronic_issuer")
 
     def _l10n_do_fiscal_unclassified_taxes(self):
         """Return the company's sales taxes that have no DGII classification, so an invoice using one is refused.

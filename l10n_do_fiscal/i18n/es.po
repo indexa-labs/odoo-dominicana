@@ -651,6 +651,13 @@ msgid "Draft"
 msgstr "Borrador"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_electronic_issuer
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_electronic_issuer
+msgid "Electronic Issuer (Directory)"
+msgstr "Emisor electrónico (directorio)"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_document_prefixes
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_document_prefixes
 msgid "Eligible Fiscal Documents"
@@ -1504,6 +1511,21 @@ msgid ""
 msgstr ""
 "El próximo número debe estar dentro de la secuencia autorizada, o marca la "
 "secuencia como agotada."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_electronic_issuer
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_electronic_issuer
+msgid ""
+"The public taxpayer directory lists this RNC as authorized by the DGII to "
+"issue e-CF, as of the last lookup. A company that pays a company issuing "
+"e-CF does not apply the ITBIS withholdings of Norma General 02-05 to its "
+"e-CF (Norma General 02-2026)."
+msgstr ""
+"El directorio público de contribuyentes indica que este RNC está autorizado "
+"por la DGII a emitir e-CF, según la última consulta. Una empresa que paga a "
+"una empresa emisora de e-CF no aplica a sus e-CF las retenciones de ITBIS de"
+" la Norma General 02-05 (Norma General 02-2026)."
 
 #. module: l10n_do_fiscal
 #. odoo-python

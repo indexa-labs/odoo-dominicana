@@ -12,6 +12,7 @@
                     <field name="l10n_do_dgii_checked_on" invisible="1" force_save="1"/>
                     <field name="l10n_do_dgii_payment_regime" invisible="1" force_save="1"/>
                     <field name="l10n_do_dgii_issued_exception" invisible="1" force_save="1"/>
+                    <field name="l10n_do_dgii_electronic_issuer" invisible="1" force_save="1"/>
                     <field name="country_code" invisible="1"/>
                 </div>
             </div>
@@ -32,6 +33,7 @@
                 <field name="l10n_do_default_document" invisible="'DO' not in fiscal_country_codes or parent_id"/>
                 <field name="l10n_do_dgii_status" force_save="1" invisible="not l10n_do_dgii_status"/>
                 <field name="l10n_do_dgii_checked_on" force_save="1" invisible="not l10n_do_dgii_checked_on"/>
+                <field name="l10n_do_dgii_electronic_issuer" force_save="1" invisible="not l10n_do_dgii_checked_on"/>
             </field>
         </field>
     </record>

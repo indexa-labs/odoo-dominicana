@@ -21,6 +21,7 @@ const LOOKUP_FIELDS = [
     "l10n_do_dgii_checked_on",
     "l10n_do_dgii_payment_regime",
     "l10n_do_dgii_issued_exception",
+    "l10n_do_dgii_electronic_issuer",
 ];
 // The name of a new database's company, which nobody chose.
 const DEFAULT_COMPANY_NAME = "My Company";

@@ -146,6 +146,30 @@ class AccountMove(models.Model):
                 move.l10n_latam_document_type_id = document_type
         return result
 
+    @api.depends("l10n_latam_document_type_id", "commercial_partner_id.l10n_do_dgii_electronic_issuer")
+    def _compute_fiscal_position_id(self):
+        result = super()._compute_fiscal_position_id()
+        for move in self.filtered(lambda record: record.fiscal_position_id and record.is_purchase_document()):
+            if move._l10n_do_fiscal_exempt_from_norma_02_05():
+                move.fiscal_position_id = False
+        return result
+
+    def _l10n_do_fiscal_exempt_from_norma_02_05(self):
+        """Norma General 02-2026: a company paying a company authorized to issue e-CF, for an operation invoiced by
+        e-CF, does not apply the ITBIS withholdings of Norma General 02-05 (legal and security services)."""
+        chart = self.env["account.chart.template"].with_company(self.company_id)
+        norma_02_05 = {
+            chart.ref(xmlid, raise_if_not_found=False)
+            for xmlid in ("position_service_moral", "position_security_moral")
+        }
+        supplier = self.commercial_partner_id
+        return (
+            self.fiscal_position_id in norma_02_05
+            and supplier.is_company
+            and supplier.l10n_do_dgii_electronic_issuer
+            and (self.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
+        )
+
     def _l10n_do_proposed_document_type(self):
         """Return the customer's proposed document type among the available ones, keeping a chosen B series."""
         self.ensure_one()
