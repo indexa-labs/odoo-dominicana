@@ -9,6 +9,7 @@
                 <field name="l10n_do_pos_fiscal_route_available" invisible="1"/>
                 <setting id="l10n_do_pos_fiscal_family_setting"
                          string="Fiscal document family"
+                         help="B uses the NCF the DGII authorized."
                          invisible="not l10n_do_pos_fiscal_route_available">
                     <field name="l10n_do_pos_fiscal_family" widget="badges_selection"/>
                 </setting>

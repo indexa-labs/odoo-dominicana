@@ -1,9 +1,11 @@
 """Browser tour for a B-series register on Odoo 20."""
 
+from datetime import date
+
 from odoo import Command, fields
 from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
-from odoo.exceptions import RedirectWarning
+from odoo.exceptions import RedirectWarning, UserError
 from odoo.tests import tagged
 
 
@@ -69,9 +71,10 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
             }
         )
 
-    def _sync(self, uuid, qty=1, partner=None, refunded_line=None):
+    def _sync(self, uuid, qty=1, partner=None, refunded_line=None, config=None):
         """Sync one paid POS order of `qty` B-series goods, a return when `refunded_line` is given."""
-        session = self.main_pos_config.current_session_id
+        config = config or self.main_pos_config
+        session = config.current_session_id
         product = self.env["product.product"].search([("name", "=", "B-series good")])
         now = fields.Datetime.to_string(fields.Datetime.now())
         total = round(qty * 118.0, 2)
@@ -92,7 +95,7 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                     "name": uuid,
                     "session_id": session.id,
                     "partner_id": partner.id if partner else False,
-                    "pricelist_id": self.main_pos_config.pricelist_id.id,
+                    "pricelist_id": config.pricelist_id.id,
                     "user_id": self.env.uid,
                     "date_order": now,
                     "amount_paid": total,
@@ -104,7 +107,7 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                         Command.create(
                             {
                                 "amount": total,
-                                "payment_method_id": self.main_pos_config.payment_method_ids[:1].id,
+                                "payment_method_id": config.payment_method_ids[:1].id,
                                 "name": now,
                             }
                         )
@@ -127,6 +130,59 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
         self.assertEqual(invoice.state, "posted")
         self.assertEqual(invoice.l10n_do_fiscal_ncf_number_id.fiscal_number, "B0100000001")
         self.assertEqual(order.l10n_do_pos_fiscal_number, "B0100000001")
+        # The ticket shows the NCF and how long its B01 sequence is valid.
+        self.assertEqual(order.l10n_do_pos_ncf_valid_through, date(2099, 12, 31))
+        receipt = order.order_receipt_generate_html()
+        self.assertRegex(receipt, r"NCF: </strong>\s*<span>B0100000001<")
+        self.assertRegex(receipt, r"Valid until: </strong>\s*<span>12/31/2099<")
+
+    def test_a_register_created_after_install_invoices_its_first_b02_sale(self):
+        company = self.main_pos_config.company_id
+        fiscal = company._l10n_do_fiscal_default_sales_journal()
+        # A new business creates its shop from the point of sale's own onboarding.
+        config = self.env["pos.config"].browse(self.env["pos.config"].load_onboarding_retail_scenario()["config_id"])
+        config.write(
+            {
+                "pricelist_id": self.main_pos_config.pricelist_id.id,
+                "available_pricelist_ids": [Command.set(self.main_pos_config.pricelist_id.ids)],
+            }
+        )
+        self.assertEqual(config.journal_id, fiscal)
+        self.assertEqual(config.l10n_do_pos_fiscal_family, "b")
+
+        config.open_ui()
+        sale = self._sync("new-shop-sale", config=config)
+        self.assertEqual(sale.account_move.journal_id, fiscal)
+        self.assertEqual(sale.l10n_do_pos_fiscal_number, "B0200000001")
+
+    def test_only_a_dominican_register_starts_with_a_fiscal_family(self):
+        foreign = self.env["res.company"].create({"name": "Foreign shop", "country_id": self.env.ref("base.us").id})
+        self.assertFalse(self.env["pos.config"]._l10n_do_pos_default_fiscal_family(foreign))
+        self.assertEqual(
+            self.env["pos.config"].default_get(["l10n_do_pos_fiscal_family"]), {"l10n_do_pos_fiscal_family": "b"}
+        )
+
+    def test_the_pos_settings_choose_the_fiscal_family(self):
+        self.env["res.config.settings"].create(
+            {"pos_config_id": self.main_pos_config.id, "pos_l10n_do_pos_fiscal_family": False}
+        )
+        self.assertFalse(self.main_pos_config.l10n_do_pos_fiscal_family)
+
+    def test_a_b_series_session_opens_only_with_b02_numbering(self):
+        self.authorizations["l10n_do_fiscal.b02_ncf"].action_suspend()
+        with self.assertRaisesRegex(RedirectWarning, "No active B02 authorization"):
+            self.main_pos_config.open_ui()
+        self.assertFalse(self.main_pos_config.current_session_id)
+
+    def test_the_register_shows_a_missing_authorization_as_a_message(self):
+        self.main_pos_config.open_ui()
+        sale = self._sync("b-sale")
+        final_consumer = self.main_pos_config.company_id.l10n_do_final_consumer_partner_id
+        self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
+        with self.assertRaisesRegex(UserError, "^No active B04 authorization") as refusal, self.env.cr.savepoint():
+            self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines)
+        self.assertNotIsInstance(refusal.exception, RedirectWarning)
+        self.assertFalse(self.env["pos.order"].search([("uuid", "=", "b-return")]))
 
     def test_returns_are_b04_credit_notes_and_the_session_closes(self):
         self.main_pos_config.open_ui()

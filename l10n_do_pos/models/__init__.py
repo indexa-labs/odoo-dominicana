@@ -4,6 +4,7 @@
 # Shared POS routing registers before the B-series order behavior that extends it.
 from . import pos_order_route
 from . import (
+    account_journal,
     account_move,
     module_lifecycle,
     pos_config,
@@ -11,6 +12,7 @@ from . import (
     pos_order,
     pos_session,
     res_company,
+    res_config_settings,
     res_partner,
     res_users,
 )

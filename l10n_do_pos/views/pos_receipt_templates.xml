@@ -3,11 +3,15 @@
     <template id="pos_order_receipt_header_b_series" inherit_id="point_of_sale.pos_order_receipt_header">
         <xpath expr="//div[@name='header']" position="after">
             <div t-if="extra_data.get('l10n_do_pos_fiscal_number')" class="w-100 text-center" name="do_b_ncf_number">
-                <strong>NCF:</strong>
+                <strong>NCF: </strong>
                 <span t-out="extra_data['l10n_do_pos_fiscal_number']"/>
             </div>
+            <div t-if="extra_data.get('l10n_do_pos_ncf_valid_through')" class="w-100 text-center" name="do_b_ncf_valid_through">
+                <strong>Valid until: </strong>
+                <span t-out="extra_data['l10n_do_pos_ncf_valid_through']"/>
+            </div>
             <div t-if="extra_data.get('l10n_do_pos_modified_ncf')" class="w-100 text-center" name="do_b_modified_ncf">
-                <strong>Modified NCF:</strong>
+                <strong>Modified NCF: </strong>
                 <span t-out="extra_data['l10n_do_pos_modified_ncf']"/>
             </div>
             <div t-if="extra_data.get('l10n_do_pos_fiscal_status_message')" class="w-100 text-center" name="do_b_fiscal_status">

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 11:38+0000\n"
-"PO-Revision-Date: 2026-10-16 11:38+0000\n"
+"POT-Creation-Date: 2026-10-17 17:52+0000\n"
+"PO-Revision-Date: 2026-10-17 17:52+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -20,7 +20,7 @@ msgstr ""
 msgid ""
 "# Dominican B-series POS\n"
 "\n"
-"This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order. Every sale at a register with a fiscal family is an ordinary Odoo invoice, as in the Argentinian and Peruvian registers. In a B-series session the invoice receives its B01 or B02 from the country extension's invoice allocator when it posts, and the ticket shows that NCF. Native POS payments and session accounting remain the accounting owners.\n"
+"This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order. Every sale at a register with a fiscal family is an ordinary Odoo invoice, as in the Argentinian and Peruvian registers. In a B-series session the invoice receives its B01 or B02 from the country extension's invoice allocator when it posts, and the receipt screen and the ticket show that NCF. A B01 ticket also shows the date its sequence is valid until. Native POS payments and session accounting remain the accounting owners.\n"
 "\n"
 "## Installation\n"
 "\n"
@@ -28,7 +28,7 @@ msgid ""
 "\n"
 "Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.\n"
 "\n"
-"Record the company's B01, B02, and B04 authorizations and evidence in the country extension. Select **B-series NCF** on the POS configuration before opening its session. To clear it from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.\n"
+"Record the company's B01, B02, and B04 authorizations and evidence in the country extension. A register that a Dominican company creates after the install starts with **B-series NCF** and invoices in the company's fiscal sales journal. Choose the family under **Dominican Republic (DGII)** in the point of sale settings, or in the register's configuration, before opening its session. A B-series session opens only when the company has an active B02 authorization with numbers left; otherwise Odoo links to registering it. To clear the family from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.\n"
 "\n"
 "## Choosing the fiscal document\n"
 "\n"
@@ -46,13 +46,15 @@ msgid ""
 "\n"
 "A sale with a negative total that is not a return is refused, at the register and on the server: use Refund from the orders list. A tip is recorded before payment, because the invoice carries the NCF once the sale is paid.\n"
 "\n"
+"When the allocator cannot number a sale or return, for example because its authorization is missing or expired, the register shows the allocator's message, and the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.\n"
+"\n"
 "A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.\n"
 "\n"
 "A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
 msgstr ""
 "# Punto de venta dominicano serie B\n"
 "\n"
-"Este módulo LGPL-3 selecciona la familia fiscal (B o E) de cada configuración, sesión y pedido del punto de venta. Toda venta en una caja con familia fiscal es una factura normal de Odoo, como en las cajas de Argentina y Perú. En una sesión de serie B, la factura recibe su B01 o B02 del asignador de facturas de la extensión del país cuando se publica, y el ticket muestra ese NCF. Los pagos nativos del punto de venta y la contabilidad de la sesión siguen siendo los responsables contables.\n"
+"Este módulo LGPL-3 selecciona la familia fiscal (B o E) de cada configuración, sesión y pedido del punto de venta. Toda venta en una caja con familia fiscal es una factura normal de Odoo, como en las cajas de Argentina y Perú. En una sesión de serie B, la factura recibe su B01 o B02 del asignador de facturas de la extensión del país cuando se publica, y la pantalla del recibo y el ticket muestran ese NCF. Un ticket B01 también muestra la fecha hasta la que su secuencia es válida. Los pagos nativos del punto de venta y la contabilidad de la sesión siguen siendo los responsables contables.\n"
 "\n"
 "## Instalación\n"
 "\n"
@@ -60,7 +62,7 @@ msgstr ""
 "\n"
 "Instala `l10n_do_pos`. Su cadena de dependencias incluye `point_of_sale`, `l10n_do` y `l10n_do_fiscal` nativos; no requiere una integración con Timbro ni credenciales de Checkout.\n"
 "\n"
-"Registra las autorizaciones y la evidencia de B01, B02 y B04 de la empresa en la extensión del país. Selecciona **NCF serie B** en la configuración del punto de venta antes de abrir su sesión. Para quitarlo con el teclado, enfoca la familia seleccionada y pulsa Retroceso o Suprimir. La sesión y sus pedidos conservan esa familia. Cambia la configuración solo después de cerrar las sesiones activas y resolver sus resultados fiscales.\n"
+"Registra las autorizaciones y la evidencia de B01, B02 y B04 de la empresa en la extensión del país. Una caja que una empresa dominicana crea después de la instalación empieza con **NCF de la serie B** y factura en el diario de ventas fiscal de la empresa. Elige la familia en **República Dominicana (DGII)**, en los ajustes del punto de venta, o en la configuración de la caja, antes de abrir su sesión. Una sesión de la serie B solo abre cuando la empresa tiene una autorización B02 activa con números disponibles; si no, Odoo enlaza a registrarla. Para quitar la familia con el teclado, enfoca la familia seleccionada y pulsa Retroceso o Suprimir. La sesión y sus pedidos conservan esa familia. Cambia la configuración solo después de cerrar las sesiones activas y resolver sus resultados fiscales.\n"
 "\n"
 "## Elegir el documento fiscal\n"
 "\n"
@@ -77,6 +79,8 @@ msgstr ""
 "Una devolución de una venta de serie B también se factura: su nota de crédito nativa revierte la factura de la venta y recibe un B04 del mismo asignador cuando se publica. El ticket muestra el B04 y el NCF modificado de la venta. Se permite una devolución cuando la factura de la venta está publicada con su NCF, y cada devolución parcial recibe su propio B04.\n"
 "\n"
 "Una venta con total negativo que no es una devolución se rechaza, tanto en la caja como en el servidor: usa Reembolso desde la lista de pedidos. La propina se registra antes del pago, porque la factura lleva el NCF una vez que la venta se paga.\n"
+"\n"
+"Cuando el asignador no puede numerar una venta o devolución, por ejemplo porque falta su autorización o está vencida, la caja muestra el mensaje del asignador, y el pedido queda sin factura, nota de crédito ni pago registrado. La caja lo conserva como pedido sin pagar en su lista de pedidos, y la sesión no puede cerrarse hasta que se pague o se elimine. Registra la autorización y valida el pedido de nuevo.\n"
 "\n"
 "Una sincronización repetida de un pedido pagado conserva su factura y su NCF. Desinstalar el módulo se rechaza mientras haya una sesión B activa o una venta B sin pagar o a la espera de su factura.\n"
 "\n"
@@ -99,13 +103,18 @@ msgstr "%s es un cliente archivado. Pide a un gerente que lo restaure."
 
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
-msgid "<strong>Modified NCF:</strong>"
-msgstr "<strong>NCF modificado:</strong>"
+msgid "<strong>Modified NCF: </strong>"
+msgstr "<strong>NCF modificado: </strong>"
 
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
-msgid "<strong>NCF:</strong>"
+msgid "<strong>NCF: </strong>"
 msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
+msgid "<strong>Valid until: </strong>"
+msgstr "<strong>Válido hasta: </strong>"
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -253,6 +262,12 @@ msgstr ""
 "Asigna NCF de la serie B en línea a las ventas del punto de venta nativo"
 
 #. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_config_view_form_fiscal_family
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
+msgid "B uses the NCF the DGII authorized."
+msgstr "B usa los NCF de la serie B autorizados por la DGII."
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
 msgid "B-series Document Type"
 msgstr "Tipo de comprobante de la serie B"
@@ -297,6 +312,11 @@ msgid "Company"
 msgstr "Empresa"
 
 #. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Consumer"
@@ -310,10 +330,17 @@ msgstr "Contacto"
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Credit note"
+msgstr "Nota de crédito"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Customer details needed"
 msgstr "Faltan datos del cliente"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__display_name
@@ -321,10 +348,16 @@ msgstr "Faltan datos del cliente"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__display_name
 msgid "Display Name"
 msgstr "Nombre para mostrar"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
+msgid "Dominican Republic (DGII)"
+msgstr "República Dominicana (DGII)"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -358,7 +391,9 @@ msgstr "Comprobante fiscal"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_family
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_family
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__pos_l10n_do_pos_fiscal_family
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_config_view_form_fiscal_family
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
 msgid "Fiscal document family"
 msgstr "Familia de documentos fiscales"
 
@@ -382,6 +417,7 @@ msgid "Government"
 msgstr "Gubernamental"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__id
@@ -389,6 +425,7 @@ msgstr "Gubernamental"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__id
 msgid "ID"
@@ -415,6 +452,11 @@ msgstr "Factura las ventas de la serie B del punto de venta una a una."
 #: code:addons/l10n_do_pos/models/pos_order_route.py:0
 msgid "Invoice sales with different income types separately."
 msgstr "Factura por separado las ventas con tipos de ingreso distintos."
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_account_journal
+msgid "Journal"
+msgstr "Diario"
 
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_account_move
@@ -462,6 +504,11 @@ msgstr "Módulo"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_number
 msgid "NCF"
 msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_valid_through
+msgid "NCF valid until"
+msgstr "NCF válido hasta"
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -660,6 +707,15 @@ msgid ""
 msgstr ""
 "El RNC o la cédula del cliente no es válido. Corrígelo para emitir una "
 "factura de crédito fiscal."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_valid_through
+msgid ""
+"The expiry of the B01 sequence that numbered the sale, printed on its "
+"ticket."
+msgstr ""
+"El vencimiento de la secuencia B01 que numeró la venta, impreso en su "
+"ticket."
 
 #. module: l10n_do_pos
 #. odoo-python

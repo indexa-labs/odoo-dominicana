@@ -15,6 +15,18 @@ class PosConfig(models.Model):
     )
     l10n_do_pos_fiscal_route_available = fields.Boolean(compute="_compute_l10n_do_pos_fiscal_route_available")
 
+    @api.model
+    def default_get(self, fields):
+        defaults = super().default_get(fields)
+        # A default on the field itself would also fill registers that exist when the add-on installs.
+        if "l10n_do_pos_fiscal_family" in fields and "l10n_do_pos_fiscal_family" not in defaults:
+            defaults["l10n_do_pos_fiscal_family"] = self._l10n_do_pos_default_fiscal_family(self.env.company)
+        return defaults
+
+    @api.model
+    def _l10n_do_pos_default_fiscal_family(self, company):
+        return "b" if company.account_fiscal_country_id.code == "DO" else False
+
     @api.depends("company_id.account_fiscal_country_id")
     def _compute_l10n_do_pos_fiscal_route_available(self):
         for config in self:
@@ -44,6 +56,35 @@ class PosConfig(models.Model):
                         ("journal_id.currency_id", "=", False),
                     ]
                 ).write({"journal_id": fiscal.id})
+
+    def _check_before_creating_new_session(self):
+        result = super()._check_before_creating_new_session()
+        self._l10n_do_pos_check_b_numbering()
+        return result
+
+    def _l10n_do_pos_check_b_numbering(self):
+        """Refuse a B-series session that could not number its first consumer sale."""
+        self.ensure_one()
+        if self.l10n_do_pos_fiscal_family != "b":
+            return
+        today = fields.Date.context_today(self)
+        consumer = self.env.ref("l10n_do_fiscal.b02_ncf")
+        authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
+        active = authorizations.sudo().search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("document_type_id", "=", consumer.id),
+                ("state", "=", "active"),
+            ]
+        )
+        # Every authorization the allocator could number from passes this filter, so the allocator below only
+        # runs when it raises its warning, which opens the authorization to register.
+        if not active.filtered(
+            lambda auth: (
+                auth.next_number <= auth.sequence_end and (not auth.valid_through or auth.valid_through >= today)
+            )
+        ):
+            authorizations._l10n_do_fiscal_reserve_next_number(self.company_id, consumer, today)
 
     def _get_forbidden_change_fields(self):
         return [*super()._get_forbidden_change_fields(), "l10n_do_pos_fiscal_family"]
