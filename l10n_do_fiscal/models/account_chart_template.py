@@ -41,6 +41,41 @@ class AccountChartTemplate(models.AbstractModel):
                 corrections[xmlid] = {"account_type": "asset_current"}
         return corrections
 
+    @template("do", "account.tax")
+    def _get_do_fiscal_comprobante_de_compras_taxes(self):
+        """Withhold 100% of the ITBIS on a Comprobante de Compras, as Norma General 05-19 (Art. 7, Párrafo II) requires
+        in all cases. It repealed the 75% of Norma General 08-10 that the template still carries.
+
+        No business that issues through Timbro sells to a buyer issuing it a Comprobante de Compras, so the sales copy
+        is archived.
+        """
+        description = "Withholding 100% ITBIS on a Comprobante de Compras (N05-19)"
+        return {
+            "ret_75_tax_nonformal": {
+                "name": "-100% ITBIS (N05-19)",
+                "description": description,
+                "invoice_label": description,
+                "description@es": "Retención 100% ITBIS en Comprobante de Compras (N05-19)",
+                "amount": -18.0,
+            },
+            "tax_group_nonformal": {
+                "name": "100% Compras",
+                "description": "Withholding on a Comprobante de Compras (100%)",
+                "invoice_label": "Withholding on a Comprobante de Compras (100%)",
+                "description@es": "Retención en Comprobante de Compras (100%)",
+            },
+            "ret_75_tax_nonformal_sale": {"active": False},
+        }
+
+    @template("do", "account.fiscal.position")
+    def _get_do_fiscal_comprobante_de_compras_position(self):
+        return {
+            "position_nonformal": {
+                "name": "Unregistered Supplier (Comprobante de Compras)",
+                "name@es": "Proveedor no registrado (Comprobante de Compras)",
+            }
+        }
+
     @template("do", "res.company")
     def _get_do_fiscal_withholding_company(self):
         return (

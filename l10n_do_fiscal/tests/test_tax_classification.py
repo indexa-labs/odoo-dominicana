@@ -182,3 +182,29 @@ class DominicanTaxClassificationTests(TransactionCase):
                 "11030201": "asset_receivable",  # customers
             },
         )
+
+    def test_a_comprobante_de_compras_withholds_all_the_itbis(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "purchase")], limit=1
+        )
+        journal.l10n_latam_use_documents = False
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "journal_id": journal.id,
+                "partner_id": self.env["res.partner"].create({"name": "Vendedor de frutas"}).id,
+                "invoice_date": "2026-10-15",
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Frutas",
+                            "quantity": 1,
+                            "price_unit": 1000,
+                            "tax_ids": [Command.set(self.chart.ref("tax_group_nonformal").ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        self.assertEqual((bill.amount_untaxed, bill.amount_total), (1000, 1000))
+        self.assertFalse(self.chart.ref("ret_75_tax_nonformal_sale").active)
