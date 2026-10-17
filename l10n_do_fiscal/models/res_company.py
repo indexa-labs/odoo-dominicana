@@ -137,17 +137,29 @@ class ResCompany(models.Model):
                 raise ValidationError(self.env._("The final consumer must belong to the company and have no tax ID."))
 
     def _l10n_do_fiscal_fill_missing_details(
-        self, *, legal_name=None, address=None, city=None, phone=None, email=None, income_type=None
+        self,
+        *,
+        legal_name=None,
+        address=None,
+        city=None,
+        municipality_code=None,
+        phone=None,
+        email=None,
+        income_type=None,
     ):
         """Fill the company from what its owner already declared elsewhere, keeping the details entered here.
 
-        The declared income type replaces the generic default, as the owner chose it for this business.
+        A DGII municipality code starts with its province's code, which Odoo's Dominican provinces share. The
+        declared income type replaces the generic default, as the owner chose it for this business.
         """
         self.ensure_one()
         values = {}
         if legal_name and self.name in (False, "", "My Company"):
             values["name"] = legal_name
-        for field, value in (("street", address), ("city", city), ("phone", phone), ("email", email)):
+        province = municipality_code and self.env.ref(f"base.state_DO_{municipality_code[:2]}", False)
+        state_id = province and province.id
+        details = {"street": address, "city": city, "state_id": state_id, "phone": phone, "email": email}
+        for field, value in details.items():
             if value and not self[field]:
                 values[field] = value
         if income_type in dict(INCOME_TYPES):
