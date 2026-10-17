@@ -109,5 +109,5 @@ registerClearFiscalFamilyTours("", {
 });
 registerClearFiscalFamilyTours("_es", {
     familyLabel: "NCF de la serie B",
-    refusal: "Resuelve los comprobantes fiscales pendientes antes de cambiar la familia de comprobantes.",
+    refusal: "Resuelve los comprobantes fiscales pendientes antes de cambiar la serie fiscal.",
 });

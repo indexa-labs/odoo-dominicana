@@ -76,19 +76,19 @@ msgstr ""
 "\n"
 "Este módulo LGPL-3 extiende la localización `l10n_do` de Odoo con las reglas y los ajustes dominicanos, y asigna NCF de serie B sin Timbro.\n"
 "\n"
-"Se instala en una base de datos de Odoo 20 Community que ya tiene datos, como clientes, impuestos y facturas publicadas; consulta [Instalación en una base de datos con datos](#instalación-en-una-base-de-datos-con-datos). No hay migración desde versiones anteriores de estos módulos.\n"
+"Se instala en una base de datos de Odoo 20 Community que ya tiene datos, como clientes, impuestos y facturas registradas; consulta [Instalación en una base de datos con datos](#instalación-en-una-base-de-datos-con-datos). No hay migración desde versiones anteriores de estos módulos.\n"
 "\n"
 "## Instalación en una base de datos con datos\n"
 "\n"
-"Odoo no permite documentos en un diario con asientos publicados, así que la instalación deja el historial publicado como está, sin NCF, y hace que las próximas ventas sean fiscales:\n"
+"Odoo no permite documentos en un diario con asientos registrados, así que la instalación deja el historial registrado como está, sin NCF, y hace que las próximas ventas sean fiscales:\n"
 "\n"
-"- Cuando el diario de ventas que Odoo propone en una factura nueva ya tiene asientos publicados, la instalación crea el diario de ventas «Facturas fiscales» (código `FISC`, o `FISC2` cuando ese código está ocupado) con documentos, y lo pone primero. Toma la cuenta de ingresos del diario al que precede, que queda como estaba, a modo de referencia. Un borrador que quede en el diario anterior se publica sin e-CF; pásalo primero a «Facturas fiscales».\n"
-"- Los diarios de compras con asientos publicados siguen sin usar documentos, así que las facturas de proveedor existentes se registran como antes.\n"
+"- Cuando el diario de ventas que Odoo propone en una factura nueva ya tiene asientos registrados, la instalación crea el diario de ventas «Facturas fiscales» (código `FISC`, o `FISC2` cuando ese código está ocupado) con documentos, y lo pone primero. Toma la cuenta de ingresos del diario al que precede, que queda como estaba, a modo de referencia. Un borrador que quede en el diario anterior se registra sin e-CF; pásalo primero a «Facturas fiscales».\n"
+"- Los diarios de compras con asientos registrados siguen sin usar documentos, así que las facturas de proveedor existentes se registran como antes.\n"
 "- Los contactos con una cédula de 11 dígitos se recalculan como personas y no como empresas, incluidos los contactos archivados.\n"
-"- Los impuestos de venta sin clasificación de la DGII aparecen en Facturación › Configuración › Ajustes › República Dominicana (DGII), bajo «Impuestos de venta por clasificar», porque una factura que use uno se rechaza. A un impuesto de 18% o 16% se le sugiere ITBIS 18% o ITBIS 16%, y «Usar sugerencias» lo aplica a los impuestos seleccionados. Un impuesto de 0% no tiene sugerencia, porque exento y de tasa cero son tratamientos distintos. Las retenciones en ventas no aparecen en la lista; el e-CF todavía no las admite.\n"
+"- Los impuestos de venta sin clasificación de la DGII aparecen en Facturación › Configuración › Ajustes › República Dominicana (DGII), bajo «Impuestos de ventas por clasificar», porque una factura que use uno se rechaza. A un impuesto de 18% o 16% se le sugiere ITBIS 18% o ITBIS 16%, y «Usar sugerencias» lo aplica a los impuestos seleccionados. Un impuesto de 0% no tiene sugerencia, porque exento y de tasa cero son tratamientos distintos. Las retenciones en ventas no aparecen en la lista; el e-CF todavía no las admite.\n"
 "- Una cuenta que ya tiene el código `11080399` pasa a ser la cuenta base de retenciones, en lugar de crear una segunda cuenta.\n"
 "\n"
-"La instalación se rechaza mientras un punto de venta dominicano tenga una sesión abierta, porque una sesión conserva la ruta fiscal y el diario de facturas que tenía al abrirse. Cierra la sesión e instala de nuevo.\n"
+"La instalación se rechaza mientras un punto de venta dominicano tenga una sesión abierta, porque una sesión conserva la serie fiscal y el diario de facturas que tenía al abrirse. Cierra la sesión e instala de nuevo.\n"
 "\n"
 "## Búsqueda de contribuyentes\n"
 "\n"
@@ -98,29 +98,29 @@ msgstr ""
 "- la identificación fiscal y el país, República Dominicana; una cédula hace que el contacto sea una persona;\n"
 "- el estado en la DGII, el régimen de pago que indica el directorio y la fecha de la búsqueda.\n"
 "\n"
-"El régimen de pago del directorio es una observación. Nunca define el «Régimen tributario dominicano» confirmado, que decide, por ejemplo, la retención por servicios profesionales. Cuando los dos difieren, la pestaña Ventas y compras del contacto indica qué régimen muestra el directorio, y el usuario confirma el régimen.\n"
+"El régimen de pago del directorio es una observación. Nunca define el «Régimen tributario dominicano» confirmado, que decide, por ejemplo, la retención por servicios profesionales. Cuando los dos difieren, la pestaña Ventas y compras del contacto indica qué régimen muestra el directorio, y tú confirmas el régimen.\n"
 "\n"
 "La DGII emitió unos pocos RNC y cédulas que no pasan el dígito verificador. El directorio los lista como excepciones emitidas por la DGII, y Odoo los acepta como identificación fiscal del contacto, aunque su propia validación los rechazaría. La excepción pertenece a esa identificación fiscal: otra que no pase la validación se sigue rechazando. Cualquier otra identificación fiscal que la validación rechace llena solo el nombre, y Odoo lo avisa, así que el contacto siempre se puede guardar.\n"
 "\n"
-"Al escribir un RNC o una cédula sin elegir una sugerencia, se llenan un nombre vacío y el estado en la DGII; un nombre que el usuario escribió se mantiene. Cuando la DGII indica que el contribuyente tiene un estado distinto de ACTIVO, por ejemplo SUSPENDIDO, el contacto muestra una advertencia, que nunca impide guardar ni facturar. Una identificación fiscal nueva borra lo que se había buscado para la anterior. Si la nueva identificación fiscal o el nuevo país descartan el «Documento fiscal predeterminado» del contacto, al guardar se borra y se anota en el contacto.\n"
+"Al escribir un RNC o una cédula sin elegir una sugerencia, se llenan un nombre vacío y el estado en la DGII; un nombre que ya escribiste se mantiene. Cuando la DGII indica que el contribuyente tiene un estado distinto de ACTIVO, por ejemplo SUSPENDIDO, el contacto muestra una advertencia, que nunca impide guardar ni facturar. Una identificación fiscal nueva borra lo que se había buscado para la anterior. Si la nueva identificación fiscal o el nuevo país descartan el «Comprobante por defecto» del contacto, al guardar se borra y se anota en el contacto.\n"
 "\n"
 "### Tu empresa\n"
 "\n"
 "Una empresa dominicana nueva se configura a partir de su RNC en Ajustes › Empresas, en el formulario de la empresa. Los campos del nombre y del RNC funcionan ahí como en un contacto: al escribir el RNC se busca, y al escribir tres o más caracteres de un nombre se sugieren contribuyentes. La búsqueda llena:\n"
 "\n"
-"- el nombre de la empresa, a partir del nombre registrado, cuando el nombre está vacío o sigue siendo el «My Company» de una base de datos nueva; al elegir una sugerencia siempre se llena, y en los demás casos un nombre que el usuario escribió se mantiene;\n"
+"- el nombre de la empresa, a partir del nombre registrado, cuando el nombre está vacío o sigue siendo el «My Company» de una base de datos nueva; al elegir una sugerencia siempre se llena, y en los demás casos un nombre que ya escribiste se mantiene;\n"
 "- el RNC y el país, República Dominicana, cuando se elige una sugerencia;\n"
 "- en el contacto de la empresa, el estado en la DGII, el régimen de pago que indica el directorio y la fecha de la búsqueda.\n"
 "\n"
-"Una empresa que todavía se llama «My Company» y cuyo RNC se ingresó en otro lugar se busca al abrir su formulario. Cuando la DGII indica que la empresa tiene un estado distinto de ACTIVO, el formulario muestra una advertencia. El directorio no tiene dirección, así que la búsqueda nunca llena la calle, la ciudad, el teléfono, el correo electrónico ni el logo; ingrésalos en el formulario.\n"
+"Una empresa que todavía se llama «My Company» y cuyo RNC se escribió en otro lugar se busca al abrir su formulario. Cuando la DGII indica que la empresa tiene un estado distinto de ACTIVO, el formulario muestra una advertencia. El directorio no tiene dirección, así que la búsqueda nunca llena la calle, la ciudad, el teléfono, el correo electrónico ni el logo; escríbelos en el formulario.\n"
 "\n"
-"Los ajustes de Timbro envían al usuario a este formulario cuando la empresa no tiene RNC, y luego muestran el nombre y el RNC de la empresa que Timbro conecta.\n"
+"Los ajustes de Timbro te envían a este formulario cuando la empresa no tiene RNC, y luego muestran el nombre y el RNC de la empresa que Timbro conecta.\n"
 "\n"
 "Un contacto en el extranjero conserva las sugerencias de Partner Autocomplete cuando ese módulo está instalado; un contacto dominicano, o uno sin país, usa esta búsqueda, así que solo aparece una lista de sugerencias. Las empresas fuera de la República Dominicana conservan Partner Autocomplete.\n"
 "\n"
 "### Qué se envía y cuándo\n"
 "\n"
-"Odoo llama a `https://api.indexa.do/v1/taxpayers` desde el servidor, sin credencial, y envía solo el RNC, la cédula o el nombre que escribió el usuario. Nunca se envían correos electrónicos, texto que parezca un teléfono ni números incompletos. El parámetro del sistema `l10n_do_fiscal.taxpayer_directory_url` cambia esa dirección.\n"
+"Odoo llama a `https://api.indexa.do/v1/taxpayers` desde el servidor, sin credencial, y envía solo el RNC, la cédula o el nombre que escribiste. Nunca se envían correos electrónicos, texto que parezca un teléfono ni números incompletos. El parámetro del sistema `l10n_do_fiscal.taxpayer_directory_url` cambia esa dirección.\n"
 "\n"
 "Cada solicitud espera como máximo 2 segundos para conectarse y 3 segundos para recibir la respuesta. Cada worker de Odoo guarda las respuestas durante 60 segundos y nunca guarda los errores. Cuando el directorio pide a Odoo que espere, toda búsqueda espera hasta el momento que indica; después de tres fallos seguidos, las búsquedas se pausan por 30 segundos; y cada usuario puede hacer 30 solicitudes al directorio por minuto. Entonces las sugerencias dicen brevemente por qué no se encontró nada, y el contacto igual se puede guardar como se escribió. Un contribuyente que el directorio no lista puede estar registrado igualmente en la DGII.\n"
 "\n"
@@ -136,8 +136,8 @@ msgid ""
 msgstr ""
 "%(partner)s no puede tener %(document)s como comprobante por defecto. "
 "Crédito Fiscal y Gubernamental necesitan un RNC o cédula, Regímenes "
-"Especiales necesita una identidad de comprador de régimen especial y "
-"Exportación necesita un cliente en el exterior."
+"Especiales necesita un comprador de régimen especial y Exportación necesita "
+"un cliente en el exterior."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -185,8 +185,8 @@ msgid ""
 "A B01 tax-credit invoice requires the customer's valid Dominican RNC or "
 "cédula."
 msgstr ""
-"La factura B01 de crédito fiscal requiere que el cliente tenga un RNC o una "
-"cédula dominicanos válidos."
+"La Factura de Crédito Fiscal (B01) requiere que el cliente tenga un RNC o "
+"una cédula dominicanos válidos."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -195,9 +195,9 @@ msgid ""
 "A B02 invoice at or above DOP 250,000 requires a valid Dominican RNC or "
 "cédula; foreign-identity cases are not supported."
 msgstr ""
-"La factura B02 por un importe igual o superior a DOP 250,000 requiere un RNC"
-" o una cédula dominicanos válidos; no se admiten casos con identidad "
-"extranjera."
+"La Factura de Consumo (B02) de RD$ 250,000.00 o más requiere un RNC o una "
+"cédula dominicanos válidos; no se puede emitir a un cliente con "
+"identificación extranjera."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -213,9 +213,9 @@ msgid ""
 " an 18% billed ITBIS, or ISR at -15% with ISR withholding type 2, excluded "
 "from the price and without affecting other taxes."
 msgstr ""
-"Una retención de servicios profesionales se retiene al pagar: ITBIS al -18 %"
-" de un ITBIS facturado del 18 %, o ISR al -15 % con tipo de retención de ISR"
-" 2, sin incluir en el precio y sin afectar otros impuestos."
+"Una retención de servicios profesionales se aplica al pagar y debe ser ITBIS"
+" al -18 % de un ITBIS facturado del 18 %, o ISR al -15 % con tipo de "
+"retención de ISR 2, no incluida en el precio y sin afectar otros impuestos."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -281,8 +281,8 @@ msgid ""
 "An accepted authorization is immutable. Register a new authorization to "
 "correct it."
 msgstr ""
-"Una autorización aceptada es inmutable. Registra una nueva autorización para"
-" corregirla."
+"Una autorización aceptada no se puede modificar. Para corregirla, registra "
+"una nueva."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -291,8 +291,8 @@ msgid ""
 "An assigned fiscal number cannot be deleted or returned to available "
 "capacity."
 msgstr ""
-"No se puede eliminar un número fiscal asignado ni devolverlo a la "
-"disponibilidad."
+"No se puede eliminar un número fiscal asignado ni volver a dejarlo "
+"disponible."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
@@ -311,7 +311,7 @@ msgid ""
 " posted and use the supported fiscal correction workflow."
 msgstr ""
 "Una factura con un NCF asignado no se puede modificar ni devolver a "
-"borrador. Manténla registrada y usa el flujo de corrección fiscal admitido."
+"borrador. Para corregirla, emite una nota de crédito."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -326,8 +326,8 @@ msgid ""
 "An invoice with an assigned NCF cannot be reset to draft. Keep it posted and"
 " use the supported fiscal correction workflow."
 msgstr ""
-"Una factura con un NCF asignado no se puede devolver a borrador. Manténla "
-"registrada y usa el flujo de corrección fiscal admitido."
+"Una factura con un NCF asignado no se puede devolver a borrador. Para "
+"corregirla, emite una nota de crédito."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -336,8 +336,8 @@ msgid ""
 "Another payment or credit is being processed for this bill. Retry after it "
 "finishes."
 msgstr ""
-"Se está procesando otro pago o nota de crédito para esta factura. Intenta de"
-" nuevo cuando termine."
+"Se está procesando otro pago o nota de crédito para esta factura. Inténtalo "
+"de nuevo cuando termine."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -346,8 +346,7 @@ msgid ""
 "Another posting attempt is in progress for this invoice. Retry after it "
 "finishes."
 msgstr ""
-"Ya hay otro intento de registro para esta factura. Vuelve a intentarlo "
-"cuando termine."
+"Esta factura ya se está registrando. Inténtalo de nuevo cuando termine."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -378,8 +377,8 @@ msgid ""
 "Attach the DGII evidence and enter its reference before activating this "
 "authorization."
 msgstr ""
-"Adjunta la evidencia de la DGII e indica su referencia antes de activar esta"
-" autorización."
+"Adjunta la evidencia de la DGII y escribe su referencia antes de activar "
+"esta autorización."
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_ir_attachment
@@ -420,7 +419,7 @@ msgid ""
 "B-number assignment supports B01 and B02 invoices and the B04 credit notes "
 "of them."
 msgstr ""
-"La asignación de NCF de la serie B admite facturas B01 y B02 y sus notas de "
+"Los NCF de serie B solo se asignan a facturas B01 y B02 y a sus notas de "
 "crédito B04."
 
 #. module: l10n_do_fiscal
@@ -451,7 +450,9 @@ msgstr "Autorización de NCF serie B"
 msgid ""
 "B-series authorization records, online invoice assignment, and the 607 and "
 "608 reports"
-msgstr "Autorizaciones de serie B y asignación en línea a facturas"
+msgstr ""
+"Autorizaciones de NCF serie B, asignación del NCF a cada factura y reportes "
+"607 y 608"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -474,8 +475,8 @@ msgid ""
 "B02 consumer invoices in a foreign currency are not supported until the DGII"
 " threshold basis is qualified."
 msgstr ""
-"Los comprobantes B02 de consumidor final en moneda extranjera no están "
-"disponibles hasta que la base del umbral se determine con la DGII."
+"Todavía no se puede emitir una Factura de Consumo (B02) en moneda "
+"extranjera."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
@@ -525,7 +526,7 @@ msgid ""
 "Clear the manually entered document number before assigning an authorized "
 "B-series NCF."
 msgstr ""
-"Borra el número de documento ingresado manualmente antes de asignar un NCF "
+"Borra el número de documento que se escribió a mano antes de asignar un NCF "
 "autorizado de serie B."
 
 #. module: l10n_do_fiscal
@@ -541,9 +542,9 @@ msgid ""
 " add-ons: %(registers)s. A session keeps its fiscal route from when it "
 "opened."
 msgstr ""
-"Cierra las sesiones abiertas del punto de venta antes de instalar las "
-"extensiones fiscales dominicanas: %(registers)s. Una sesión conserva su "
-"serie fiscal desde que se abrió."
+"Cierra las sesiones abiertas del punto de venta antes de instalar los "
+"módulos fiscales dominicanos: %(registers)s. Una sesión conserva su serie "
+"fiscal desde que se abrió."
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_res_company
@@ -623,8 +624,8 @@ msgid ""
 "Create authorizations as drafts and let the system derive the issuer RNC and"
 " database owner."
 msgstr ""
-"Crea las autorizaciones como borrador; el sistema obtiene el RNC del emisor "
-"y asigna la base de datos propietaria."
+"Crea las autorizaciones como borrador. Odoo completa el RNC del emisor y, al"
+" activarlas, la base de datos."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_uid
@@ -779,7 +780,7 @@ msgstr "Nombre para mostrar"
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__state
 msgid "Disposition"
-msgstr "Disposición"
+msgstr "Estado"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_latam_document_type_id
@@ -1135,8 +1136,8 @@ msgid ""
 "Initial income classification for Dominican sales; choose the transaction's "
 "actual type when it differs."
 msgstr ""
-"Clasificación inicial de ingresos para ventas dominicanas; elige el tipo "
-"real de la operación cuando sea distinto."
+"Se propone en las ventas dominicanas; si una venta tiene otro tipo de "
+"ingreso, elígelo en la factura"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__move_id
@@ -1194,8 +1195,8 @@ msgid ""
 "Keep posted withholding lines unchanged. Review a correction with your "
 "accountant."
 msgstr ""
-"Conserva las líneas de retención registradas. Revisa cualquier corrección "
-"con tu contador."
+"Las líneas de retención registradas no se pueden modificar. Revisa cualquier"
+" corrección con tu contador."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1204,15 +1205,16 @@ msgid ""
 "Keep the financial details of a posted withholding payment unchanged. Review"
 " a correction with your accountant."
 msgstr ""
-"Conserva los datos financieros del pago con retención registrado. Revisa "
-"cualquier corrección con tu contador."
+"Los datos financieros de un pago con retención registrado no se pueden "
+"modificar. Revisa cualquier corrección con tu contador."
 
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid "Keep the posted supplier credit linked to its original bill."
 msgstr ""
-"Conserva la nota de crédito registrada vinculada a su factura original."
+"Una nota de crédito registrada no se puede desvincular de su factura "
+"original."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__l10n_do_fiscal_full_settlement
@@ -1247,7 +1249,7 @@ msgstr "Propina legal"
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_line.py:0
 msgid "Lines cannot be added to an invoice with an assigned NCF."
-msgstr "No se pueden añadir líneas a una factura con un NCF asignado."
+msgstr "No se pueden agregar líneas a una factura con un NCF asignado."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1424,7 +1426,7 @@ msgstr "Otro régimen"
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__owner_database_uuid
 msgid "Owning Database UUID"
-msgstr "UUID de la base de datos propietaria"
+msgstr "UUID de la base de datos que la activó"
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_register
@@ -1554,8 +1556,8 @@ msgid ""
 "Review the bill and linked credits: their ITBIS rounding is unsupported for "
 "this withholding treatment."
 msgstr ""
-"Revisa la factura y las notas de crédito vinculadas: el redondeo de su ITBIS"
-" no permite aplicar este tratamiento de retención."
+"El redondeo del ITBIS no permite aplicar este tratamiento de retención. "
+"Revisa la factura y las notas de crédito vinculadas."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1703,8 +1705,8 @@ msgid ""
 "The DGII evidence is being changed. Retry after the other operation "
 "finishes."
 msgstr ""
-"La evidencia de la DGII está en proceso de cambio. Vuelve a intentarlo "
-"cuando termine la otra operación."
+"La evidencia de la DGII está en proceso de cambio. Inténtalo de nuevo cuando"
+" termine la otra operación."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1766,8 +1768,8 @@ msgid ""
 "The authorization changed during activation. Refresh the record and try "
 "again."
 msgstr ""
-"La autorización cambió durante la activación. Actualiza el registro y vuelve"
-" a intentarlo."
+"La autorización cambió durante la activación. Actualiza el registro e "
+"inténtalo de nuevo."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1775,8 +1777,8 @@ msgstr ""
 msgid ""
 "The authorization changed while being suspended. Refresh and try again."
 msgstr ""
-"La autorización cambió durante la suspensión. Actualiza el registro y vuelve"
-" a intentarlo."
+"La autorización cambió durante la suspensión. Actualiza el registro e "
+"inténtalo de nuevo."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1784,8 +1786,8 @@ msgstr ""
 msgid ""
 "The authorization database owner can only be stamped once at activation."
 msgstr ""
-"La base de datos propietaria solo se puede asignar una vez, al activar la "
-"autorización."
+"La base de datos de la autorización solo se puede asignar una vez, al "
+"activarla."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1799,13 +1801,13 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 #: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_authorization_sequence_bounds
 msgid "The authorized range must be between 1 and 99,999,999."
-msgstr "La secuencia autorizada debe estar entre 1 y 99.999.999."
+msgstr "La secuencia autorizada debe estar entre 1 y 99,999,999."
 
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The company RNC must contain nine digits."
-msgstr "El RNC de la empresa debe tener nueve dígitos."
+msgstr "El RNC de la empresa debe tener 9 dígitos."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1813,7 +1815,8 @@ msgstr "El RNC de la empresa debe tener nueve dígitos."
 msgid ""
 "The database owner is assigned by Odoo and cannot be supplied by a caller."
 msgstr ""
-"Odoo asigna la base de datos propietaria. No puedes proporcionar este dato."
+"Odoo asigna la base de datos de la autorización. No puedes proporcionar este"
+" dato."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1838,8 +1841,8 @@ msgid ""
 "The file lists consumer invoices only from DOP 250,000. Enter these totals for all consumer\n"
 "                    invoices of the month in the consumer invoice summary of the Oficina Virtual."
 msgstr ""
-"El archivo solo lista las facturas de consumo desde DOP 250,000. Registra "
-"los totales de todas las facturas de consumo del mes en el resumen de "
+"El archivo solo lista las facturas de consumo desde RD$ 250,000.00. Registra"
+" los totales de todas las facturas de consumo del mes en el resumen de "
 "facturas de consumo de la Oficina Virtual."
 
 #. module: l10n_do_fiscal
@@ -1860,8 +1863,7 @@ msgstr "El consumidor final no puede tener RNC ni otra identificación fiscal."
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_number.py:0
 msgid "The identity and fiscal content of an NCF assignment are immutable."
-msgstr ""
-"La identidad y el contenido fiscal de una asignación NCF son inmutables."
+msgstr "Una asignación de NCF no se puede modificar."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1877,8 +1879,8 @@ msgid ""
 "The invoice was not posted, so its NCF reservation was rolled back. Retry "
 "posting later."
 msgstr ""
-"La factura no se registró y se revirtió la reserva del NCF. Vuelve a "
-"intentar el registro más tarde."
+"La factura no se registró, así que su NCF sigue disponible. Inténtalo de "
+"nuevo más tarde."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1895,9 +1897,7 @@ msgstr ""
 msgid ""
 "The next number must remain inside the authorized range or mark it "
 "exhausted."
-msgstr ""
-"El próximo número debe estar dentro de la secuencia autorizada, o marca la "
-"secuencia como agotada."
+msgstr "El próximo número debe estar dentro de la secuencia autorizada."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
@@ -1936,9 +1936,7 @@ msgstr ""
 msgid ""
 "The saved NCF snapshot failed its integrity or native invoice identity "
 "check."
-msgstr ""
-"La copia guardada del NCF no superó la comprobación de integridad o de "
-"identidad de la factura nativa."
+msgstr "La copia guardada del NCF ya no coincide con la factura."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2016,8 +2014,8 @@ msgid ""
 "Odoo company. Shared use requires an approved ownership mapping."
 msgstr ""
 "Este RNC y tipo de documento ya tienen una autorización activa en otra "
-"empresa de Odoo. El uso compartido requiere un mapeo de titularidad "
-"aprobado."
+"empresa de Odoo. Dos empresas de Odoo no pueden usar el mismo RNC y tipo de "
+"documento."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2026,8 +2024,8 @@ msgid ""
 "This RNC and document type are assigned to another Odoo company. Shared use "
 "requires an approved ownership mapping."
 msgstr ""
-"Este RNC y tipo de documento están asignados a otra empresa de Odoo. El uso "
-"compartido requiere un mapeo de titularidad aprobado."
+"Este RNC y tipo de documento están asignados a otra empresa de Odoo. Dos "
+"empresas de Odoo no pueden usar el mismo RNC y tipo de documento."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2036,9 +2034,8 @@ msgid ""
 "This authorization belongs to a different Odoo database copy. Stop NCF "
 "issuance and reconcile its original owner before continuing."
 msgstr ""
-"Esta autorización pertenece a otra copia de la base de datos de Odoo. Detén "
-"la asignación de NCF y reconcilia cuál es la base de datos original antes de"
-" continuar."
+"Esta autorización pertenece a otra copia de la base de datos de Odoo. No "
+"asignes más NCF hasta confirmar cuál es la base de datos original."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2068,7 +2065,7 @@ msgid ""
 "or install its electronic issuance integration."
 msgstr ""
 "Este tipo de documento electrónico no tiene un emisor. Selecciona un "
-"documento B compatible o instala su integración de emisión electrónica."
+"documento B compatible o instala el módulo que emite este tipo de documento."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2116,7 +2113,7 @@ msgid ""
 "This treatment supports only tax-excluded professional services with 18% "
 "billed ITBIS."
 msgstr ""
-"Este tratamiento solo admite servicios profesionales con precios sin "
+"Este tratamiento solo aplica a servicios profesionales con precios sin "
 "impuesto y un ITBIS facturado del 18%."
 
 #. module: l10n_do_fiscal
@@ -2162,8 +2159,8 @@ msgid ""
 "Use the authorization actions; issuer, state, number capacity, and database "
 "owner cannot be edited directly."
 msgstr ""
-"Usa las acciones de autorización; no puedes editar directamente el emisor, "
-"el estado, la capacidad ni la base de datos propietaria."
+"Usa los botones de la autorización; no puedes editar directamente el emisor,"
+" el estado, el próximo número ni la base de datos."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2189,7 +2186,7 @@ msgstr "Válida hasta"
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Valid Through (B01 Only)"
-msgstr "Válido hasta (solo B01)"
+msgstr "Válida hasta (solo B01)"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_checked_on
@@ -2232,13 +2229,13 @@ msgid ""
 "Withholding above the credit-adjusted amount. Review it with your "
 "accountant; it is not an automatic refund or offset."
 msgstr ""
-"Retención que supera el importe ajustado por notas de crédito. Revísala con "
-"tu contador; no genera un reembolso o compensación automática."
+"Retención que supera el monto ajustado por notas de crédito. Revísala con tu"
+" contador; no genera un reembolso o compensación automática."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_withholding_review
 msgid "Withholding exceeds the credit-adjusted amount by"
-msgstr "La retención supera el importe ajustado por notas de crédito en"
+msgstr "La retención supera el monto ajustado por notas de crédito en"
 
 #. module: l10n_do_fiscal
 #. odoo-python

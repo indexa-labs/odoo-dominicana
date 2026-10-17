@@ -1,7 +1,7 @@
 {
     "name": "DGII Taxes and NCF",
     "summary": "B-series authorization records, online invoice assignment, and the 607 and 608 reports",
-    "version": "20.0.3.3.0",
+    "version": "20.0.3.3.1",
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
     "license": "LGPL-3",

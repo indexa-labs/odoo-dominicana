@@ -61,7 +61,7 @@
         <field name="sequence" eval="14"/>
         <field name="country_id" ref="base.do"/>
         <field name="name">Electronic Government Invoice</field>
-        <field name="name@es_419">Factura Gubernamental Electrónica</field>
+        <field name="name@es_419">Comprobante Electrónico Gubernamental</field>
         <field name="code">45</field>
         <field name="doc_code_prefix">E45</field>
         <field name="internal_type">invoice</field>
@@ -70,7 +70,7 @@
         <field name="sequence" eval="15"/>
         <field name="country_id" ref="base.do"/>
         <field name="name">Electronic Export Invoice</field>
-        <field name="name@es_419">Factura de Exportación Electrónica</field>
+        <field name="name@es_419">Comprobante Electrónico para Exportaciones</field>
         <field name="code">46</field>
         <field name="doc_code_prefix">E46</field>
         <field name="internal_type">invoice</field>

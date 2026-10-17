@@ -1,7 +1,7 @@
 {
     "name": "POS B-series NCF",
     "summary": "Assigns online B-series NCFs to native POS sales",
-    "version": "20.0.2.1.0",
+    "version": "20.0.2.1.1",
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
