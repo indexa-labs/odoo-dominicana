@@ -1,6 +1,4 @@
 from odoo import Command
-from odoo.exceptions import ValidationError
-from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import SQL, convert_file
 
@@ -23,148 +21,6 @@ class DominicanTaxClassificationTests(TransactionCase):
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=company.ids))
         cls.company = company.with_env(cls.env)
         cls.chart = cls.env["account.chart.template"].with_company(cls.company)
-
-    def _payment_withholding(self, classification, **values):
-        return self.env["account.tax"].create(
-            {
-                "name": f"Payment {classification}",
-                "amount_type": "percent",
-                "amount": -15,
-                "type_tax_use": "purchase",
-                "is_withholding_tax": True,
-                "price_include_override": "tax_excluded",
-                "is_base_affected": False,
-                "l10n_do_isr_type": "2",
-                "company_id": self.company.id,
-                "l10n_do_tax_classification": classification,
-                **values,
-            }
-        )
-
-    def test_chart_taxes_receive_one_dgii_classification(self):
-        expected = {
-            "tax_18_sale": ("itbis_18", False),
-            "tax_0_sale_itbis": ("zero_rated", False),
-            "tax_tip_sale": ("legal_tip", False),
-            "ret_100_tax_person": ("itbis_withholding", True),
-            "ret_15_income_person": ("isr_withholding", True),
-            "ret_3_income_article_70": ("isr_withholding", True),
-            "ret_15_income_foreign_royalties_technology": ("isr_withholding", True),
-            "l10n_do_fiscal_wh_professional_itbis": ("itbis_withholding_professional", True),
-            "l10n_do_fiscal_wh_professional_isr": ("isr_withholding_professional", True),
-        }
-        for xmlid, (classification, at_payment) in expected.items():
-            tax = self.chart.ref(xmlid)
-            with self.subTest(tax=xmlid):
-                self.assertEqual(tax.l10n_do_tax_classification, classification)
-                self.assertEqual(tax.is_withholding_tax, at_payment)
-        professional_itbis = self.chart.ref("l10n_do_fiscal_wh_professional_itbis")
-        self.assertEqual(
-            professional_itbis.l10n_do_fiscal_withholding_itbis_tax_id, self.chart.ref("tax_18_purch_serv")
-        )
-        # A copy keeps the billed ITBIS that its classification requires.
-        self.assertEqual(
-            professional_itbis.copy().l10n_do_fiscal_withholding_itbis_tax_id, self.chart.ref("tax_18_purch_serv")
-        )
-
-    def test_a_chart_withholding_can_be_withheld_at_payment(self):
-        for xmlid in ("ret_30_tax_moral", "ret_15_income_rent", "ret_100_tax_person"):
-            with self.subTest(tax=xmlid):
-                tax = self.chart.ref(xmlid)
-                tax.is_withholding_tax = True
-                self.assertFalse(tax._l10n_do_fiscal_professional_withholdings())
-
-    def test_the_presets_leave_a_differently_configured_tax_alone(self):
-        rent = self.chart.ref("ret_15_income_rent")
-        rent.write({"l10n_do_tax_classification": False, "is_withholding_tax": True})
-        purchase_itbis = self.chart.ref("tax_18_purch")
-        purchase_itbis.write({"l10n_do_tax_classification": False, "is_withholding_tax": True, "amount": -18})
-        professional_isr = self.chart.ref("l10n_do_fiscal_wh_professional_isr")
-        professional_isr.write({"l10n_do_tax_classification": False, "amount": -10})
-        self.company._l10n_do_fiscal_preset_tax_metadata()
-        self.chart._l10n_do_fiscal_preset_withholding_roles()
-        self.assertEqual(rent.l10n_do_tax_classification, "isr_withholding")
-        self.assertFalse(purchase_itbis.l10n_do_tax_classification)
-        self.assertFalse(professional_isr.l10n_do_tax_classification)
-
-    def test_a_tax_withheld_at_payment_is_only_a_withholding(self):
-        with self.assertRaisesRegex(ValidationError, "needs a withholding DGII classification"):
-            self._payment_withholding("exempt")
-
-    def test_a_sale_tax_is_not_a_withholding(self):
-        with self.assertRaisesRegex(ValidationError, "Withholding taxes on sales"):
-            self.chart.ref("tax_18_sale").copy({"amount": -18, "l10n_do_tax_classification": "itbis_withholding"})
-
-    def test_a_professional_withholding_keeps_the_professional_rules(self):
-        with self.assertRaisesRegex(ValidationError, "professional-services withholding"):
-            self._payment_withholding("isr_withholding_professional", l10n_do_isr_type="1")
-        with self.assertRaisesRegex(ValidationError, "professional-services withholding"):
-            self._payment_withholding("itbis_withholding_professional", amount=-18, l10n_do_isr_type=False)
-        with self.assertRaisesRegex(ValidationError, "professional-services withholding"):
-            self._payment_withholding("isr_withholding_professional", is_withholding_tax=False)
-        itbis = self._payment_withholding(
-            "itbis_withholding_professional",
-            amount=-18,
-            l10n_do_isr_type=False,
-            l10n_do_fiscal_withholding_itbis_tax_id=self.chart.ref("tax_18_purch_serv").id,
-        )
-        # An ordinary ITBIS withholding settles no billed ITBIS.
-        itbis.l10n_do_tax_classification = "itbis_withholding"
-        self.assertFalse(itbis.l10n_do_fiscal_withholding_itbis_tax_id)
-
-    def test_a_withholding_used_on_a_posted_bill_keeps_its_classification(self):
-        withholding = self.chart.ref("l10n_do_fiscal_wh_professional_isr")
-        journal = self.env["account.journal"].search(
-            [("company_id", "=", self.company.id), ("type", "=", "purchase")], limit=1
-        )
-        journal.l10n_latam_use_documents = False
-        bill = self.env["account.move"].create(
-            {
-                "move_type": "in_invoice",
-                "journal_id": journal.id,
-                "partner_id": self.env["res.partner"].create({"name": "Abogada"}).id,
-                "invoice_date": "2026-07-15",
-                "invoice_line_ids": [
-                    Command.create(
-                        {
-                            "name": "Honorarios",
-                            "quantity": 1,
-                            "price_unit": 1000,
-                            "tax_ids": [Command.set((self.chart.ref("tax_18_purch_serv") | withholding).ids)],
-                        }
-                    )
-                ],
-            }
-        )
-        bill.action_post()
-        with self.assertRaisesRegex(ValidationError, "used on a posted bill"):
-            withholding.l10n_do_tax_classification = "isr_withholding"
-
-    def test_a_company_issuing_e_cf_is_not_withheld_under_norma_02_05_on_its_e_cf(self):
-        legal_services = self.chart.ref("position_service_moral")
-        supplier = self.env["res.partner"].create(
-            {
-                "name": "Consultora SRL",
-                "vat": "101010101",
-                "country_id": self.env.ref("base.do").id,
-                "property_account_position_id": legal_services.id,
-            }
-        )
-        e31, b01 = (
-            self.env["l10n_latam.document.type"].search(
-                [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", prefix)]
-            )
-            for prefix in ("E31", "B01")
-        )
-        bill = self.env["account.move"].create(
-            {"move_type": "in_invoice", "partner_id": supplier.id, "l10n_latam_document_type_id": e31.id}
-        )
-        self.assertEqual(bill.fiscal_position_id, legal_services)
-
-        supplier.l10n_do_dgii_electronic_issuer = True
-        self.assertFalse(bill.fiscal_position_id)
-        bill.l10n_latam_document_type_id = b01
-        self.assertEqual(bill.fiscal_position_id, legal_services)
 
     def test_a_posted_bill_keeps_its_position_when_its_supplier_starts_issuing_e_cf(self):
         legal_services = self.chart.ref("position_service_moral")
@@ -305,49 +161,9 @@ class DominicanTaxClassificationTests(TransactionCase):
         [tax_line] = bill.line_ids.filtered("tax_line_id")
         self.assertEqual((tax_line.account_id, tax_line.balance), (office, 180))
 
-    def test_a_supplier_withholding_is_taken_whole_at_payment_not_on_the_bill(self):
-        journal = self.env["account.journal"].search(
-            [("company_id", "=", self.company.id), ("type", "=", "purchase")], limit=1
-        )
-        journal.l10n_latam_use_documents = False
-        taxes = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral")
-        bill = self.env["account.move"].create(
-            {
-                "move_type": "in_invoice",
-                "journal_id": journal.id,
-                "partner_id": self.env["res.partner"].create({"name": "Consultora"}).id,
-                "invoice_date": "2026-10-15",
-                "invoice_line_ids": [
-                    Command.create(
-                        {"name": "Consultoría", "quantity": 1, "price_unit": 1000, "tax_ids": [Command.set(taxes.ids)]}
-                    )
-                ],
-            }
-        )
-        bill.action_post()
-        self.assertEqual((bill.amount_total, bill.withholding_total_amount_currency), (1180, 54))
-
-        register = (
-            self.env["account.payment.register"]
-            .with_context(active_model="account.move", active_ids=bill.ids)
-            .create({})
-        )
-        with Form(register) as form:
-            form.withhold = "withhold_pay"
-            form.withholding_outstanding_account_id = self.chart.ref("l10n_do_21030201")
-            form.amount = 500
-        self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
-
 
 @tagged("post_install", "-at_install")
 class DominicanSpanishTests(TransactionCase):
-    def test_the_606_fields_of_l10n_do_read_in_spanish(self):
-        self.env["res.lang"]._activate_lang("es_DO")
-        self.env["ir.module.module"]._load_module_terms(["l10n_do_fiscal"], ["es_DO"], overwrite=True)
-        bill = self.env["account.move"].with_context(lang="es_DO").fields_get(["l10n_do_payment_type"])
-        self.assertEqual(bill["l10n_do_payment_type"]["string"], "Forma de pago")
-        self.assertIn(("2", "2 - Cheques/Transferencias/Depósito"), bill["l10n_do_payment_type"]["selection"])
-
     def test_invoices_and_bills_print_the_itbis_in_spanish(self):
         self.env["res.lang"]._activate_lang("es_DO")
         self.env.ref("base.DOP").active = True

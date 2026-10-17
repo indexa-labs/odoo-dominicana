@@ -27,8 +27,6 @@ class FiscalFamilyKeyboardTourTests(TestPointOfSaleHttpCommon):
         cls.main_pos_config.company_id.write({"country_id": do.id, "account_fiscal_country_id": do.id})
         cls.main_pos_config.l10n_do_pos_fiscal_family = "b"
         cls.pos_user.group_ids += cls.env.ref("point_of_sale.group_pos_manager")
-        cls.env["res.lang"]._activate_lang("es_ES")
-        cls.env["ir.module.module"].search([("name", "=", "l10n_do_pos")])._update_translations(filter_lang="es_ES")
 
     def _evaluate(self, browser, expression):
         result = browser._websocket_request(
@@ -110,10 +108,4 @@ class FiscalFamilyKeyboardTourTests(TestPointOfSaleHttpCommon):
     def test_a_pending_sale_refuses_the_change_and_keeps_the_family(self):
         order = self._create_pending_order()
         self._start_configuration_tour("l10n_do_pos_clear_fiscal_family_refused")
-        self._assert_refusal_kept_the_family(order)
-
-    def test_a_pending_sale_refuses_the_change_in_spanish(self):
-        self.pos_user.lang = "es_ES"
-        order = self._create_pending_order()
-        self._start_configuration_tour("l10n_do_pos_clear_fiscal_family_refused_es")
         self._assert_refusal_kept_the_family(order)

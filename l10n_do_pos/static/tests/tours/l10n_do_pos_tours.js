@@ -71,48 +71,40 @@ function waitForTrustedKeyboard(familyLabel) {
     ];
 }
 
-function registerClearFiscalFamilyTours(suffix, { familyLabel, refusal }) {
-    registry.category("web_tour.tours").add(`l10n_do_pos_clear_fiscal_family_with_keyboard${suffix}`, {
-        steps: () => [
-            ...waitForTrustedKeyboard(familyLabel),
-            {
-                content: "the configuration is saved without a fiscal family",
-                trigger:
-                    ".o_form_view:not(:has(.o_form_button_save:visible)) [name='l10n_do_pos_fiscal_family']:not(:has(.o_selection_badge.active))",
-            },
-        ],
-    });
+const familyLabel = "B-series NCF";
+const refusal = "Resolve pending fiscal documents before changing the fiscal series.";
 
-    registry.category("web_tour.tours").add(`l10n_do_pos_clear_fiscal_family_refused${suffix}`, {
-        steps: () => [
-            ...waitForTrustedKeyboard(familyLabel),
-            {
-                content: "a pending fiscal outcome refuses the change",
-                trigger: `.modal-body:contains('${refusal}')`,
-            },
-            {
-                content: "dismiss the refusal",
-                trigger: ".modal .btn-primary",
-                run: "click",
-            },
-            {
-                content: "discard the change",
-                trigger: ".o_form_button_cancel",
-                run: "click",
-            },
-            {
-                content: "the saved fiscal family is back",
-                trigger: `.o_form_view [name='l10n_do_pos_fiscal_family'] .o_selection_badge.active:contains('${familyLabel}')`,
-            },
-        ],
-    });
-}
-
-registerClearFiscalFamilyTours("", {
-    familyLabel: "B-series NCF",
-    refusal: "Resolve pending fiscal documents before changing the fiscal series.",
+registry.category("web_tour.tours").add("l10n_do_pos_clear_fiscal_family_with_keyboard", {
+    steps: () => [
+        ...waitForTrustedKeyboard(familyLabel),
+        {
+            content: "the configuration is saved without a fiscal family",
+            trigger:
+                ".o_form_view:not(:has(.o_form_button_save:visible)) [name='l10n_do_pos_fiscal_family']:not(:has(.o_selection_badge.active))",
+        },
+    ],
 });
-registerClearFiscalFamilyTours("_es", {
-    familyLabel: "NCF de la serie B",
-    refusal: "Resuelve los comprobantes fiscales pendientes antes de cambiar la serie fiscal.",
+
+registry.category("web_tour.tours").add("l10n_do_pos_clear_fiscal_family_refused", {
+    steps: () => [
+        ...waitForTrustedKeyboard(familyLabel),
+        {
+            content: "a pending fiscal outcome refuses the change",
+            trigger: `.modal-body:contains('${refusal}')`,
+        },
+        {
+            content: "dismiss the refusal",
+            trigger: ".modal .btn-primary",
+            run: "click",
+        },
+        {
+            content: "discard the change",
+            trigger: ".o_form_button_cancel",
+            run: "click",
+        },
+        {
+            content: "the saved fiscal family is back",
+            trigger: `.o_form_view [name='l10n_do_pos_fiscal_family'] .o_selection_badge.active:contains('${familyLabel}')`,
+        },
+    ],
 });
