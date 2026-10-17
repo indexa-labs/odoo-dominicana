@@ -1,4 +1,4 @@
-# DGII 606 with Payment Withholdings
+# DGII 606 Withholdings
 
 Installs itself with `l10n_do_fiscal` and Odoo Enterprise's `l10n_do_reports`.
 It adapts the Enterprise 606 export (**Generate 606 DGII** on the purchases
