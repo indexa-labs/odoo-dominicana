@@ -1,5 +1,6 @@
 from odoo import Command
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools import convert_file
 
 CEDULA = "00113918205"
 
@@ -188,7 +189,7 @@ class ExistingDatabaseTests(TransactionCase):
             journals, [{"profit_account_id": surplus.id, "loss_account_id": shortage.id}] * len(journals)
         )
 
-        # A company set up before the add-on has the cash discount accounts, except where the accountant chose another.
+        # A company set up before this version has the discount accounts, except where the accountant chose another.
         self.company.write(
             {
                 "default_cash_difference_income_account_id": discount_gain.id,
@@ -198,7 +199,8 @@ class ExistingDatabaseTests(TransactionCase):
         journals.write({"profit_account_id": discount_gain.id, "loss_account_id": discount_loss.id})
         journals[0].profit_account_id = exchange_gain
 
-        self.chart._l10n_do_fiscal_use_cash_difference_accounts(self.company)
+        # An upgrade of the add-on reloads its data.
+        convert_file(self.env, "l10n_do_fiscal", "data/account_chart_template_data.xml", {}, mode="update")
 
         self.assertRecordValues(self.company, [new_company_accounts])
         self.assertRecordValues(

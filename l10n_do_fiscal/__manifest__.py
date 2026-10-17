@@ -12,6 +12,7 @@
         "security/ir.access.csv",
         "data/l10n_latam_document_type_data.xml",
         "data/ir_actions_server_data.xml",
+        "data/account_chart_template_data.xml",
         "views/account_journal_views.xml",
         "views/account_move_views.xml",
         "views/account_tax_views.xml",

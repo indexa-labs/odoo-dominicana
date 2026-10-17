@@ -1,9 +1,8 @@
 from odoo import Command
-from odoo.addons.l10n_do_fiscal import post_init_hook
 from odoo.exceptions import ValidationError
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
-from odoo.tools import SQL
+from odoo.tools import SQL, convert_file
 
 
 @tagged("post_install", "-at_install")
@@ -366,7 +365,7 @@ class DominicanSpanishTests(TransactionCase):
 
         self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])
 
-        # A company set up before the add-on has them only in English until it is installed.
+        # A company set up before this version has them only in English until the add-on is upgraded.
         self.env.flush_all()
         self.env.cr.execute(
             SQL(
@@ -376,5 +375,5 @@ class DominicanSpanishTests(TransactionCase):
             )
         )
         self.assertEqual(labels(), ["18% ITBIS Sales", "18% ITBIS Purchases"])
-        post_init_hook(self.env)
+        convert_file(self.env, "l10n_do_fiscal", "data/account_chart_template_data.xml", {}, mode="update")
         self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])

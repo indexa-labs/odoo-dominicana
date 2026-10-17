@@ -15,8 +15,6 @@ def post_init_hook(env):
     companies._l10n_do_fiscal_ensure_final_consumer()
     for company in companies.filtered(lambda record: record.chart_template == "do"):
         env["account.chart.template"]._l10n_do_fiscal_load_missing_withholding_data(company)
-        env["account.chart.template"]._l10n_do_fiscal_use_cash_difference_accounts(company)
-        env["account.chart.template"]._load_translations(companies=company)
 
 
 def uninstall_hook(env):

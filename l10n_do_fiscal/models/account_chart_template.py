@@ -1,4 +1,4 @@
-from odoo import Command, models
+from odoo import Command, api, models
 from odoo.addons.account.models.chart_template import template
 
 from .account_tax import DO_TAX_METADATA_PRESETS, DO_WITHHOLDING_CLASSIFICATIONS
@@ -17,6 +17,12 @@ DO_ITBIS_TAX_XMLIDS = (
     "tax_18_property_cost",
     "tax_18_serv_cost",
     "tax_18_10_total_mount",
+)
+
+# Odoo's Dominican template posts cash register differences to the cash discount accounts.
+DO_CASH_DIFFERENCE_ACCOUNTS = (
+    ("default_cash_difference_income_account_id", "profit_account_id", "l10n_do_42040400", "l10n_do_42040300"),
+    ("default_cash_difference_expense_account_id", "loss_account_id", "l10n_do_61081000", "l10n_do_61080100"),
 )
 
 
@@ -143,6 +149,14 @@ class AccountChartTemplate(models.AbstractModel):
             "ret_5_income_gov",
         ]
         return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales}
+
+    @template("do", "res.company")
+    def _get_do_res_company(self):
+        values = super()._get_do_res_company()
+        values[self.env.company.id].update(
+            {company_field: cash_xmlid for company_field, *_, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS}
+        )
+        return values
 
     @template("do", "res.company")
     def _get_do_fiscal_withholding_company(self):
@@ -289,18 +303,24 @@ class AccountChartTemplate(models.AbstractModel):
                 values["l10n_do_fiscal_withholding_itbis_tax_id"] = self.ref("tax_18_purch_serv").id
             tax._l10n_do_fiscal_preset_classification(values)
 
-    def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
-        """Post cash register differences to the chart's cash surplus and shortage accounts.
+    @api.model
+    def _l10n_do_fiscal_update_existing_companies(self):
+        """Give Dominican companies set up with an earlier version the cash difference accounts and ITBIS labels.
 
-        Odoo's Dominican template uses the cash discount accounts for them. Only the company defaults and journals
-        still on those accounts change.
+        It runs on every install and upgrade, and changes only accounts still on Odoo's defaults and untranslated labels.
         """
+        companies = self.env["res.company"].search([("chart_template", "=", "do")])
+        if not companies:
+            return
+        for company in companies:
+            self._l10n_do_fiscal_use_cash_difference_accounts(company)
+        self._load_translations(companies=companies)
+
+    def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
+        """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""
         chart = self.with_company(company)
         Journal = self.env["account.journal"].with_context(active_test=False)
-        for company_field, journal_field, discount_xmlid, cash_xmlid in (
-            ("default_cash_difference_income_account_id", "profit_account_id", "l10n_do_42040400", "l10n_do_42040300"),
-            ("default_cash_difference_expense_account_id", "loss_account_id", "l10n_do_61081000", "l10n_do_61080100"),
-        ):
+        for company_field, journal_field, discount_xmlid, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS:
             discount = chart.ref(discount_xmlid, raise_if_not_found=False)
             cash = chart.ref(cash_xmlid, raise_if_not_found=False)
             if not discount or not cash:
@@ -321,7 +341,6 @@ class AccountChartTemplate(models.AbstractModel):
         (company or self.env.company)._l10n_do_fiscal_ensure_final_consumer()
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
-            self._l10n_do_fiscal_use_cash_difference_accounts(company or self.env.company)
             # Dominican businesses commonly price in US dollars.
             self.env.ref("base.USD").sudo().active = True
         return result

@@ -16,6 +16,8 @@ Odoo does not allow documents in a journal with posted entries, so the install l
 - Cash differences move from the cash discount accounts `42040400` and `61081000`, where Odoo's chart puts them, to `42040300` Ingresos por Sobrante en Caja and `61080100` Pérdidas por Faltante en Caja. This changes the company defaults and the cash, bank, and credit card journals only where they still use the discount accounts. New companies start with the surplus and shortage accounts.
 - The ITBIS sales and purchase taxes get Spanish invoice labels, such as "18% ITBIS Ventas", in the installed Spanish languages. A label already translated stays as it is.
 
+An upgrade of the add-on makes the last two changes as well, so companies set up with an earlier version get them.
+
 The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal route and invoice journal from when it opened. Close the session and install again.
 
 ## Taxpayer lookup
