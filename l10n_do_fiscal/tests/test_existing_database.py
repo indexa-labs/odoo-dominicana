@@ -165,3 +165,46 @@ class ExistingDatabaseTests(TransactionCase):
         self.assertEqual(self.chart.ref("l10n_do_fiscal_withholding_base_account"), account)
         accounts = self.env["account.account"].with_company(self.company).search([("code", "=", "11080399")])
         self.assertEqual(accounts, account)
+
+    def test_cash_differences_post_to_the_cash_surplus_and_shortage_accounts(self):
+        surplus, shortage, discount_gain, discount_loss, exchange_gain = (
+            self.chart.ref(xmlid)
+            for xmlid in (
+                "l10n_do_42040300",
+                "l10n_do_61080100",
+                "l10n_do_42040400",
+                "l10n_do_61081000",
+                "l10n_do_42040100",
+            )
+        )
+        cash = self.journals.search([("company_id", "=", self.company.id), ("type", "=", "cash")])
+        journals = cash | self.journals.create({"name": "Banco", "code": "BNC", "type": "bank"})
+        new_company_accounts = {
+            "default_cash_difference_income_account_id": surplus.id,
+            "default_cash_difference_expense_account_id": shortage.id,
+        }
+        self.assertRecordValues(self.company, [new_company_accounts])
+        self.assertRecordValues(
+            journals, [{"profit_account_id": surplus.id, "loss_account_id": shortage.id}] * len(journals)
+        )
+
+        # A company set up before the add-on has the cash discount accounts, except where the accountant chose another.
+        self.company.write(
+            {
+                "default_cash_difference_income_account_id": discount_gain.id,
+                "default_cash_difference_expense_account_id": discount_loss.id,
+            }
+        )
+        journals.write({"profit_account_id": discount_gain.id, "loss_account_id": discount_loss.id})
+        journals[0].profit_account_id = exchange_gain
+
+        self.chart._l10n_do_fiscal_use_cash_difference_accounts(self.company)
+
+        self.assertRecordValues(self.company, [new_company_accounts])
+        self.assertRecordValues(
+            journals,
+            [
+                {"profit_account_id": exchange_gain.id, "loss_account_id": shortage.id},
+                *[{"profit_account_id": surplus.id, "loss_account_id": shortage.id}] * (len(journals) - 1),
+            ],
+        )

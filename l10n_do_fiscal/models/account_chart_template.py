@@ -263,12 +263,39 @@ class AccountChartTemplate(models.AbstractModel):
                 values["l10n_do_fiscal_withholding_itbis_tax_id"] = self.ref("tax_18_purch_serv").id
             tax._l10n_do_fiscal_preset_classification(values)
 
+    def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
+        """Post cash register differences to the chart's cash surplus and shortage accounts.
+
+        Odoo's Dominican template uses the cash discount accounts for them. Only the company defaults and journals
+        still on those accounts change.
+        """
+        chart = self.with_company(company)
+        Journal = self.env["account.journal"].with_context(active_test=False)
+        for company_field, journal_field, discount_xmlid, cash_xmlid in (
+            ("default_cash_difference_income_account_id", "profit_account_id", "l10n_do_42040400", "l10n_do_42040300"),
+            ("default_cash_difference_expense_account_id", "loss_account_id", "l10n_do_61081000", "l10n_do_61080100"),
+        ):
+            discount = chart.ref(discount_xmlid, raise_if_not_found=False)
+            cash = chart.ref(cash_xmlid, raise_if_not_found=False)
+            if not discount or not cash:
+                continue
+            if company[company_field] == discount:
+                company[company_field] = cash
+            Journal.search(
+                [
+                    *Journal._check_company_domain(company),
+                    ("type", "in", ("cash", "bank", "credit")),
+                    (journal_field, "=", discount.id),
+                ]
+            ).write({journal_field: cash.id})
+
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)
         (company or self.env.company)._l10n_do_fiscal_preset_tax_metadata()
         (company or self.env.company)._l10n_do_fiscal_ensure_final_consumer()
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
+            self._l10n_do_fiscal_use_cash_difference_accounts(company or self.env.company)
             # Dominican businesses commonly price in US dollars.
             self.env.ref("base.USD").sudo().active = True
         return result
