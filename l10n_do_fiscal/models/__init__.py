@@ -10,6 +10,7 @@ from . import (
     module_lifecycle,
     ncf_authorization,
     ncf_number,
+    product_template,
     res_company,
     res_config_settings,
     res_partner,

@@ -143,3 +143,23 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_company_name_search", {
         ...saveCompany("SUN LABS SRL"),
     ],
 });
+
+registry.category("web_tour.tours").add("l10n_do_fiscal_customer_from_directory", {
+    steps: () => [
+        {
+            content: "type the customer's RNC on the invoice",
+            trigger: ".o_form_view .o_field_widget[name='partner_id'] input",
+            run: "edit 131793916",
+        },
+        {
+            content: "the directory suggests the taxpayer",
+            trigger: ".o-autocomplete--dropdown-item.o_l10n_do_taxpayer_option:contains('INDEXA SRL'):contains('RNC 131793916')",
+            run: "click",
+        },
+        {
+            content: "the invoice has the new customer",
+            trigger: ".o_form_view .o_field_widget[name='partner_id'] input:value(INDEXA SRL)",
+        },
+        { content: "discard the draft invoice", trigger: ".o_form_view .o_form_button_cancel", run: "click" },
+    ],
+});

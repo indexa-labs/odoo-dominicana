@@ -3,7 +3,7 @@
 from odoo import Command, fields
 from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
-from odoo.exceptions import UserError
+from odoo.exceptions import RedirectWarning
 from odoo.tests import tagged
 
 
@@ -176,5 +176,5 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
 
         # Without an active B04 authorization the credit note cannot be numbered.
         self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
-        with self.assertRaisesRegex(UserError, "No active B04 authorization"), self.env.cr.savepoint():
+        with self.assertRaisesRegex(RedirectWarning, "No active B04 authorization"), self.env.cr.savepoint():
             reverse().action_post()

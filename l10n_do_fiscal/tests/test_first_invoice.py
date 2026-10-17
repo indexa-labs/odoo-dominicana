@@ -1,0 +1,70 @@
+from odoo import Command
+from odoo.exceptions import RedirectWarning
+from odoo.tests import Form
+from odoo.tests.common import TransactionCase, tagged
+from odoo.tools import BinaryBytes
+
+RNC = "131793916"
+BUYER_RNC = "101850043"
+
+
+@tagged("post_install", "-at_install")
+class FirstInvoiceTests(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.ref("base.DOP").active = True
+        company = cls.env["res.company"].create(
+            {
+                "name": "Colmado Nuevo",
+                "country_id": cls.env.ref("base.do").id,
+                "currency_id": cls.env.ref("base.DOP").id,
+            }
+        )
+        cls.env.user.company_ids |= company
+        cls.env["account.chart.template"].try_loading("do", company, install_demo=False)
+        cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=company.ids))
+        cls.company = company.with_env(cls.env)
+        company._l10n_do_fiscal_enable_journal_documents()
+        cls.chart = cls.env["account.chart.template"].with_company(cls.company)
+        cls.service = cls.env["product.product"].create({"name": "Consultoría", "type": "service"})
+
+    def _invoice(self):
+        return self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.env["res.partner"].create({"name": "Cliente", "vat": BUYER_RNC}).id,
+                "invoice_date": "2026-10-17",
+                "l10n_latam_document_type_id": self.env.ref("l10n_do_fiscal.b01_ncf").id,
+                "invoice_line_ids": [Command.create({"product_id": self.service.id, "price_unit": 1000})],
+            }
+        )
+
+    def test_a_first_b01_leads_to_the_rnc_then_to_the_authorization_it_needs(self):
+        invoice = self._invoice()
+        with self.assertRaises(RedirectWarning) as missing_rnc:
+            invoice.action_post()
+        self.assertEqual(missing_rnc.exception.args[1]["res_model"], "res.company")
+
+        self.company.vat = RNC
+        with self.assertRaises(RedirectWarning) as missing_authorization:
+            invoice.action_post()
+        action = missing_authorization.exception.args[1]
+        self.assertEqual(action["context"]["default_document_type_id"], self.env.ref("l10n_do_fiscal.b01_ncf").id)
+
+        with Form(self.env[action["res_model"]].with_context(**action["context"])) as form:
+            form.sequence_start = 1
+            form.sequence_end = 500
+            form.authorized_on = "2026-10-01"
+            form.valid_through = "2027-12-31"
+            form.authority_reference = "DGII-2026-0001"
+            form.evidence_file = BinaryBytes(b"%PDF-1.4")
+        authorization = form.record
+        self.assertEqual(authorization.display_name, "B01 · 1–500")
+        authorization.action_activate()
+        invoice.action_post()
+        self.assertEqual(invoice._l10n_do_get_ncf(), "B0100000001")
+
+    def test_a_service_is_sold_as_a_service(self):
+        income = self._invoice().invoice_line_ids.account_id
+        self.assertEqual(income, self.chart.ref("l10n_do_41020100"))

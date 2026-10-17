@@ -1,7 +1,7 @@
 import re
 
 from odoo import SUPERUSER_ID, api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 
 _RNC_PATTERN = re.compile(r"\d{9}")
 # The B documents this add-on issues: their DGII code and internal type.
@@ -52,6 +52,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     evidence_attachment_id = fields.Many2one(
         "ir.attachment", string="DGII Evidence", readonly=True, copy=False, ondelete="restrict"
     )
+    # Upload while registering: the file becomes the authorization's evidence once it is saved.
+    evidence_file = fields.Binary(
+        string="DGII Evidence File", compute="_compute_evidence_file", inverse="_inverse_evidence_file"
+    )
+    evidence_filename = fields.Char(compute="_compute_evidence_file", readonly=False)
     state = fields.Selection(
         [
             ("draft", "Draft"),
@@ -67,13 +72,47 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         index=True,
     )
 
+    @api.depends("document_type_id", "sequence_start", "sequence_end")
+    def _compute_display_name(self):
+        for authorization in self:
+            prefix = authorization.document_type_id.doc_code_prefix
+            authorization.display_name = (
+                f"{prefix} · {authorization.sequence_start}–{authorization.sequence_end}"
+                if prefix and authorization.sequence_end
+                else self.env._("New authorization")
+            )
+
+    def _compute_evidence_file(self):
+        self.evidence_file = self.evidence_filename = False
+
+    def _inverse_evidence_file(self):
+        for authorization in self.filtered("evidence_file"):
+            authorization.evidence_attachment_id = self.env["ir.attachment"].create(
+                {
+                    "name": authorization.evidence_filename or self.env._("DGII authorization"),
+                    "raw": authorization.evidence_file,
+                    "res_model": authorization._name,
+                    "res_id": authorization.id,
+                }
+            )
+
     @api.model
     def _validated_company_rnc(self, company):
         if not company or company.account_fiscal_country_id.code != "DO" or company.partner_id.country_id.code != "DO":
             raise ValidationError(self.env._("The authorization issuer must be a Dominican Republic company."))
         partner = company.partner_id.commercial_partner_id
         if not partner._l10n_do_has_rnc():
-            raise ValidationError(self.env._("Validate the company RNC before registering an authorization."))
+            raise RedirectWarning(
+                self.env._("Add your company's RNC. The DGII issues fiscal numbers to it."),
+                {
+                    "type": "ir.actions.act_window",
+                    "res_model": "res.company",
+                    "res_id": company.id,
+                    "views": [(False, "form")],
+                    "target": "current",
+                },
+                self.env._("Add RNC"),
+            )
         rnc_value = partner._get_all_identifiers().get("DO_RNC", "")
         rnc = partner._validate_identifier("DO_RNC", rnc_value, validation="error")["value"]
         rnc = re.sub(r"\D", "", rnc)
@@ -134,17 +173,26 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 )
             )
         if outside_authorization_date:
-            raise UserError(
-                self.env._(
-                    "The %(document_type)s authorization has expired. Enter a currently valid DGII sequence before posting.",
-                    document_type=document_type.doc_code_prefix,
-                )
-            )
-        raise UserError(
-            self.env._(
-                "No active %(document_type)s authorization matches this issuer and company. Record the DGII authorization and its evidence before posting.",
+            message = self.env._(
+                "The %(document_type)s authorization has expired. Register the new DGII authorization to keep numbering.",
                 document_type=document_type.doc_code_prefix,
             )
+        else:
+            message = self.env._(
+                "No active %(document_type)s authorization matches this company's RNC. Register the DGII authorization "
+                "to number this document.",
+                document_type=document_type.doc_code_prefix,
+            )
+        raise RedirectWarning(
+            message,
+            {
+                "type": "ir.actions.act_window",
+                "res_model": self._name,
+                "views": [(False, "form")],
+                "target": "current",
+                "context": {"default_company_id": company.id, "default_document_type_id": document_type.id},
+            },
+            self.env._("Register authorization"),
         )
 
     @api.model

@@ -428,6 +428,20 @@ class ResPartner(models.Model):
         }
 
     @api.model
+    def l10n_do_taxpayer_create(self, tax_id):
+        """The contact for a directory taxpayer chosen on a customer or supplier field: the one that already has
+        its tax ID, or a new one with what the directory knows about it.
+
+        :return: ``{"id", "display_name"}``, as a many2one field takes it
+        """
+        result = self.l10n_do_taxpayer_lookup(tax_id)
+        if not result["taxpayers"]:
+            raise UserError(result["message"] or self.env._("The taxpayer directory has no taxpayer with that RNC."))
+        taxpayer = result["taxpayers"][0]
+        partner = self.browse(taxpayer["partner_id"]) if taxpayer.get("partner_id") else self.create(taxpayer["values"])
+        return {"id": partner.id, "display_name": partner.display_name}
+
+    @api.model
     def _l10n_do_taxpayer_values(self, taxpayer):
         """Return the partner values of a directory taxpayer, for the contact and company forms and the point of sale.
 

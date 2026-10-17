@@ -1,7 +1,7 @@
 {
     "name": "DGII Taxes and NCF",
     "summary": "B-series authorization records, online invoice assignment, and the 607 and 608 reports",
-    "version": "20.0.3.1.0",
+    "version": "20.0.3.2.0",
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
@@ -11,6 +11,7 @@
     "data": [
         "security/ir.access.csv",
         "data/l10n_latam_document_type_data.xml",
+        "data/ir_actions_server_data.xml",
         "views/account_journal_views.xml",
         "views/account_move_views.xml",
         "views/account_tax_views.xml",
@@ -37,6 +38,6 @@
     "pre_init_hook": "pre_init_hook",
     "post_init_hook": "post_init_hook",
     "installable": True,
-    "auto_install": False,
+    "auto_install": ["l10n_do"],
     "application": False,
 }

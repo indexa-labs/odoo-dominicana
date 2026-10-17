@@ -136,6 +136,19 @@ class ResCompany(models.Model):
             if partner and (partner.vat or (partner.company_id and partner.company_id != company)):
                 raise ValidationError(self.env._("The final consumer must belong to the company and have no tax ID."))
 
+    @api.model
+    def _l10n_do_fiscal_activate_timbro(self):
+        """Install Timbro's electronic invoicing, then land on its settings, where the administrator connects."""
+        module = self.env["ir.module.module"]._get("l10n_do_timbro")
+        if module.state != "installed":
+            module.button_immediate_install()
+        # The install adds settings and views, so the client reloads to pick them up.
+        return {
+            "type": "ir.actions.client",
+            "tag": "reload",
+            "params": {"action_id": self.env.ref("account.action_account_config").id},
+        }
+
     def _l10n_do_fiscal_fill_missing_details(
         self,
         *,

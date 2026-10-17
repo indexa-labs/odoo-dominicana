@@ -26,6 +26,22 @@ class AccountJournal(models.Model):
         ),
     )
 
+    def _get_onboarding_action_data(self):
+        """A Dominican sales journal's e-invoicing step installs Timbro, then opens its settings."""
+        self.ensure_one()
+        timbro = self.env["ir.module.module"]._get("l10n_do_timbro")
+        if self.country_code != "DO" or not timbro:
+            return super()._get_onboarding_action_data()
+        if timbro.state != "installed":
+            return {
+                "title": self.env._("Activate E-Invoicing"),
+                "action": self.env.ref("l10n_do_fiscal.action_activate_timbro")._get_action_dict(),
+            }
+        return {
+            "title": self.env._("E-Invoicing Settings"),
+            "action": self.env.ref("account.action_account_config")._get_action_dict(),
+        }
+
     @api.depends("type")
     def _compute_l10n_do_payment_form(self):
         for journal in self:
