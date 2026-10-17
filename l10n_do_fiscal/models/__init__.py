@@ -7,6 +7,7 @@ from . import (
     account_payment_withholding,
     account_tax,
     ir_attachment,
+    l10n_latam_document_type,
     module_lifecycle,
     ncf_authorization,
     ncf_number,

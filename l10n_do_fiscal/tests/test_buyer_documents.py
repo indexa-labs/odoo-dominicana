@@ -72,3 +72,17 @@ class DominicanBuyerDocumentTests(TransactionCase):
         credit_buyer.vat = False
         self.assertFalse(credit_buyer.l10n_do_default_document)
         self.assertIn("was cleared", credit_buyer.message_ids[:1].body)
+
+    def test_dominican_document_types_are_named_and_found_by_their_series(self):
+        DocumentType = self.env["l10n_latam.document.type"].with_context(lang="en_US")
+        b02, e31 = DocumentType.browse([self.env.ref("l10n_do_fiscal.b02_ncf").id, self.env.ref("l10n_do.ecf_31").id])
+        self.assertEqual(b02.display_name, "(B02) Consumer Invoice")
+        self.assertEqual(e31.display_name, f"(E31) {e31.name}")
+        self.assertEqual(DocumentType.search([("display_name", "ilike", "b02")]), b02)
+        self.assertIn(e31, DocumentType.search([("display_name", "ilike", "E31")]))
+
+        other = DocumentType.create(
+            {"name": "Factura", "code": "99", "doc_code_prefix": "ZZ9", "country_id": self.env.ref("base.ar").id}
+        )
+        self.assertEqual(other.display_name, "(99) Factura")
+        self.assertFalse(DocumentType.search([("display_name", "ilike", "ZZ9")]))
