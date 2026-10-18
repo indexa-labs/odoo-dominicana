@@ -554,6 +554,11 @@ msgid "Other income"
 msgstr "Otros ingresos"
 
 #. module: l10n_do_pos
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
+msgid "POS B-series NCF"
+msgstr "Punto de venta con NCF serie B"
+
+#. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_pos_config
 msgid "Point of Sale Configuration"
 msgstr "Configuración del punto de venta"
@@ -567,11 +572,6 @@ msgstr "Pedido del punto de venta"
 #: model:ir.model,name:l10n_do_pos.model_pos_session
 msgid "Point of Sale Session"
 msgstr "Sesión del punto de venta"
-
-#. module: l10n_do_pos
-#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
-msgid "Point of Sale with B-series NCF"
-msgstr "Punto de venta con NCF serie B"
 
 #. module: l10n_do_pos
 #. odoo-javascript
