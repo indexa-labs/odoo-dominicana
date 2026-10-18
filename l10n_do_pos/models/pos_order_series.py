@@ -277,13 +277,14 @@ class PosOrder(models.Model):
                 for line in incoming.get("lines", [])
             )
             incoming["to_invoice"] = self._l10n_do_pos_invoices(family, refund)
-        capability_order = self.with_context(
-            **{
-                _PROCESS_ORDER_CAPABILITY_KEY: _PROCESS_ORDER_CAPABILITY,
-                _PROCESS_ORDER_SOURCE_SESSION_KEY: source_session.id,
-            }
+        capability = {
+            _PROCESS_ORDER_CAPABILITY_KEY: _PROCESS_ORDER_CAPABILITY,
+            _PROCESS_ORDER_SOURCE_SESSION_KEY: source_session.id,
+        }
+        # Odoo writes the submitted values to the existing order, so that record needs the capability too.
+        return super(PosOrder, self.with_context(**capability))._process_order(
+            incoming, existing_order and existing_order.with_context(**capability)
         )
-        return super(PosOrder, capability_order)._process_order(incoming, existing_order)
 
     @api.model
     def _l10n_do_pos_invoices(self, family, refund):

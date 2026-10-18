@@ -74,14 +74,18 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
             }
         )
 
-    def _sync(self, uuid, qty=1, partner=None, refunded_line=None, config=None):
-        """Sync one paid POS order of `qty` B-series goods, a return when `refunded_line` is given."""
+    def _sync(self, uuid, qty=1, partner=None, refunded_line=None, config=None, draft=False):
+        """Sync one paid POS order of `qty` B-series goods, a return when `refunded_line` is given.
+
+        With `draft`, sync it as the register does before payment: unpaid and not yet numbered.
+        """
         config = config or self.main_pos_config
         session = config.current_session_id
         product = self.env["product.product"].search([("name", "=", "B-series good")])
         now = fields.Datetime.to_string(fields.Datetime.now())
         total = round(qty * 118.0, 2)
         line = {
+            "uuid": f"{uuid}-line",
             "product_id": product.id,
             "qty": qty,
             "price_unit": 100,
@@ -101,19 +105,21 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                     "pricelist_id": config.pricelist_id.id,
                     "user_id": self.env.uid,
                     "date_order": now,
-                    "amount_paid": total,
+                    "state": "draft" if draft else "paid",
+                    "amount_paid": 0 if draft else total,
                     "amount_return": 0,
                     "amount_tax": round(total - qty * 100.0, 2),
                     "amount_total": total,
-                    "lines": [Command.create(line)],
-                    "payment_ids": [
-                        Command.create(
-                            {
-                                "amount": total,
-                                "payment_method_id": config.payment_method_ids[:1].id,
-                                "name": now,
-                            }
-                        )
+                    # The register sends JSON lists; core edits a line command in place when a draft is synced again.
+                    "lines": [[0, 0, line]],
+                    "payment_ids": []
+                    if draft
+                    else [
+                        [
+                            0,
+                            0,
+                            {"amount": total, "payment_method_id": config.payment_method_ids[:1].id, "name": now},
+                        ]
                     ],
                 }
             ]
@@ -220,6 +226,39 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
             self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines)
         self.assertNotIsInstance(refusal.exception, RedirectWarning)
         self.assertFalse(self.env["pos.order"].search([("uuid", "=", "b-return")]))
+
+    def test_a_draft_sale_and_return_are_numbered_when_they_are_paid(self):
+        self.main_pos_config.open_ui()
+        final_consumer = self.main_pos_config.company_id.l10n_do_final_consumer_partner_id
+        sale = self._sync("b-sale", draft=True)
+        self.assertEqual((sale.state, sale.account_move), ("draft", self.env["account.move"]))
+        sale = self._sync("b-sale")
+        self.assertEqual((sale.state, sale.l10n_do_pos_fiscal_number), ("paid", "B0200000001"))
+
+        # A return first refused for want of a B04 authorization is paid once it exists.
+        self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
+        self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines, draft=True)
+        with self.assertRaisesRegex(UserError, "^No active B04 authorization"), self.env.cr.savepoint():
+            self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines)
+        replacement = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.main_pos_config.company_id.id,
+                "document_type_id": self.env.ref("l10n_do_fiscal.b04_ncf").id,
+                "sequence_start": 101,
+                "sequence_end": 200,
+                "authorized_on": "2020-01-01",
+                "authority_reference": "DGII-TEST-2",
+            }
+        )
+        replacement.evidence_attachment_id = self.env["ir.attachment"].create(
+            {"name": "dgii.pdf", "raw": b"%PDF", "res_model": replacement._name, "res_id": replacement.id}
+        )
+        replacement.action_activate()
+        refund = self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines)
+        self.assertEqual(
+            (refund.state, refund.l10n_do_pos_fiscal_number, refund.l10n_do_pos_modified_ncf),
+            ("paid", "B0400000101", "B0200000001"),
+        )
 
     def _days_ago(self, days):
         return fields.Date.context_today(self.main_pos_config) - timedelta(days=days)
