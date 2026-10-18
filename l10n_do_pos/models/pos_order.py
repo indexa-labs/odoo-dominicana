@@ -191,6 +191,17 @@ class PosOrder(models.Model):
             return vals
         if len(self) != 1:
             raise UserError(self.env._("Invoice B-series POS sales one at a time."))
+        refusal = self.company_id._l10n_do_pos_b_series_refusal(fields.Date.context_today(self))
+        if refusal and self._l10n_do_pos_is_return():
+            raise UserError(
+                self.env._(
+                    "From %(date)s this company issues only electronic invoices, so this register cannot issue a credit "
+                    "note for a B-series sale. Issue it from the sale's invoice in Invoicing.",
+                    date=format_date(self.env, self.company_id.l10n_do_pos_ecf_only_from),
+                )
+            )
+        if refusal:
+            raise UserError(refusal)
         if self._l10n_do_pos_is_return():
             originals = self.lines.refunded_orderline_id.order_id
             original_invoice = originals.account_move

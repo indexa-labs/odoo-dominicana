@@ -20,6 +20,21 @@ The customer list also looks up the public taxpayer directory (`l10n_do_fiscal`'
 
 B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, taxes included, reaches DOP 250,000, the basis the DGII sets for consumer invoices, and B02 sales in a foreign currency are not supported. The register explains what is missing and opens the customer's details before taking money; the invoice allocator refuses the same cases before assigning a number.
 
+## From the e-CF only date
+
+In **Invoicing › Configuration › Dominican Republic (DGII) › e-CF Only Date and Contingency**, set **e-CF only from** to the date from which the DGII requires the company to issue only e-CF; empty means no restriction. From that date, a B-series register opens and sells only during a contingency that the company declared to the DGII because it cannot issue e-CF. Outside one, opening the register and paying a sale are refused with a message that says why, and the register does not return an earlier B-series sale: issue its credit note from the sale's invoice in Invoicing instead. E-series registers are not affected. Recording this date and the contingency needs the Accounting Administrator role, so a cashier cannot change them.
+
+When the company cannot issue e-CF, declare the contingency in the Oficina Virtual (**Facturación Electrónica › Contingencia FE › Declaración Entrada en Contingencia**). Then record, under **DGII contingency** in the same window, its start date and the reference that identifies it in the Oficina Virtual's **Histórico de Contingencias**; a contingency counts only with both. B-series registers then open and sell from the start date through its 15th calendar day, the most the DGII allows (Decreto 587-24, article 40), and a session still open after that day refuses the next sale. A partial contingency covers only the branches that cannot issue e-CF, so open standby registers only there. When the company can issue e-CF again, declare the exit in the Oficina Virtual (**Declaración Salida de Contingencia**), clear the start date and the reference, close the B-series sessions, and sell on the E-series registers. Within 30 calendar days of the exit, the DGII requires the e-CF that replace the B-series invoices issued during the contingency; this add-on does not send them.
+
+### Preparing a standby B-series register
+
+An E-series register cannot switch to B while any of its e-CF is unresolved, so the fallback is a separate register, prepared before it is needed:
+
+1. Register active B01, B02, and B04 authorizations and their evidence in the country extension. A B-series session does not open without B02 numbers left, and a sale or return without numbers for its document stays unpaid.
+2. Create a register for the same shop, set its fiscal series to **B-series NCF**, and add the payment methods its cashiers take, such as cash and the card terminal's.
+3. Before the e-CF only date, open its session once to check that it opens, then close it without selling. Opening a session does not use an NCF.
+4. Leave it closed. Cashiers open it only once the contingency is recorded.
+
 ## Returns and recovery
 
 A return of a B-series sale is invoiced too: its native credit note reverses the sale's invoice and receives a B04 from the same allocator when it posts. The ticket shows the B04 and the modified NCF of the sale. A return is allowed once the sale's invoice is posted with its NCF, and partial returns each get their own B04.
@@ -30,4 +45,4 @@ When the allocator cannot number a sale or return, for example because its autho
 
 A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.
 
-A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.
+A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Server tests also prove that a B-series register sells before the e-CF only date, and that from that date it does not open without a recorded contingency, sells through the contingency's 15th calendar day, refuses the next sale on the 16th, and does not return a B-series sale. They also prove that an accountant without Settings rights records the e-CF only date and the contingency, and that a cashier cannot. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.

@@ -3,7 +3,7 @@
 
 from odoo.addons.l10n_do_fiscal.tools.install import refuse_open_pos_sessions
 
-from . import models
+from . import models, wizards
 
 
 def pre_init_hook(env):

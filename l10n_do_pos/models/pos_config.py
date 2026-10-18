@@ -89,10 +89,14 @@ class PosConfig(models.Model):
         self.ensure_one()
         if self.l10n_do_pos_fiscal_family != "b":
             return
+        today = fields.Date.context_today(self)
+        refusal = self.company_id._l10n_do_pos_b_series_refusal(today)
+        if refusal:
+            raise UserError(refusal)
         authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
         try:
             authorizations._l10n_do_fiscal_check_numbering(
-                self.company_id, self.env.ref("l10n_do_fiscal.b02_ncf"), fields.Date.context_today(self)
+                self.company_id, self.env.ref("l10n_do_fiscal.b02_ncf"), today
             )
         except RedirectWarning as warning:
             if authorizations.has_access("create"):

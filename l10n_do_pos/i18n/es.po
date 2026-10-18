@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 21:40+0000\n"
-"PO-Revision-Date: 2026-10-17 21:40+0000\n"
+"POT-Creation-Date: 2026-10-18 12:56+0000\n"
+"PO-Revision-Date: 2026-10-18 12:56+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -40,6 +40,21 @@ msgid ""
 "\n"
 "B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, taxes included, reaches DOP 250,000, the basis the DGII sets for consumer invoices, and B02 sales in a foreign currency are not supported. The register explains what is missing and opens the customer's details before taking money; the invoice allocator refuses the same cases before assigning a number.\n"
 "\n"
+"## From the e-CF only date\n"
+"\n"
+"In **Invoicing › Configuration › Dominican Republic (DGII) › e-CF Only Date and Contingency**, set **e-CF only from** to the date from which the DGII requires the company to issue only e-CF; empty means no restriction. From that date, a B-series register opens and sells only during a contingency that the company declared to the DGII because it cannot issue e-CF. Outside one, opening the register and paying a sale are refused with a message that says why, and the register does not return an earlier B-series sale: issue its credit note from the sale's invoice in Invoicing instead. E-series registers are not affected. Recording this date and the contingency needs the Accounting Administrator role, so a cashier cannot change them.\n"
+"\n"
+"When the company cannot issue e-CF, declare the contingency in the Oficina Virtual (**Facturación Electrónica › Contingencia FE › Declaración Entrada en Contingencia**). Then record, under **DGII contingency** in the same window, its start date and the reference that identifies it in the Oficina Virtual's **Histórico de Contingencias**; a contingency counts only with both. B-series registers then open and sell from the start date through its 15th calendar day, the most the DGII allows (Decreto 587-24, article 40), and a session still open after that day refuses the next sale. A partial contingency covers only the branches that cannot issue e-CF, so open standby registers only there. When the company can issue e-CF again, declare the exit in the Oficina Virtual (**Declaración Salida de Contingencia**), clear the start date and the reference, close the B-series sessions, and sell on the E-series registers. Within 30 calendar days of the exit, the DGII requires the e-CF that replace the B-series invoices issued during the contingency; this add-on does not send them.\n"
+"\n"
+"### Preparing a standby B-series register\n"
+"\n"
+"An E-series register cannot switch to B while any of its e-CF is unresolved, so the fallback is a separate register, prepared before it is needed:\n"
+"\n"
+"1. Register active B01, B02, and B04 authorizations and their evidence in the country extension. A B-series session does not open without B02 numbers left, and a sale or return without numbers for its document stays unpaid.\n"
+"2. Create a register for the same shop, set its fiscal series to **B-series NCF**, and add the payment methods its cashiers take, such as cash and the card terminal's.\n"
+"3. Before the e-CF only date, open its session once to check that it opens, then close it without selling. Opening a session does not use an NCF.\n"
+"4. Leave it closed. Cashiers open it only once the contingency is recorded.\n"
+"\n"
 "## Returns and recovery\n"
 "\n"
 "A return of a B-series sale is invoiced too: its native credit note reverses the sale's invoice and receives a B04 from the same allocator when it posts. The ticket shows the B04 and the modified NCF of the sale. A return is allowed once the sale's invoice is posted with its NCF, and partial returns each get their own B04.\n"
@@ -50,7 +65,7 @@ msgid ""
 "\n"
 "A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.\n"
 "\n"
-"A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
+"A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Server tests also prove that a B-series register sells before the e-CF only date, and that from that date it does not open without a recorded contingency, sells through the contingency's 15th calendar day, refuses the next sale on the 16th, and does not return a B-series sale. They also prove that an accountant without Settings rights records the e-CF only date and the contingency, and that a cashier cannot. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
 msgstr ""
 "# Punto de venta dominicano serie B\n"
 "\n"
@@ -64,8 +79,6 @@ msgstr ""
 "\n"
 "Registra las autorizaciones y la evidencia de B01, B02 y B04 de la empresa en la extensión del país. Una caja que una empresa dominicana crea después de la instalación empieza con **NCF de la serie B** y factura en el diario de ventas fiscal de la empresa. Elige la serie en **República Dominicana (DGII)**, en los ajustes del punto de venta, o en la configuración de la caja, antes de abrir su sesión. Una sesión de la serie B solo abre cuando la empresa tiene una autorización B02 activa con números disponibles. Si no, quien puede registrar autorizaciones recibe un link para registrarla, mientras que los cajeros, la dirección de la caja y el autopedido solo muestran el mensaje. Para quitar la serie con el teclado, enfoca la serie seleccionada y usa la tecla Retroceso o Suprimir. La sesión y sus pedidos conservan esa serie. Cambia la configuración solo después de cerrar las sesiones activas y resolver sus resultados fiscales.\n"
 "\n"
-"Cuando el asignador no puede numerar una venta o una devolución, por ejemplo porque falta su autorización o venció, la caja muestra el mensaje del asignador, y el pedido no tiene factura, nota de crédito ni pago registrado. La caja lo conserva como un pedido sin pagar en su lista de pedidos, y la sesión no puede cerrarse hasta que se pague o se elimine. Registra la autorización y luego valida el pedido de nuevo.\n"
-"\n"
 "## Elegir el documento fiscal\n"
 "\n"
 "Cada venta empieza con el consumidor final de la empresa como «Factura de Consumo · B02». El botón Factura está activado y bloqueado, porque toda venta se factura; una venta anónima se factura al consumidor final.\n"
@@ -75,6 +88,21 @@ msgstr ""
 "La lista de clientes también consulta el directorio público de contribuyentes (la búsqueda de contribuyentes de `l10n_do_fiscal`) para los cajeros que pueden crear clientes. Un RNC o una cédula completos se buscan mientras se escriben; un nombre se busca cuando el cajero toca «Buscar en el directorio de contribuyentes» o usa la tecla Enter. Bajo «Directorio de contribuyentes», la lista muestra los contribuyentes que todavía no son clientes en la caja. Al tocar uno, se agrega el cliente con el nombre, la identificación fiscal y el estado en la DGII del directorio, o se carga el cliente que Odoo ya tiene con ese RNC o cédula, se selecciona y se aplica su documento. Una búsqueda de 9 u 11 dígitos que no encuentra ningún cliente ofrece la coincidencia del directorio con un solo toque. Si no se puede agregar el cliente, se abren sus detalles con el RNC por completar. Un cliente cuyo estado en la DGII no es ACTIVO se marca en la lista y al seleccionarlo. La búsqueda es solo orientativa; sin conexión, o cuando el directorio no responde, la lista funciona como antes con una nota breve, y el asignador de facturas igual verifica al comprador.\n"
 "\n"
 "B01 requiere un RNC o una cédula dominicanos válidos. B02 los requiere cuando el total, con impuestos incluidos, llega a RD$ 250,000.00, la base que fija la DGII para las facturas de consumo, y las ventas B02 en moneda extranjera no se admiten. La caja explica qué falta y abre los detalles del cliente antes de cobrar; el asignador de facturas rechaza los mismos casos antes de asignar un número.\n"
+"\n"
+"## Desde la fecha de solo e-CF\n"
+"\n"
+"En **Facturación › Configuración › República Dominicana (DGII) › Fecha de solo e-CF y contingencia**, pon en **Solo e-CF desde** la fecha desde la que la DGII exige a la empresa emitir solo e-CF; si la dejas vacía, no hay restricción. Desde esa fecha, una caja de la serie B solo abre y vende durante una contingencia que la empresa declaró a la DGII porque no puede emitir e-CF. Fuera de una contingencia, la caja no abre ni cobra una venta, y muestra un mensaje con el motivo; tampoco hace la devolución de una venta anterior de la serie B: haz su nota de crédito desde la factura de la venta, en Facturación. Las cajas de la serie E no cambian. Para registrar esta fecha y la contingencia necesitas el rol Administrador de Contabilidad, así que un cajero no puede cambiarlas.\n"
+"\n"
+"Cuando la empresa no pueda emitir e-CF, declara la contingencia en la Oficina Virtual (**Facturación Electrónica › Contingencia FE › Declaración Entrada en Contingencia**). Luego registra en **Contingencia ante la DGII**, en la misma ventana, su fecha de inicio y la referencia que la identifica en el **Histórico de Contingencias** de la Oficina Virtual; una contingencia solo cuenta con ambos datos. Las cajas de la serie B abren y venden desde la fecha de inicio hasta su día calendario 15, el máximo que permite la DGII (Decreto 587-24, artículo 40), y una sesión que siga abierta después de ese día rechaza la siguiente venta. Una contingencia parcial cubre solo las sucursales que no pueden emitir e-CF, así que abre las cajas de reserva solo allí. Cuando la empresa pueda emitir e-CF de nuevo, declara la salida en la Oficina Virtual (**Declaración Salida de Contingencia**), borra la fecha de inicio y la referencia, cierra las sesiones de la serie B y vende en las cajas de la serie E. En los 30 días calendario siguientes a la salida, la DGII exige los e-CF que reemplazan las facturas de la serie B emitidas durante la contingencia; este módulo no los envía.\n"
+"\n"
+"### Preparar una caja de reserva de la serie B\n"
+"\n"
+"Una caja de la serie E no puede pasar a la serie B mientras alguno de sus e-CF siga sin resolver, así que la alternativa es otra caja, preparada antes de necesitarla:\n"
+"\n"
+"1. Registra autorizaciones B01, B02 y B04 activas, con su evidencia, en la extensión del país. Una sesión de la serie B no abre sin números B02 disponibles, y una venta o devolución sin números para su documento queda sin pagar.\n"
+"2. Crea una caja para la misma tienda, elige **NCF de la serie B** como su serie fiscal y agrégale los métodos de pago que reciben sus cajeros, como el efectivo y el de la terminal de tarjeta.\n"
+"3. Antes de la fecha de solo e-CF, abre su sesión una vez para comprobar que abre y ciérrala sin vender. Abrir una sesión no usa ningún NCF.\n"
+"4. Déjala cerrada. Los cajeros la abren solo cuando la contingencia esté registrada.\n"
 "\n"
 "## Devoluciones y recuperación\n"
 "\n"
@@ -86,7 +114,7 @@ msgstr ""
 "\n"
 "Una sincronización repetida de un pedido pagado conserva su factura y su NCF. Desinstalar el módulo se rechaza mientras haya una sesión B activa o una venta B sin pagar o a la espera de su factura.\n"
 "\n"
-"Un recorrido en el navegador demuestra que un cajero factura a un cliente con RNC como B01 y que la factura recibe el siguiente NCF; las pruebas del servidor demuestran que las devoluciones parciales reciben notas de crédito B04 que modifican el B02, que la sesión se cierra después, y que una nota de crédito de administración de un B01 recibe un B04. Las verificaciones locales de numeración y contabilidad no establecen la aceptación de la DGII ni que el sistema esté listo para emitir sin conexión.\n"
+"Un recorrido en el navegador demuestra que un cajero factura a un cliente con RNC como B01 y que la factura recibe el siguiente NCF; las pruebas del servidor demuestran que las devoluciones parciales reciben notas de crédito B04 que modifican el B02, que la sesión se cierra después, y que una nota de crédito de administración de un B01 recibe un B04. Las pruebas del servidor también demuestran que una caja de la serie B vende antes de la fecha de solo e-CF y que, desde esa fecha, no abre sin una contingencia registrada, vende hasta el día calendario 15 de la contingencia, rechaza la siguiente venta el día 16 y no hace la devolución de una venta de la serie B. También demuestran que un contador sin permisos de Ajustes registra la fecha de solo e-CF y la contingencia, y que un cajero no puede. Las verificaciones locales de numeración y contabilidad no establecen la aceptación de la DGII ni que el sistema esté listo para emitir sin conexión.\n"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -343,15 +371,42 @@ msgid "Contact"
 msgstr "Contacto"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_start
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__l10n_do_pos_contingency_start
+msgid "Contingency start"
+msgstr "Inicio de la contingencia"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Customer details needed"
 msgstr "Faltan datos del cliente"
 
 #. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "DGII contingency"
+msgstr "Contingencia ante la DGII"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "Discard"
+msgstr "Descartar"
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__display_name
@@ -430,9 +485,43 @@ msgstr ""
 "Para ventas de RD$ 250,000.00 o más, agrega el RNC o la cédula del cliente."
 
 #. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/res_company.py:0
+msgid ""
+"From %(date)s this company issues only electronic invoices, so a B-series "
+"register sells only during a DGII contingency recorded in Invoicing. Sell on"
+" an E-series register."
+msgstr ""
+"Desde el %(date)s esta empresa solo emite facturas electrónicas, así que una"
+" caja de la serie B solo vende durante una contingencia ante la DGII "
+"registrada en Facturación. Vende en una caja de la serie E."
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"From %(date)s this company issues only electronic invoices, so this register"
+" cannot issue a credit note for a B-series sale. Issue it from the sale's "
+"invoice in Invoicing."
+msgstr ""
+"Desde el %(date)s esta empresa solo emite facturas electrónicas, así que "
+"esta caja no puede hacer la nota de crédito de una venta de la serie B. "
+"Hazla desde la factura de la venta, en Facturación."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__ecf_only_from
+msgid ""
+"From this date, B-series registers sell only during a DGII contingency "
+"recorded here."
+msgstr ""
+"Desde esta fecha, las cajas de la serie B solo venden durante una "
+"contingencia ante la DGII registrada aquí."
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__id
@@ -443,6 +532,15 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__id
 msgid "ID"
 msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_reference
+#: model:ir.model.fields,help:l10n_do_pos.field_res_company__l10n_do_pos_contingency_reference
+msgid ""
+"Identifies the declaration in the Oficina Virtual's contingency history."
+msgstr ""
+"Identifica la declaración en el Histórico de Contingencias de la Oficina "
+"Virtual."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__05
@@ -494,6 +592,16 @@ msgid "L10N Do Pos Fiscal Status Message"
 msgstr "Mensaje del estado fiscal del punto de venta"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_l10n_latam_document_type
 msgid "Latam Document Type"
 msgstr "Tipo de documento LATAM"
@@ -539,6 +647,12 @@ msgid "Nota de Crédito"
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_reference
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__l10n_do_pos_contingency_reference
+msgid "Oficina Virtual reference"
+msgstr "Referencia en la Oficina Virtual"
+
+#. module: l10n_do_pos
 #: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
 msgid "Operating income (non-financial)"
 msgstr "Ingresos por operaciones (no financieros)"
@@ -574,6 +688,15 @@ msgid "Point of Sale Session"
 msgstr "Sesión del punto de venta"
 
 #. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid ""
+"Record the contingency you declared in the Oficina Virtual. B-series "
+"registers sell for 15 calendar days from its start."
+msgstr ""
+"Registra la contingencia que declaraste en la Oficina Virtual. Las cajas de "
+"la serie B venden durante 15 días calendario desde su inicio."
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Refund"
@@ -605,6 +728,11 @@ msgstr ""
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Return a sale"
 msgstr "Devolver una venta"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "Save"
+msgstr "Guardar"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -661,6 +789,17 @@ msgid "Taxpayer directory"
 msgstr "Directorio de contribuyentes"
 
 #. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/res_company.py:0
+msgid ""
+"The DGII contingency declared on %(start)s covered sales through %(end)s, "
+"the 15 calendar days the DGII allows. Sell on an E-series register."
+msgstr ""
+"La contingencia ante la DGII declarada el %(start)s cubrió las ventas hasta "
+"el %(end)s, los 15 días calendario que permite la DGII. Vende en una caja de"
+" la serie E."
+
+#. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.view_partner_form_pos_ui_l10n_do_pos
 msgid "The DGII lists this taxpayer as"
 msgstr "La DGII registra a este contribuyente como"
@@ -695,6 +834,16 @@ msgid ""
 msgstr ""
 "El RNC o la cédula del cliente no es válido. Corrígelo para emitir una "
 "Factura de Crédito Fiscal."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_start
+#: model:ir.model.fields,help:l10n_do_pos.field_res_company__l10n_do_pos_contingency_start
+msgid ""
+"The day the company declared, in the Oficina Virtual, that it cannot issue "
+"e-CF."
+msgstr ""
+"El día en que la empresa declaró en la Oficina Virtual que no puede emitir "
+"e-CF."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_valid_through
@@ -770,3 +919,21 @@ msgstr "Con la serie fiscal B o E, la propina se registra antes del pago."
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "You can only refund products from the same order."
 msgstr "Solo puedes devolver productos del mismo pedido."
+
+#. module: l10n_do_pos
+#: model:ir.actions.act_window,name:l10n_do_pos.action_ecf_contingency
+#: model:ir.ui.menu,name:l10n_do_pos.menu_ecf_contingency
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "e-CF Only Date and Contingency"
+msgstr "Fecha de solo e-CF y contingencia"
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_l10n_do_pos_ecf_contingency
+msgid "e-CF only date and DGII contingency"
+msgstr "Fecha de solo e-CF y contingencia ante la DGII"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__ecf_only_from
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__l10n_do_pos_ecf_only_from
+msgid "e-CF only from"
+msgstr "Solo e-CF desde"
