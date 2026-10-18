@@ -7,6 +7,7 @@ PAYMENT_FORMS = [
     ("gift", "Gift voucher or certificate"),
     ("other", "Other"),
 ]
+ECF_APP_URL = "https://apps.odoo.com/apps/modules/20.0/l10n_do_timbro"
 
 
 class AccountJournal(models.Model):
@@ -27,19 +28,16 @@ class AccountJournal(models.Model):
     )
 
     def _get_onboarding_action_data(self):
-        """A Dominican sales journal's e-invoicing step installs Timbro, then opens its settings."""
+        """A Dominican sales journal's e-invoicing step opens an e-CF add-on's page on the Odoo Apps Store.
+
+        It installs nothing. An installed e-CF add-on replaces the step with its own.
+        """
         self.ensure_one()
-        timbro = self.env["ir.module.module"]._get("l10n_do_timbro")
-        if self.country_code != "DO" or not timbro:
+        if self.country_code != "DO":
             return super()._get_onboarding_action_data()
-        if timbro.state != "installed":
-            return {
-                "title": self.env._("Activate E-Invoicing"),
-                "action": self.env.ref("l10n_do_fiscal.action_activate_timbro")._get_action_dict(),
-            }
         return {
-            "title": self.env._("E-Invoicing Settings"),
-            "action": self.env.ref("account.action_account_config")._get_action_dict(),
+            "title": self.env._("Activate E-Invoicing"),
+            "action": {"type": "ir.actions.act_url", "url": ECF_APP_URL, "target": "new"},
         }
 
     @api.depends("type")

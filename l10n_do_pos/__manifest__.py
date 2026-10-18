@@ -1,11 +1,11 @@
 {
     "name": "POS B-series NCF",
     "summary": "Assigns B-series NCFs online to sales in Odoo's point of sale",
-    "version": "20.0.2.3.0",
+    "version": "20.0.2.3.1",
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
-    "website": "https://timbro.do",
+    "website": "https://indexa.do",
     "countries": ["do"],
     "depends": ["point_of_sale", "l10n_do_fiscal"],
     "data": [

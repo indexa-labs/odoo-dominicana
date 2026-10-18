@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 21:40+0000\n"
-"PO-Revision-Date: 2026-10-17 21:40+0000\n"
+"POT-Creation-Date: 2026-10-18 21:46+0000\n"
+"PO-Revision-Date: 2026-10-18 21:46+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -20,7 +20,7 @@ msgstr ""
 msgid ""
 "# DGII Taxes and NCF\n"
 "\n"
-"This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs without Timbro.\n"
+"This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs.\n"
 "\n"
 "It installs on an Odoo 20 Community database that already has data, such as customers, taxes, and posted invoices; see [Installing on a database with data](#installing-on-a-database-with-data). There is no migration from earlier builds of these add-ons.\n"
 "\n"
@@ -64,8 +64,6 @@ msgid ""
 "\n"
 "A company still named \"My Company\" whose RNC was entered elsewhere is looked up when its form opens. When the DGII lists the company as anything but ACTIVO, the form shows a warning. The directory has no address, so the lookup never fills the street, city, phone, email, or logo; enter them on the form.\n"
 "\n"
-"The Timbro settings send the user to this form when the company has no RNC, and then show the company name and RNC that Timbro connects.\n"
-"\n"
 "A contact abroad keeps Partner Autocomplete's suggestions when that add-on is installed; a Dominican contact, or one without a country, uses this lookup instead, so only one list of suggestions appears. Companies outside the Dominican Republic keep Partner Autocomplete.\n"
 "\n"
 "### What is sent and when\n"
@@ -74,11 +72,11 @@ msgid ""
 "\n"
 "Each request waits at most 2 seconds to connect and 3 seconds for the answer. Each Odoo worker keeps answers for 60 seconds and never keeps errors. When the directory asks Odoo to wait, every lookup waits until the time it gives; after three failures in a row, lookups pause for 30 seconds; and each user can make 30 directory requests a minute. The suggestions then say briefly why nothing was found, and the contact can still be saved as typed. A taxpayer the directory does not list may still be registered with the DGII.\n"
 "\n"
-"The lookup is advisory. It is not a DGII certification and does not prove compliance; Timbro verifies the buyer again when it issues an e-CF. Only users who can create contacts can look up taxpayers.\n"
+"The lookup is advisory. It is not a DGII certification and does not prove compliance. Only users who can create contacts can look up taxpayers.\n"
 msgstr ""
 "# Impuestos DGII y NCF\n"
 "\n"
-"Este módulo LGPL-3 extiende la localización `l10n_do` de Odoo con las reglas y los ajustes dominicanos, y asigna NCF de serie B sin Timbro.\n"
+"Este módulo LGPL-3 extiende la localización `l10n_do` de Odoo con las reglas y los ajustes dominicanos, y asigna NCF de serie B.\n"
 "\n"
 "Se instala en una base de datos de Odoo 20 Community que ya tiene datos, como clientes, impuestos y facturas registradas; consulta [Instalación en una base de datos con datos](#instalación-en-una-base-de-datos-con-datos). No hay migración desde versiones anteriores de estos módulos.\n"
 "\n"
@@ -122,8 +120,6 @@ msgstr ""
 "\n"
 "Una empresa que todavía se llama «My Company» y cuyo RNC se escribió en otro lugar se busca al abrir su formulario. Cuando la DGII indica que la empresa tiene un estado distinto de ACTIVO, el formulario muestra una advertencia. El directorio no tiene dirección, así que la búsqueda nunca llena la calle, la ciudad, el teléfono, el correo electrónico ni el logo; escríbelos en el formulario.\n"
 "\n"
-"Los ajustes de Timbro te envían a este formulario cuando la empresa no tiene RNC, y luego muestran el nombre y el RNC de la empresa que Timbro conecta.\n"
-"\n"
 "Un contacto en el extranjero conserva las sugerencias de Partner Autocomplete cuando ese módulo está instalado; un contacto dominicano, o uno sin país, usa esta búsqueda, así que solo aparece una lista de sugerencias. Las empresas fuera de la República Dominicana conservan Partner Autocomplete.\n"
 "\n"
 "### Qué se envía y cuándo\n"
@@ -132,7 +128,7 @@ msgstr ""
 "\n"
 "Cada solicitud espera como máximo 2 segundos para conectarse y 3 segundos para recibir la respuesta. Cada worker de Odoo guarda las respuestas durante 60 segundos y nunca guarda los errores. Cuando el directorio pide a Odoo que espere, toda búsqueda espera hasta el momento que indica; después de tres fallos seguidos, las búsquedas se pausan por 30 segundos; y cada usuario puede hacer 30 solicitudes al directorio por minuto. Entonces las sugerencias dicen brevemente por qué no se encontró nada, y el contacto igual se puede guardar como se escribió. Un contribuyente que el directorio no lista puede estar registrado igualmente en la DGII.\n"
 "\n"
-"La búsqueda es solo orientativa. No es una certificación de la DGII ni prueba el cumplimiento; Timbro vuelve a verificar al comprador cuando emite un e-CF. Solo los usuarios que pueden crear contactos pueden buscar contribuyentes.\n"
+"La búsqueda es solo orientativa. No es una certificación de la DGII ni prueba el cumplimiento. Solo los usuarios que pueden crear contactos pueden buscar contribuyentes.\n"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -275,7 +271,6 @@ msgstr "Activar"
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_journal.py:0
-#: model:ir.actions.server,name:l10n_do_fiscal.action_activate_timbro
 msgid "Activate E-Invoicing"
 msgstr "Activar la facturación electrónica"
 
@@ -845,12 +840,6 @@ msgstr "Descargar TXT"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Draft"
 msgstr "Borrador"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_journal.py:0
-msgid "E-Invoicing Settings"
-msgstr "Ajustes de facturación electrónica"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
