@@ -23,6 +23,14 @@ class DominicanBuyerDocumentTests(TransactionCase):
     def _buyer(self, **values):
         return self.env["res.partner"].create({"name": "Comprador", **values})
 
+    def test_a_vendor_bill_proposes_the_series_its_supplier_issues(self):
+        ordinary = self._buyer(name="Proveedor ordinario", vat="101850043")
+        electronic = self._buyer(name="Proveedor electrónico", vat="131793916", l10n_do_dgii_electronic_issuer=True)
+        for supplier, prefix in ((ordinary, "B01"), (electronic, "E31")):
+            with self.subTest(supplier=supplier.name):
+                bill = self.env["account.move"].create({"move_type": "in_invoice", "partner_id": supplier.id})
+                self.assertEqual(bill.l10n_latam_document_type_id.doc_code_prefix, prefix)
+
     def test_the_customer_default_proposes_the_invoice_document(self):
         buyer = self._buyer(vat="101850043", l10n_do_default_document="consumer")
         move = self.env["account.move"].create({"move_type": "out_invoice", "partner_id": buyer.id})

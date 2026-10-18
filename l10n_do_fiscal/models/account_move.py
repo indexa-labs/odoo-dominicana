@@ -170,6 +170,22 @@ class AccountMove(models.Model):
             document_type = move._l10n_do_proposed_document_type()
             if document_type:
                 move.l10n_latam_document_type_id = document_type
+        for bill in self.filtered(
+            lambda record: (
+                record.state == "draft"
+                and record.country_code == "DO"
+                and record.l10n_latam_use_documents
+                and record.move_type == "in_invoice"
+                and record.partner_id
+            )
+        ):
+            # A supplier's bill carries the series that supplier issues, which the DGII lookup records.
+            prefix = "E31" if bill.partner_id.commercial_partner_id.l10n_do_dgii_electronic_issuer else "B01"
+            document_type = bill.l10n_latam_available_document_type_ids._origin.filtered(
+                lambda available, prefix=prefix: available.doc_code_prefix == prefix
+            )[:1]
+            if document_type:
+                bill.l10n_latam_document_type_id = document_type
         return result
 
     @api.depends("l10n_latam_document_type_id", "partner_id.commercial_partner_id.l10n_do_dgii_electronic_issuer")
