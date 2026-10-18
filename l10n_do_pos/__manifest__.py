@@ -1,5 +1,5 @@
 {
-    "name": "Point of Sale with B-series NCF",
+    "name": "POS B-series NCF",
     "summary": "Assigns B-series NCFs online to sales in Odoo's point of sale",
     "version": "20.0.2.2.3",
     "category": "Point of Sale",
