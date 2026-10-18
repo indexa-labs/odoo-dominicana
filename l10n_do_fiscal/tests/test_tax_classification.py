@@ -1,4 +1,5 @@
 from odoo import Command
+from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import SQL, convert_file
 
@@ -160,6 +161,39 @@ class DominicanTaxClassificationTests(TransactionCase):
         )
         [tax_line] = bill.line_ids.filtered("tax_line_id")
         self.assertEqual((tax_line.account_id, tax_line.balance), (office, 180))
+
+    def test_a_supplier_withholding_is_taken_whole_at_payment_not_on_the_bill(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "purchase")], limit=1
+        )
+        journal.l10n_latam_use_documents = False
+        taxes = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral")
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "journal_id": journal.id,
+                "partner_id": self.env["res.partner"].create({"name": "Consultora"}).id,
+                "invoice_date": "2026-10-15",
+                "invoice_line_ids": [
+                    Command.create(
+                        {"name": "Consultoría", "quantity": 1, "price_unit": 1000, "tax_ids": [Command.set(taxes.ids)]}
+                    )
+                ],
+            }
+        )
+        bill.action_post()
+        self.assertEqual((bill.amount_total, bill.withholding_total_amount_currency), (1180, 54))
+
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=bill.ids)
+            .create({})
+        )
+        with Form(register) as form:
+            form.withhold = "withhold_pay"
+            form.withholding_outstanding_account_id = self.chart.ref("l10n_do_21030201")
+            form.amount = 500
+        self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
 
 
 @tagged("post_install", "-at_install")
