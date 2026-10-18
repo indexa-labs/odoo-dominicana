@@ -137,6 +137,16 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
         self.assertRegex(receipt, r"NCF: </strong>\s*<span>B0100000001<")
         self.assertRegex(receipt, r"Valid until: </strong>\s*<span>12/31/2099<")
 
+    def test_a_refused_return_goes_back_to_payment(self):
+        # Any refusal at sync will do; a return without an active B04 authorization is one.
+        self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
+        self.start_pos_tour("l10n_do_pos_refused_return_stays_unpaid", pos_config=self.main_pos_config)
+        self.assertFalse(
+            self.env["pos.order"].search(
+                [("config_id", "=", self.main_pos_config.id), ("is_refund", "=", True), ("state", "!=", "draft")]
+            )
+        )
+
     def test_a_register_created_after_install_invoices_its_first_b02_sale(self):
         company = self.main_pos_config.company_id
         fiscal = company._l10n_do_fiscal_default_sales_journal()

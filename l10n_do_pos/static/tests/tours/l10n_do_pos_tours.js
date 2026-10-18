@@ -4,6 +4,7 @@ import * as FeedbackScreen from "@point_of_sale/../tests/pos/tours/utils/feedbac
 import * as PartnerList from "@point_of_sale/../tests/pos/tours/utils/partner_list_util";
 import * as PaymentScreen from "@point_of_sale/../tests/pos/tours/utils/payment_screen_util";
 import * as ProductScreen from "@point_of_sale/../tests/pos/tours/utils/product_screen_util";
+import * as TicketScreen from "@point_of_sale/../tests/pos/tours/utils/ticket_screen_util";
 import { registry } from "@web/core/registry";
 
 registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
@@ -44,6 +45,37 @@ registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
                 content: "the receipt screen shows the sale's fiscal document and NCF",
                 trigger:
                     ".feedback-screen .o_l10n_do_fiscal_document:contains('Factura de Crédito Fiscal · B01'):contains('B0100000001')",
+            },
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("l10n_do_pos_refused_return_stays_unpaid", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickDisplayedProduct("B-series good"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            FeedbackScreen.isShown(),
+            FeedbackScreen.clickNextOrder(),
+            Chrome.clickOrders(),
+            TicketScreen.selectFilter("Active"),
+            TicketScreen.selectFilter("Paid"),
+            TicketScreen.selectOrder("0001"),
+            TicketScreen.confirmRefund(),
+            PaymentScreen.isShown(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            {
+                content: "Odoo refuses the return when it syncs",
+                trigger: ".modal .modal-body",
+            },
+            Dialog.confirm(),
+            {
+                content: "the refused return stays on the payment screen instead of showing it as paid",
+                trigger: ".payment-screen",
             },
         ].flat(),
 });

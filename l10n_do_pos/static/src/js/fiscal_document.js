@@ -327,6 +327,13 @@ patch(GeneratePrinterData.prototype, {
 });
 
 patch(FeedbackScreen.prototype, {
+    async _afterWaitFinished() {
+        // Odoo refused the sale and put it back in draft: return to payment instead of showing it as paid.
+        if (this.currentOrder?.state === "draft") {
+            return this.pos.editPayment(this.currentOrder);
+        }
+        return super._afterWaitFinished(...arguments);
+    },
     /** The fiscal document and NCF of a paid B-series sale, once its invoice is posted. */
     get l10nDoFiscalDocument() {
         const order = this.currentOrder;
