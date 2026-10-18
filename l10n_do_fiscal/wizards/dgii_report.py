@@ -10,8 +10,9 @@ from odoo.fields import Domain
 from odoo.tools import float_repr
 from odoo.tools.binary import BinaryBytes
 
+from ..models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
+
 # Norma General 10-18: a consumer invoice is reported in the 607 only from this value, with the buyer's identity.
-CONSUMER_THRESHOLD = 250000.0
 CONSUMER_DOCUMENT_CODES = ("02", "32")
 
 PAYMENT_FORMS = ("cash", "bank", "card", "credit", "gift", "swap", "other")
@@ -187,7 +188,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             total = move.company_id.currency_id.round(abs(move.amount_total_signed))
             is_consumer = move.l10n_latam_document_type_id.code in CONSUMER_DOCUMENT_CODES
             is_note = move.move_type == "out_refund" or bool(move.debit_origin_id)
-            if is_consumer and not is_note and total < CONSUMER_THRESHOLD:
+            if is_consumer and not is_note and total < CONSUMER_IDENTITY_THRESHOLD_DOP:
                 continue  # Summarized in the Oficina Virtual, not listed.
             entries.append((move.invoice_date, ncf, move, total))
         rows = []
@@ -207,7 +208,9 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
 
         buyer_id, id_type = self._buyer_identity(move)
         original_is_consumer = original.l10n_latam_document_type_id.code in CONSUMER_DOCUMENT_CODES
-        id_optional = (is_refund or move.debit_origin_id) and original_is_consumer and untaxed < CONSUMER_THRESHOLD
+        id_optional = (
+            (is_refund or move.debit_origin_id) and original_is_consumer and untaxed < CONSUMER_IDENTITY_THRESHOLD_DOP
+        )
         if not buyer_id and not id_optional:
             issues.append(self.env._("%s: the customer needs an RNC, cédula, or passport number.", ncf))
             return None

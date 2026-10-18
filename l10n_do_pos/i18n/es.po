@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 21:27+0000\n"
-"PO-Revision-Date: 2026-10-17 21:27+0000\n"
+"POT-Creation-Date: 2026-10-17 21:40+0000\n"
+"PO-Revision-Date: 2026-10-17 21:40+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -24,7 +24,7 @@ msgid ""
 "\n"
 "## Installation\n"
 "\n"
-"Install it on an Odoo Community 20.0 database that already has point of sale sales. The install is refused while a Dominican register has an open session, because a session keeps its fiscal route and invoice journal from when it opened; close the sessions and install again. Registers whose invoice journal has posted entries, where Odoo does not allow documents, move to the company's fiscal sales journal that `l10n_do_fiscal` creates, and a register with a journal in a foreign currency keeps its own. Sales already paid are not changed. There is no upgrade path from earlier builds of these add-ons.\n"
+"Install it on an Odoo Community 20.0 database that already has point of sale sales. The install is refused while a Dominican register has an open session, because a session keeps its fiscal series and invoice journal from when it opened; close the sessions and install again. Registers whose invoice journal has posted entries, where Odoo does not allow documents, move to the company's fiscal sales journal that `l10n_do_fiscal` creates, and a register with a journal in a foreign currency keeps its own. Sales already paid are not changed. There is no upgrade path from earlier builds of these add-ons.\n"
 "\n"
 "Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.\n"
 "\n"
@@ -148,7 +148,7 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid ""
 "A POS order can only be recovered within its original configuration and "
 "company."
@@ -158,26 +158,26 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A POS order keeps its original fiscal series."
 msgstr "El pedido del punto de venta conserva su serie fiscal original."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A POS order must belong to its session company."
 msgstr ""
 "El pedido del punto de venta debe pertenecer a la empresa de su sesión."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A POS order must keep its original company."
 msgstr "El pedido del punto de venta debe conservar su empresa original."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A POS order must keep its original fiscal series and company."
 msgstr ""
 "El pedido del punto de venta debe conservar su serie fiscal y empresa "
@@ -185,14 +185,14 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A POS refund must stay within its original configuration and company."
 msgstr ""
 "La devolución debe permanecer en su configuración y empresa originales."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A POS return must keep the fiscal series of a single paid sale."
 msgstr ""
 "La devolución del punto de venta debe conservar la serie fiscal de una sola "
@@ -206,7 +206,7 @@ msgstr "La sesión conserva la serie fiscal seleccionada al abrirse."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A paid POS sale cannot be detached from its accounting session."
 msgstr ""
 "No se puede separar una venta pagada del punto de venta de su sesión "
@@ -214,7 +214,7 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "A recovered POS order must have an active accounting session."
 msgstr ""
 "El pedido recuperado del punto de venta debe tener una sesión contable "
@@ -462,7 +462,7 @@ msgstr "Factura las ventas de la serie B del punto de venta una a una."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "Invoice sales with different income types separately."
 msgstr "Factura por separado las ventas con tipos de ingreso distintos."
 
@@ -484,8 +484,8 @@ msgstr ""
 "sesión del punto de venta."
 
 #. module: l10n_do_pos
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_route_available
-msgid "L10N Do Pos Fiscal Route Available"
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_series_available
+msgid "L10N Do Pos Fiscal Series Available"
 msgstr "Serie fiscal disponible en el punto de venta"
 
 #. module: l10n_do_pos
@@ -634,7 +634,7 @@ msgstr "Selecciona una sesión válida para la venta de la serie B."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "Select a valid POS session for this order."
 msgstr "Selecciona una sesión válida para este pedido del punto de venta."
 
@@ -648,7 +648,7 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "Set up the company's final consumer before using this POS."
 msgstr ""
 "Configura el consumidor final de la empresa antes de usar este punto de "
@@ -707,7 +707,7 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "The fiscal series of the order is determined from its session."
 msgstr "La serie fiscal del pedido se determina desde su sesión."
 
@@ -720,7 +720,7 @@ msgstr "La serie fiscal del punto de venta se selecciona en su configuración."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "The income type of a paid POS sale cannot be changed."
 msgstr ""
 "El tipo de ingreso de una venta pagada del punto de venta no se puede "
@@ -749,7 +749,7 @@ msgstr ""
 #. module: l10n_do_pos
 #. odoo-javascript
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Use Refund from the orders list to return a sale."
 msgstr "Usa Reembolso en la lista de órdenes para devolver una venta."
@@ -767,6 +767,6 @@ msgstr "Con la serie fiscal B o E, la propina se registra antes del pago."
 
 #. module: l10n_do_pos
 #. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_route.py:0
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "You can only refund products from the same order."
 msgstr "Solo puedes devolver productos del mismo pedido."

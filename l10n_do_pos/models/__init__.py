@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 # Shared POS routing registers before the B-series order behavior that extends it.
-from . import pos_order_route
+from . import pos_order_series
 from . import (
     account_journal,
     account_move,

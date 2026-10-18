@@ -6,11 +6,11 @@
         <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//setting[field[@name='default_partner_id']]" position="after">
-                <field name="l10n_do_pos_fiscal_route_available" invisible="1"/>
+                <field name="l10n_do_pos_fiscal_series_available" invisible="1"/>
                 <setting id="l10n_do_pos_fiscal_family_setting"
                          string="Fiscal series"
                          help="B uses the NCF the DGII authorized."
-                         invisible="not l10n_do_pos_fiscal_route_available">
+                         invisible="not l10n_do_pos_fiscal_series_available">
                     <field name="l10n_do_pos_fiscal_family" widget="badges_selection"/>
                 </setting>
             </xpath>

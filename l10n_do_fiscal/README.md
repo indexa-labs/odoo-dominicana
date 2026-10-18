@@ -18,7 +18,7 @@ Odoo does not allow documents in a journal with posted entries, so the install l
 
 An upgrade of the add-on makes the last two changes as well, so companies set up with an earlier version get them.
 
-The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal route and invoice journal from when it opened. Close the session and install again.
+The install is refused while a Dominican point of sale has an open session, because a session keeps its fiscal series and invoice journal from when it opened. Close the session and install again.
 
 ## Taxpayer lookup
 

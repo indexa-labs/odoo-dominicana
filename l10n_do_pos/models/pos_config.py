@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
+from odoo.addons.l10n_do_fiscal.models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 
@@ -13,7 +14,7 @@ class PosConfig(models.Model):
         string="Fiscal series",
         copy=False,
     )
-    l10n_do_pos_fiscal_route_available = fields.Boolean(compute="_compute_l10n_do_pos_fiscal_route_available")
+    l10n_do_pos_fiscal_series_available = fields.Boolean(compute="_compute_l10n_do_pos_fiscal_series_available")
 
     @api.model
     def default_get(self, fields):
@@ -27,10 +28,24 @@ class PosConfig(models.Model):
     def _l10n_do_pos_default_fiscal_family(self, company):
         return "b" if company.account_fiscal_country_id.code == "DO" else False
 
+    def _l10n_do_consumer_identity_threshold(self):
+        """The DGII's consumer identity threshold in the register's currency."""
+        self.ensure_one()
+        return self.env.ref("base.DOP")._convert(
+            CONSUMER_IDENTITY_THRESHOLD_DOP, self.currency_id, self.company_id, fields.Date.context_today(self)
+        )
+
+    @api.model
+    def _load_pos_data_read(self, records, config):
+        result = super()._load_pos_data_read(records, config)
+        if result and config.l10n_do_pos_fiscal_family:
+            result[0]["_l10n_do_consumer_identity_threshold"] = config._l10n_do_consumer_identity_threshold()
+        return result
+
     @api.depends("company_id.account_fiscal_country_id")
-    def _compute_l10n_do_pos_fiscal_route_available(self):
+    def _compute_l10n_do_pos_fiscal_series_available(self):
         for config in self:
-            config.l10n_do_pos_fiscal_route_available = config.company_id.account_fiscal_country_id.code == "DO"
+            config.l10n_do_pos_fiscal_series_available = config.company_id.account_fiscal_country_id.code == "DO"
 
     @api.constrains("l10n_do_pos_fiscal_family", "set_tip_after_payment")
     def _check_l10n_do_pos_tip_timing(self):
@@ -110,7 +125,7 @@ class PosConfig(models.Model):
                 if new_family == config.l10n_do_pos_fiscal_family:
                     continue
                 unresolved_orders = self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain())
-                if unresolved_orders.filtered(lambda order: order._l10n_do_pos_fiscal_route_is_unresolved()):
+                if unresolved_orders.filtered(lambda order: order._l10n_do_pos_fiscal_series_is_unresolved()):
                     raise UserError(self.env._("Resolve pending fiscal documents before changing the fiscal series."))
         return super().write(vals)
 

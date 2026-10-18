@@ -8,8 +8,8 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 _PROCESS_ORDER_CAPABILITY = object()
 _PROCESS_ORDER_CAPABILITY_KEY = "_l10n_do_pos_process_order_capability"
 _PROCESS_ORDER_SOURCE_SESSION_KEY = "_l10n_do_pos_process_order_source_session_id"
-_ROUTE_WRITE_CAPABILITY = object()
-_ROUTE_WRITE_CAPABILITY_KEY = "_l10n_do_pos_route_write_capability"
+_SERIES_WRITE_CAPABILITY = object()
+_SERIES_WRITE_CAPABILITY_KEY = "_l10n_do_pos_series_write_capability"
 
 
 class PosOrder(models.Model):
@@ -56,7 +56,7 @@ class PosOrder(models.Model):
         help="Kept only when Odoo's recovery moves an order to another POS session.",
     )
 
-    def _l10n_do_pos_fiscal_route_is_unresolved(self):
+    def _l10n_do_pos_fiscal_series_is_unresolved(self):
         """Tell configuration routing whether this live POS order still needs a decision."""
         self.ensure_one()
         return bool(self.l10n_do_pos_fiscal_family and self.state in {"draft", "paid"})
@@ -91,7 +91,7 @@ class PosOrder(models.Model):
                 source_session = self._l10n_do_pos_checked_session(source_session_id)
                 if not session:
                     raise UserError(self.env._("A recovered POS order must have an active accounting session."))
-                self._l10n_do_pos_check_same_route(source_session, session)
+                self._l10n_do_pos_check_same_series(source_session, session)
                 family = source_session.l10n_do_pos_fiscal_family or False
                 if source_session != session:
                     origin_session = source_session
@@ -99,15 +99,15 @@ class PosOrder(models.Model):
             values["l10n_do_pos_origin_session_id"] = origin_session.id or False
             prepared_values.append(values)
         orders = super().create(prepared_values)
-        orders._l10n_do_pos_inherit_refund_routes()
+        orders._l10n_do_pos_inherit_refund_series()
         return orders
 
     def _refund(self):
         refund_orders = super()._refund()
-        refund_orders._l10n_do_pos_inherit_refund_routes()
+        refund_orders._l10n_do_pos_inherit_refund_series()
         return refund_orders
 
-    def _l10n_do_pos_inherit_refund_routes(self):
+    def _l10n_do_pos_inherit_refund_series(self):
         for order in self:
             refund_sources = order.lines.mapped("refunded_orderline_id.order_id")
             fiscal_sources = refund_sources.filtered("l10n_do_pos_fiscal_family")
@@ -115,7 +115,7 @@ class PosOrder(models.Model):
                 continue
             if len(refund_sources) != 1:
                 raise UserError(self.env._("You can only refund products from the same order."))
-            order._l10n_do_pos_inherit_refund_route(fiscal_sources)
+            order._l10n_do_pos_inherit_series_from(fiscal_sources)
         return True
 
     def write(self, vals):
@@ -123,9 +123,9 @@ class PosOrder(models.Model):
             "l10n_do_pos_fiscal_family",
             "l10n_do_pos_origin_session_id",
         }
-        trusted_route_write = self.env.context.get(_ROUTE_WRITE_CAPABILITY_KEY) is _ROUTE_WRITE_CAPABILITY
+        trusted_series_write = self.env.context.get(_SERIES_WRITE_CAPABILITY_KEY) is _SERIES_WRITE_CAPABILITY
         if (
-            not trusted_route_write
+            not trusted_series_write
             and "l10n_do_fiscal_income_type" in vals
             and any(
                 order.state != "draft" and order.l10n_do_fiscal_income_type != vals["l10n_do_fiscal_income_type"]
@@ -133,7 +133,7 @@ class PosOrder(models.Model):
             )
         ):
             raise UserError(self.env._("The income type of a paid POS sale cannot be changed."))
-        if protected_fields.intersection(vals) and not trusted_route_write:
+        if protected_fields.intersection(vals) and not trusted_series_write:
             raise UserError(self.env._("A POS order keeps its original fiscal series."))
 
         if "company_id" in vals and any(order.company_id.id != vals["company_id"] for order in self):
@@ -147,7 +147,7 @@ class PosOrder(models.Model):
                     raise AccessError(self.env._("A POS order must belong to its session company."))
                 source_session = order.l10n_do_pos_origin_session_id or order.session_id
                 if source_session and source_session != target_session:
-                    self._l10n_do_pos_check_same_route(source_session, target_session)
+                    self._l10n_do_pos_check_same_series(source_session, target_session)
                 origin_session_id = order.l10n_do_pos_origin_session_id.id or False
                 if order.session_id != target_session and order.l10n_do_pos_fiscal_family and not origin_session_id:
                     origin_session_id = order.session_id.id
@@ -161,26 +161,26 @@ class PosOrder(models.Model):
                 result = super(PosOrder, orders).write(group_vals)
             return result
         if "session_id" in vals and not vals["session_id"]:
-            routed_orders = self.filtered(lambda order: order.l10n_do_pos_fiscal_family and order.session_id)
-            if routed_orders:
-                if routed_orders.filtered(lambda order: order.state != "draft"):
+            series_orders = self.filtered(lambda order: order.l10n_do_pos_fiscal_family and order.session_id)
+            if series_orders:
+                if series_orders.filtered(lambda order: order.state != "draft"):
                     raise UserError(self.env._("A paid POS sale cannot be detached from its accounting session."))
                 result = True
-                for order in routed_orders:
+                for order in series_orders:
                     origin_session_id = order.l10n_do_pos_origin_session_id.id or order.session_id.id
                     group_vals = {
                         **vals,
                         "l10n_do_pos_origin_session_id": origin_session_id,
                     }
                     result = super(PosOrder, order).write(group_vals)
-                unroute_orders = self - routed_orders
-                if unroute_orders:
-                    result = super(PosOrder, unroute_orders).write(vals)
+                other_orders = self - series_orders
+                if other_orders:
+                    result = super(PosOrder, other_orders).write(vals)
                 return result
         return super().write(vals)
 
-    def _l10n_do_pos_inherit_refund_route(self, source_order):
-        """Keep a native refund on the fiscal route of its one refunded POS sale."""
+    def _l10n_do_pos_inherit_series_from(self, source_order):
+        """Keep a native refund on the fiscal series of its one refunded POS sale."""
         self.ensure_one()
         source_order.ensure_one()
         self.check_access("write")
@@ -210,7 +210,7 @@ class PosOrder(models.Model):
         values = {"l10n_do_pos_fiscal_family": source_order.l10n_do_pos_fiscal_family}
         values["l10n_do_fiscal_income_type"] = source_order.l10n_do_fiscal_income_type
         values["l10n_do_pos_origin_session_id"] = source_session.id if source_session != target_session else False
-        self.with_context(**{_ROUTE_WRITE_CAPABILITY_KEY: _ROUTE_WRITE_CAPABILITY}).write(values)
+        self.with_context(**{_SERIES_WRITE_CAPABILITY_KEY: _SERIES_WRITE_CAPABILITY}).write(values)
 
     @api.constrains(
         "company_id",
@@ -218,7 +218,7 @@ class PosOrder(models.Model):
         "l10n_do_pos_fiscal_family",
         "l10n_do_pos_origin_session_id",
     )
-    def _check_l10n_do_pos_fiscal_route_owner(self):
+    def _check_l10n_do_pos_fiscal_series_owner(self):
         for order in self:
             if order.session_id and order.company_id != order.session_id.company_id:
                 raise AccessError(self.env._("A POS order must belong to its session company."))
@@ -231,7 +231,7 @@ class PosOrder(models.Model):
             ):
                 raise AccessError(self.env._("A POS order must keep its original fiscal series and company."))
             if order.session_id:
-                self._l10n_do_pos_check_same_route(origin_session, order.session_id)
+                self._l10n_do_pos_check_same_series(origin_session, order.session_id)
 
     @api.model
     def _l10n_do_pos_checked_session(self, session_id):
@@ -242,7 +242,7 @@ class PosOrder(models.Model):
         return session
 
     @api.model
-    def _l10n_do_pos_check_same_route(self, original_session, recovery_session):
+    def _l10n_do_pos_check_same_series(self, original_session, recovery_session):
         if (
             not original_session
             or not recovery_session
@@ -265,7 +265,7 @@ class PosOrder(models.Model):
         if existing_order:
             existing_order.check_access("write")
             source_session = existing_order.l10n_do_pos_origin_session_id or existing_order.session_id
-            self._l10n_do_pos_check_same_route(source_session, submitted_session)
+            self._l10n_do_pos_check_same_series(source_session, submitted_session)
         else:
             source_session = submitted_session
 

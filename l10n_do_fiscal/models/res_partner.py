@@ -13,7 +13,7 @@ from ..tools import taxpayer_directory
 
 _B_DOCUMENT_PREFIXES = {"B01", "B02"}
 # DGII asks for the buyer's identity on a consumer invoice whose total reaches DOP 250,000.
-_CONSUMER_IDENTITY_DOP_THRESHOLD = 250000
+CONSUMER_IDENTITY_THRESHOLD_DOP = 250000
 
 TAXPAYER_DIRECTORY_URL_PARAMETER = "l10n_do_fiscal.taxpayer_directory_url"
 _CEDULA = re.compile(r"\d{11}")
@@ -335,7 +335,7 @@ class ResPartner(models.Model):
         if prefix == "B02":
             if currency.name != "DOP":
                 raise UserError(self.env._("A Factura de Consumo (B02) cannot be issued in a foreign currency yet."))
-            if currency.compare_amounts(amount_total, _CONSUMER_IDENTITY_DOP_THRESHOLD) >= 0 and not tax_id:
+            if currency.compare_amounts(amount_total, CONSUMER_IDENTITY_THRESHOLD_DOP) >= 0 and not tax_id:
                 raise UserError(
                     self.env._(
                         "A Factura de Consumo (B02) of RD$ 250,000.00 or more requires a valid Dominican RNC or cédula; it cannot be issued to a customer with a foreign ID."

@@ -4,7 +4,7 @@ This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration,
 
 ## Installation
 
-Install it on an Odoo Community 20.0 database that already has point of sale sales. The install is refused while a Dominican register has an open session, because a session keeps its fiscal route and invoice journal from when it opened; close the sessions and install again. Registers whose invoice journal has posted entries, where Odoo does not allow documents, move to the company's fiscal sales journal that `l10n_do_fiscal` creates, and a register with a journal in a foreign currency keeps its own. Sales already paid are not changed. There is no upgrade path from earlier builds of these add-ons.
+Install it on an Odoo Community 20.0 database that already has point of sale sales. The install is refused while a Dominican register has an open session, because a session keeps its fiscal series and invoice journal from when it opened; close the sessions and install again. Registers whose invoice journal has posted entries, where Odoo does not allow documents, move to the company's fiscal sales journal that `l10n_do_fiscal` creates, and a register with a journal in a foreign currency keeps its own. Sales already paid are not changed. There is no upgrade path from earlier builds of these add-ons.
 
 Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.
 

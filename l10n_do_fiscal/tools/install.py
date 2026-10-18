@@ -9,7 +9,7 @@ from odoo.tools import SQL
 def refuse_open_pos_sessions(env):
     """Refuse the install while a Dominican point of sale has an open session.
 
-    A session keeps the fiscal route and the invoice journal it opened with, so one left open would keep issuing
+    A session keeps the fiscal series and the invoice journal it opened with, so one left open would keep issuing
     invoices without a fiscal number after the install.
     """
     # The point of sale may load after this add-on, so read its tables rather than its models.

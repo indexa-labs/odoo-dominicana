@@ -27,8 +27,6 @@ const DOCUMENT_NAMES = {
 };
 // A 9-digit RNC or an 11-digit cédula, which is a natural person's RNC.
 const DOMINICAN_TAX_ID = /^(\d{9}|\d{11})$/;
-// DGII asks for the buyer's identity on a consumer invoice whose total reaches DOP 250,000.
-const CONSUMER_IDENTITY_THRESHOLD_DOP = 250000;
 
 function compactTaxId(value) {
     return (value || "").replace(/[\s-]/g, "");
@@ -196,7 +194,7 @@ patch(PosOrder.prototype, {
         if (
             prefix === "B02" &&
             !partner?.l10n_do_tax_id_valid &&
-            this.currency.round(this.priceIncl) >= CONSUMER_IDENTITY_THRESHOLD_DOP
+            this.currency.round(this.priceIncl) >= this.config._l10n_do_consumer_identity_threshold
         ) {
             return _t("For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula.");
         }

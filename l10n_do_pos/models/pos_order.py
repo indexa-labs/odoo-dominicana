@@ -5,7 +5,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tools import format_date
 
-from .pos_order_route import _PROCESS_ORDER_CAPABILITY, _PROCESS_ORDER_CAPABILITY_KEY
+from .pos_order_series import _PROCESS_ORDER_CAPABILITY, _PROCESS_ORDER_CAPABILITY_KEY
 
 _B_DOCUMENT_XMLIDS = ("l10n_do_fiscal.b01_ncf", "l10n_do_fiscal.b02_ncf")
 _B_CREDIT_NOTE_XMLID = "l10n_do_fiscal.b04_ncf"
