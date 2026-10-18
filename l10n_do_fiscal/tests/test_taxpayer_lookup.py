@@ -224,3 +224,37 @@ class CompanyTaxpayerLookupTourTests(HttpCase):
             self.start_tour(self.url, "l10n_do_fiscal_company_name_search", login="admin")
         self.assertRecordValues(self.company, [{"name": "SUN LABS SRL", "vat": "133662574"}])
         self.assertEqual(self.company.partner_id.l10n_do_dgii_status, "SUSPENDIDO")
+
+
+@tagged("post_install", "-at_install")
+class TaxpayerLookupTourTests(HttpCase):
+    def setUp(self):
+        super().setUp()
+        self.env.company.write(
+            {"country_id": self.env.ref("base.do").id, "account_fiscal_country_id": self.env.ref("base.do").id}
+        )
+
+    def test_an_invoice_customer_comes_from_the_directory(self):
+        with fake_taxpayer_directory({"131793916": taxpayer_response()}):
+            self.start_tour(
+                "/odoo/action-account.action_move_out_invoice_type/new",
+                "l10n_do_fiscal_customer_from_directory",
+                login="admin",
+            )
+        self.assertRecordValues(
+            self.env["res.partner"].search([("vat", "=", "131793916")]),
+            [{"name": "INDEXA SRL", "country_id": self.env.ref("base.do").id, "l10n_do_dgii_status": "ACTIVO"}],
+        )
+        self.assertFalse(self.env["res.partner"].search_count([("name", "=", "131793916")]))
+
+    def test_an_invoice_lists_the_customer_with_a_typed_rnc_without_the_directory(self):
+        self.env["res.partner"].create(
+            {"name": "INDEXA SRL", "vat": "131793916", "country_id": self.env.ref("base.do").id}
+        )
+        with fake_taxpayer_directory({"131793916": taxpayer_response()}) as requests_made:
+            self.start_tour(
+                "/odoo/action-account.action_move_out_invoice_type/new",
+                "l10n_do_fiscal_customer_with_rnc",
+                login="admin",
+            )
+        self.assertEqual(requests_made, [])
