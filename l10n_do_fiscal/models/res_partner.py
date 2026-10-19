@@ -157,7 +157,9 @@ class ResPartner(models.Model):
     def _l10n_do_fiscal_recompute_company_flag(self):
         """Apply the cédula rule to the contacts that existed before this add-on, archived ones included."""
         holders = (
-            self.with_context(active_test=False).search([("vat", "!=", False)])._l10n_do_fiscal_filter_cedula_holders()
+            self.with_context(active_test=False)
+            .search_fetch([("vat", "!=", False), ("is_company", "=", True)], ["vat", "country_id"])
+            ._l10n_do_fiscal_filter_cedula_holders()
         )
         self.env.add_to_compute(self._fields["is_company"], holders)
         holders.flush_recordset(["is_company"])

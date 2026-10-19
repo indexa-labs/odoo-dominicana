@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import UserError
 
 
 class PosSession(models.Model):
@@ -16,30 +16,16 @@ class PosSession(models.Model):
         index=True,
     )
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        prepared_values = []
-        default_config_id = self.default_get(["config_id"]).get("config_id")
-        for vals in vals_list:
-            if "l10n_do_pos_fiscal_family" in vals:
-                raise AccessError(
-                    self.env._("The fiscal series of the point of sale is selected in its configuration.")
-                )
-            config = self.env["pos.config"].browse(vals.get("config_id", default_config_id)).exists()
-            if len(config) != 1:
-                raise UserError(self.env._("Select a valid POS configuration before opening a session."))
-            config.check_access("read")
-            if not config.try_lock_for_update():
-                raise UserError(self.env._("Another POS configuration update is in progress. Open the session again."))
-            config.invalidate_recordset()
-            prepared_values.append(
-                {
-                    **vals,
-                    "config_id": config.id,
-                    "l10n_do_pos_fiscal_family": config.l10n_do_pos_fiscal_family or False,
-                }
-            )
-        return super().create(prepared_values)
+    @api.model
+    def _get_default_session_vals(self, config_id):
+        values = super()._get_default_session_vals(config_id)
+        config = self.env["pos.config"].browse(config_id)
+        # Pairs with the lock in pos.config.write so a session never opens with a family that is being changed.
+        if not config.try_lock_for_update():
+            raise UserError(self.env._("Another POS configuration update is in progress. Open the session again."))
+        config.invalidate_recordset()
+        values["l10n_do_pos_fiscal_family"] = config.l10n_do_pos_fiscal_family or False
+        return values
 
     def write(self, vals):
         if "l10n_do_pos_fiscal_family" in vals:

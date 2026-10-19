@@ -12,12 +12,15 @@ class AccountMove(models.Model):
         string="Withholding Due After Credit Notes",
         compute="_compute_l10n_do_fiscal_withholding_target",
         store=True,
+        # Only moves with a professional-services withholding have a value; the tax classification recomputes them.
+        init_storage=lambda model: None,
         currency_field="currency_id",
     )
     l10n_do_fiscal_withholding_supported = fields.Boolean(
         string="Dominican Withholding Supported",
         compute="_compute_l10n_do_fiscal_withholding_target",
         store=True,
+        init_storage=lambda model: None,
     )
     l10n_do_fiscal_withholding_issue = fields.Char(
         string="Dominican Withholding Issue",
@@ -334,16 +337,18 @@ class AccountMove(models.Model):
         )
 
     def _l10n_do_fiscal_lock_withholding(self):
-        for bill in self.sorted("id"):
+        """Lock these moves' bills with professional-services withholding, which payments and credit notes settle."""
+        bills = self.filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding())
+        for bill in bills.sorted("id"):
             if not bill.try_lock_for_update(allow_referencing=True):
                 raise UserError(
                     self.env._(
                         "Another payment or credit note is being processed for this bill. Try again when it finishes."
                     )
                 )
-        self.invalidate_recordset()
-        self.line_ids.invalidate_recordset()
-        self.reversal_move_ids.invalidate_recordset()
+        bills.invalidate_recordset()
+        bills.line_ids.invalidate_recordset()
+        bills.reversal_move_ids.invalidate_recordset()
 
     def _l10n_do_fiscal_withholding_values(self, payment=False):
         self.ensure_one()
@@ -393,24 +398,17 @@ class AccountMove(models.Model):
                 if move.reversed_entry_id
             ):
                 raise UserError(self.env._("A posted credit note cannot be unlinked from its original bill."))
-            bills = self | self.reversed_entry_id | self.browse(vals.get("reversed_entry_id", []))
-            bills.filtered(
-                lambda move: move._l10n_do_fiscal_has_professional_withholding()
+            (
+                self | self.reversed_entry_id | self.browse(vals.get("reversed_entry_id", []))
             )._l10n_do_fiscal_lock_withholding()
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_posted_dominican_withholding_payment(self):
-        if self.filtered(
-            "posted_before"
-        ).origin_payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings():
-            raise UserError(
-                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
-            )
+        self.filtered("posted_before").origin_payment_id._l10n_do_fiscal_check_posted_withholding_unchanged()
 
     def _post(self, soft=True):
-        bills = self.reversed_entry_id.filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding())
-        bills._l10n_do_fiscal_lock_withholding()
+        self.reversed_entry_id._l10n_do_fiscal_lock_withholding()
         for move in self.filtered("origin_payment_id"):
             move.origin_payment_id._l10n_do_fiscal_check_withholding()
         return super()._post(soft=soft)

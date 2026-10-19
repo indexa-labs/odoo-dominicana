@@ -379,17 +379,6 @@ msgid "A B-series document type requires a B-series sale."
 msgstr "Un tipo de comprobante de la serie B requiere una venta de la serie B."
 
 #. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid ""
-"A B-series sale takes a Factura de Crédito Fiscal (B01) or a Factura de "
-"Consumo (B02), and a B-series return a Nota de Crédito (B04)."
-msgstr ""
-"Una venta de la serie B lleva una Factura de Crédito Fiscal (B01) o una "
-"Factura de Consumo (B02), y una devolución de la serie B lleva una Nota de "
-"Crédito (B04)."
-
-#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
@@ -649,11 +638,6 @@ msgid "Dominican Republic (DGII)"
 msgstr "República Dominicana (DGII)"
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__03
-msgid "Extraordinary income"
-msgstr "Ingresos extraordinarios"
-
-#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Factura de Consumo"
@@ -669,15 +653,10 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
 msgid ""
 "Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's "
-"invoice; Nota de Crédito (B04) for a return's credit note."
+"invoice."
 msgstr ""
 "Factura de Crédito Fiscal (B01) o Factura de Consumo (B02) para la factura "
-"de la venta; Nota de Crédito (B04) para la nota de crédito de una devolución."
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__02
-msgid "Financial income"
-msgstr "Ingresos financieros"
+"de la venta."
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -767,26 +746,10 @@ msgstr ""
 "Virtual."
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__05
-msgid "Income from sale of depreciable assets"
-msgstr "Ingresos por venta de activos depreciables"
-
-#. module: l10n_do_pos
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_fiscal_income_type
-msgid "Income type"
-msgstr "Tipo de ingreso"
-
-#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
 msgid "Invoice B-series POS sales one at a time."
 msgstr "Factura las ventas de la serie B del punto de venta una a una."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_series.py:0
-msgid "Invoice sales with different income types separately."
-msgstr "Factura por separado las ventas con tipos de ingreso distintos."
 
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_account_journal
@@ -877,19 +840,19 @@ msgid "Oficina Virtual reference"
 msgstr "Referencia en la Oficina Virtual"
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
-msgid "Operating income (non-financial)"
-msgstr "Ingresos por operaciones (no financieros)"
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Only a B-series sale takes a document type, either a Factura de Crédito "
+"Fiscal (B01) or a Factura de Consumo (B02)."
+msgstr ""
+"Solo una venta de la serie B lleva un tipo de documento: una Factura de "
+"Crédito Fiscal (B01) o una Factura de Consumo (B02)."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
 msgid "Original POS session"
 msgstr "Sesión original del punto de venta"
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__06
-msgid "Other income"
-msgstr "Otros ingresos"
 
 #. module: l10n_do_pos
 #: model:ir.module.module,shortdesc:base.module_l10n_do_pos
@@ -925,11 +888,6 @@ msgstr ""
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Refund"
 msgstr "Reembolso"
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__04
-msgid "Rental income"
-msgstr "Ingresos por arrendamientos"
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -969,20 +927,6 @@ msgstr "Buscar en el directorio de contribuyentes"
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "Searching the taxpayer directory..."
 msgstr "Buscando en el directorio de contribuyentes..."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid "Select a valid POS configuration before opening a session."
-msgstr ""
-"Selecciona una configuración válida del punto de venta antes de abrir una "
-"sesión."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid "Select a valid POS session for the B-series sale."
-msgstr "Selecciona una sesión válida para la venta de la serie B."
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -1081,21 +1025,6 @@ msgstr ""
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "The fiscal series of the order is determined from its session."
 msgstr "La serie fiscal del pedido se determina desde su sesión."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid ""
-"The fiscal series of the point of sale is selected in its configuration."
-msgstr "La serie fiscal del punto de venta se selecciona en su configuración."
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_series.py:0
-msgid "The income type of a paid POS sale cannot be changed."
-msgstr ""
-"El tipo de ingreso de una venta pagada del punto de venta no se puede "
-"cambiar."
 
 #. module: l10n_do_pos
 #. odoo-python

@@ -51,7 +51,7 @@
                     <group>
                         <group>
                             <field name="company_id" domain="[('id', 'in', allowed_company_ids)]" readonly="id" options="{'no_create': True}"/>
-                            <field name="document_type_id" domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02', 'B04'])]" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="document_type_id" readonly="id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
                         </group>
                         <group>
@@ -64,9 +64,7 @@
                         <field name="authorized_on" readonly="state != 'draft'"/>
                         <field name="valid_through" string="Valid Through (Factura de Crédito Fiscal Only)" readonly="state != 'draft'"/>
                         <field name="authority_reference" readonly="state != 'draft'"/>
-                        <field name="evidence_attachment_id" invisible="not evidence_attachment_id" readonly="1"/>
-                        <field name="evidence_file" string="DGII Evidence"
-                               invisible="evidence_attachment_id or state != 'draft'"/>
+                        <field name="evidence_file" readonly="state != 'draft'"/>
                     </group>
                 </sheet>
             </form>
@@ -78,7 +76,6 @@
         <field name="res_model">l10n_do_fiscal.ncf.authorization</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_ncf_authorization_search"/>
-        <field name="context">{'default_company_id': context.get('allowed_company_ids', [False])[0]}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Register a DGII authorization</p>
             <p>
@@ -88,20 +85,7 @@
         </field>
     </record>
 
-    <record id="action_ncf_authorizations_list" model="ir.actions.act_window.view">
-        <field name="sequence" eval="1"/>
-        <field name="view_mode">list</field>
-        <field name="view_id" ref="view_ncf_authorization_list"/>
-        <field name="act_window_id" ref="action_ncf_authorizations"/>
-    </record>
-    <record id="action_ncf_authorizations_form" model="ir.actions.act_window.view">
-        <field name="sequence" eval="2"/>
-        <field name="view_mode">form</field>
-        <field name="view_id" ref="view_ncf_authorization_form"/>
-        <field name="act_window_id" ref="action_ncf_authorizations"/>
-    </record>
-
     <menuitem id="menu_l10n_do_fiscal_root" name="Dominican Republic (DGII)" parent="account.menu_finance_configuration" groups="account.group_account_manager" sequence="110">
-        <menuitem id="menu_ncf_authorizations" name="B-series NCF Authorizations" action="action_ncf_authorizations" groups="account.group_account_manager" sequence="10"/>
+        <menuitem id="menu_ncf_authorizations" name="B-series NCF Authorizations" action="action_ncf_authorizations" sequence="10"/>
     </menuitem>
 </odoo>

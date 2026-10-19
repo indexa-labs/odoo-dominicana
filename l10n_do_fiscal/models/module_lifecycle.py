@@ -17,7 +17,7 @@ class IrModuleModule(models.Model):
             [
                 "|",
                 ("state", "!=", "draft"),
-                ("evidence_attachment_id", "!=", False),
+                ("evidence_file", "!=", False),
             ],
             limit=1,
         )
@@ -49,7 +49,7 @@ class IrModuleModule(models.Model):
             self.env["ir.attachment"]
             .sudo()
             .search_count(
-                [("res_model", "=", _AUTHORIZATION_MODEL)],
+                [("res_model", "=", _AUTHORIZATION_MODEL), ("res_field", "in", (False, "evidence_file"))],
                 limit=1,
             )
         )
@@ -62,7 +62,7 @@ class IrModuleModule(models.Model):
         self.env[_AUTHORIZATION_MODEL].sudo().search(
             [
                 ("state", "=", "draft"),
-                ("evidence_attachment_id", "=", False),
+                ("evidence_file", "=", False),
             ]
         ).unlink()
 

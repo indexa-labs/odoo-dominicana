@@ -70,7 +70,7 @@ class FirstInvoiceTests(TransactionCase):
             form.evidence_file = BinaryBytes(b"%PDF-1.4", filename="autorizacion-b01.pdf")
         authorization = form.record
         self.assertEqual(authorization.display_name, "B01 · 1–500")
-        self.assertEqual(authorization.evidence_attachment_id.name, "autorizacion-b01.pdf")
+        self.assertEqual(authorization.evidence_file.filename, "autorizacion-b01.pdf")
         authorization.action_activate()
         authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
         self.assertEqual((authorization.next_number, authorization.state), (1, "active"))
@@ -116,9 +116,7 @@ class FirstInvoiceTests(TransactionCase):
                 "authority_reference": "DGII-2026-0002",
             }
         )
-        authorization.evidence_attachment_id = self.env["ir.attachment"].create(
-            {"name": "dgii.pdf", "raw": b"%PDF", "res_model": authorization._name, "res_id": authorization.id}
-        )
+        authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
         authorization.action_activate()
 
         with self.assertRaises(RedirectWarning) as expired_reservation:

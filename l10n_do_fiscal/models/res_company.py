@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-from .account_tax import DO_TAX_METADATA_PRESETS
 from .res_partner import LOOKUP_FIELDS
 
 INCOME_TYPES = [
@@ -45,11 +44,7 @@ class ResCompany(models.Model):
     l10n_do_dgii_electronic_issuer = fields.Boolean(related="partner_id.l10n_do_dgii_electronic_issuer")
 
     def _l10n_do_fiscal_unclassified_taxes(self):
-        """Return the company's sales taxes that have no DGII classification, so an invoice using one is refused.
-
-        A withholding on a sale cannot be classified, and the Dominican chart leaves some of its own taxes
-        unclassified for that reason, so neither is listed.
-        """
+        """Return the company's sales taxes that have no DGII classification, leaving out the chart's own taxes."""
         self.ensure_one()
         domain = [
             ("company_id", "=", self.id),
@@ -181,10 +176,9 @@ class ResCompany(models.Model):
         )
 
     def _l10n_do_fiscal_enable_journal_documents(self):
-        companies = self.filtered(lambda company: company.account_fiscal_country_id.code == "DO")
         journals = self.env["account.journal"].search(
             [
-                ("company_id", "in", companies.ids),
+                ("company_id", "in", self.ids),
                 ("type", "in", ("sale", "purchase")),
                 ("l10n_latam_use_documents", "=", False),
             ]
@@ -215,7 +209,7 @@ class ResCompany(models.Model):
         already has them gets a new fiscal sales journal, ahead of the others, as other localizations do.
         """
         Journal = self.env["account.journal"]
-        for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
+        for company in self:
             default = company._l10n_do_fiscal_default_sales_journal()
             if not default or default.l10n_latam_use_documents:
                 continue
@@ -233,12 +227,3 @@ class ResCompany(models.Model):
                     "l10n_latam_use_documents": True,
                 }
             )
-
-    def _l10n_do_fiscal_preset_tax_metadata(self):
-        ChartTemplate = self.env["account.chart.template"]
-        for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
-            company_chart = ChartTemplate.with_company(company)
-            for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
-                tax = company_chart.ref(xmlid, raise_if_not_found=False)
-                if tax and not tax.l10n_do_tax_classification:
-                    tax._l10n_do_fiscal_preset_classification({"l10n_do_tax_classification": classification})
