@@ -41,8 +41,6 @@ class DgiiReportTests(HttpCase):
         cls.env["account.chart.template"].try_loading("do", company, install_demo=False)
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=company.ids))
         cls.company = company.with_env(cls.env)
-        company._l10n_do_fiscal_enable_journal_documents()
-        company._l10n_do_fiscal_ensure_final_consumer()
         cls.itbis = cls.env["account.chart.template"].with_company(cls.company).ref("tax_18_sale")
         cls.env["res.currency.rate"].create(
             {"currency_id": usd.id, "company_id": company.id, "name": "2026-01-01", "rate": 1 / 60}

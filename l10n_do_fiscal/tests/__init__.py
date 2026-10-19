@@ -3,6 +3,7 @@ from . import (
     test_dgii_reports,
     test_existing_database,
     test_first_invoice,
+    test_new_company,
     test_tax_classification,
     test_taxpayer_lookup,
 )

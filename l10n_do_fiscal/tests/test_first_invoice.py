@@ -29,7 +29,6 @@ class FirstInvoiceTests(TransactionCase):
         cls.env["account.chart.template"].try_loading("do", company, install_demo=False)
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=company.ids))
         cls.company = company.with_env(cls.env)
-        company._l10n_do_fiscal_enable_journal_documents()
         cls.chart = cls.env["account.chart.template"].with_company(cls.company)
         cls.service = cls.env["product.product"].create({"name": "Consultoría", "type": "service"})
 

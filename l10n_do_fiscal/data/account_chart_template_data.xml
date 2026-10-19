@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <function model="account.chart.template" name="_l10n_do_fiscal_update_existing_companies"/>
-</odoo>

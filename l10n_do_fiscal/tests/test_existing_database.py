@@ -1,5 +1,9 @@
+from odoo import Command
+from odoo.modules.module import load_script
 from odoo.tests.common import TransactionCase, tagged
-from odoo.tools import convert_file
+from odoo.tools import file_path
+
+MIGRATION = "l10n_do_fiscal/migrations/20.0.3.6.0/post-migrate.py"
 
 
 @tagged("post_install", "-at_install")
@@ -56,8 +60,8 @@ class ExistingDatabaseTests(TransactionCase):
         journals.write({"profit_account_id": discount_gain.id, "loss_account_id": discount_loss.id})
         journals[0].profit_account_id = exchange_gain
 
-        # An upgrade of the add-on reloads its data.
-        convert_file(self.env, "l10n_do_fiscal", "data/account_chart_template_data.xml", {}, mode="update")
+        # The upgrade to 20.0.3.6.0 moves them.
+        load_script(file_path(MIGRATION), "post_migrate").migrate(self.env.cr, "20.0.3.5.0")
 
         self.assertRecordValues(self.company, [new_company_accounts])
         self.assertRecordValues(
@@ -66,4 +70,46 @@ class ExistingDatabaseTests(TransactionCase):
                 {"profit_account_id": exchange_gain.id, "loss_account_id": shortage.id},
                 *[{"profit_account_id": surplus.id, "loss_account_id": shortage.id}] * (len(journals) - 1),
             ],
+        )
+
+    def _install_add_on(self):
+        """Load the add-on's template data on the company, as Odoo does when it installs the add-on."""
+        data = self.chart._get_chart_template_data("do", False, "l10n_do_fiscal")
+        data.pop("template_data", None)
+        self.chart._pre_reload_data(self.company, {}, data, force_update=True)
+        self.chart._pre_load_data("do", self.company, {}, data)
+        self.chart._load_data(data)
+
+    def test_the_install_keeps_used_journals_and_configured_taxes(self):
+        sales = self.chart.ref("sale")
+        sales.l10n_latam_use_documents = False
+        entry = self.env["account.move"].create(
+            {
+                "journal_id": sales.id,
+                "line_ids": [
+                    Command.create({"account_id": self.chart.ref("l10n_do_11030201").id, "debit": 100}),
+                    Command.create({"account_id": self.chart.ref("l10n_do_41010100").id, "credit": 100}),
+                ],
+            }
+        )
+        entry.action_post()
+        exempt = self.chart.ref("tax_0_sale")
+        exempt.l10n_do_tax_classification = "non_billable"
+        consumer = self.env["res.partner"].create({"name": "Cliente de mostrador", "company_id": self.company.id})
+        self.company.l10n_do_final_consumer_partner_id = consumer
+
+        self._install_add_on()
+
+        self.assertFalse(sales.l10n_latam_use_documents)
+        self.assertEqual(exempt.l10n_do_tax_classification, "non_billable")
+        self.assertEqual(self.company.l10n_do_final_consumer_partner_id, consumer)
+
+    def test_the_install_gives_a_company_without_one_the_final_consumer(self):
+        self.company.l10n_do_final_consumer_partner_id = False
+
+        self._install_add_on()
+
+        self.assertRecordValues(
+            self.company.l10n_do_final_consumer_partner_id,
+            [{"name": "Consumidor final", "company_id": self.company.id, "vat": False}],
         )

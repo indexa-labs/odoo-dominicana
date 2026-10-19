@@ -131,6 +131,30 @@ class AccountChartTemplate(models.AbstractModel):
         self._deref_account_tags("do", taxes)
         return taxes
 
+    def _l10n_do_fiscal_new_records(self, data):
+        """Keep the values of the records that the company's chart has not created yet.
+
+        When an add-on is installed, Odoo writes its template data over the records every company with the chart
+        already has. The install hook adjusts those instead: it leaves alone a journal with posted entries, which Odoo
+        refuses to switch to fiscal documents, and a tax the company configured another way.
+        """
+        return {xmlid: values for xmlid, values in data.items() if not self.ref(xmlid, raise_if_not_found=False)}
+
+    @template("do", "account.tax")
+    def _get_do_fiscal_tax_classifications(self):
+        return self._l10n_do_fiscal_new_records(
+            {
+                xmlid: {"l10n_do_tax_classification": classification}
+                for xmlid, classification in DO_TAX_METADATA_PRESETS.items()
+            }
+        )
+
+    @template("do", "account.journal")
+    def _get_do_fiscal_journals(self):
+        return self._l10n_do_fiscal_new_records(
+            {xmlid: {"l10n_latam_use_documents": True} for xmlid in ("sale", "purchase")}
+        )
+
     @template("do", "account.tax")
     def _get_do_fiscal_payment_time_withholdings(self):
         """Withhold ITBIS and ISR when the bill or invoice is paid, not when it is recorded.
@@ -169,6 +193,21 @@ class AccountChartTemplate(models.AbstractModel):
             if not self.env.company.withholding_tax_base_account_id
             else {}
         )
+
+    @template("do", "res.partner")
+    def _get_do_fiscal_final_consumer(self):
+        company = self.env.company
+        if company.l10n_do_final_consumer_partner_id:
+            return {}
+        return {"l10n_do_fiscal_final_consumer": {"name": "Consumidor final", "company_id": company.id}}
+
+    @template("do", "res.company")
+    def _get_do_fiscal_final_consumer_company(self):
+        # A branch loads only this section, so it takes its parent company's final consumer.
+        company = self.env.company
+        if company.l10n_do_final_consumer_partner_id:
+            return {}
+        return {company.id: {"l10n_do_final_consumer_partner_id": "l10n_do_fiscal_final_consumer"}}
 
     @template("do", "account.fiscal.position")
     def _get_do_fiscal_professional_position(self):
@@ -217,6 +256,9 @@ class AccountChartTemplate(models.AbstractModel):
                 "is_base_affected": False,
                 "include_base_amount": False,
                 "l10n_do_isr_type": "2" if role == "isr" else False,
+                # The ITBIS role is classified after loading: its constraint needs the billed ITBIS, which the
+                # loader links only once every tax exists.
+                **({"l10n_do_tax_classification": "isr_withholding_professional"} if role == "isr" else {}),
                 "l10n_do_fiscal_withholding_itbis_tax_id": "tax_18_purch_serv" if role == "itbis" else False,
                 **{
                     f"{document}_repartition_line_ids": [
@@ -305,9 +347,10 @@ class AccountChartTemplate(models.AbstractModel):
 
     @api.model
     def _l10n_do_fiscal_update_existing_companies(self):
-        """Give Dominican companies set up with an earlier version the cash difference accounts and ITBIS labels.
+        """Give Dominican companies whose chart predates them the cash difference accounts and ITBIS labels.
 
-        It runs on every install and upgrade, and changes only accounts still on Odoo's defaults and untranslated labels.
+        The install hook and the upgrade to 20.0.3.6.0 run it. It changes only accounts still on Odoo's defaults and
+        untranslated labels.
         """
         companies = self.env["res.company"].search([("chart_template", "=", "do")])
         if not companies:
@@ -337,8 +380,6 @@ class AccountChartTemplate(models.AbstractModel):
 
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)
-        (company or self.env.company)._l10n_do_fiscal_preset_tax_metadata()
-        (company or self.env.company)._l10n_do_fiscal_ensure_final_consumer()
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
             # Dominican businesses commonly price in US dollars.

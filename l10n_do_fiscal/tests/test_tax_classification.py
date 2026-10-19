@@ -1,7 +1,8 @@
 from odoo import Command
+from odoo.modules.module import load_script
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
-from odoo.tools import SQL, convert_file
+from odoo.tools import SQL, file_path
 
 
 @tagged("post_install", "-at_install")
@@ -225,5 +226,6 @@ class DominicanSpanishTests(TransactionCase):
             )
         )
         self.assertEqual(labels(), ["18% ITBIS Sales", "18% ITBIS Purchases"])
-        convert_file(self.env, "l10n_do_fiscal", "data/account_chart_template_data.xml", {}, mode="update")
+        migration = file_path("l10n_do_fiscal/migrations/20.0.3.6.0/post-migrate.py")
+        load_script(migration, "post_migrate").migrate(self.env.cr, "20.0.3.5.0")
         self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])

@@ -22,7 +22,9 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
             {"country_id": do.id, "account_fiscal_country_id": do.id, "currency_id": dop.id, "vat": "131793916"}
         )
         company._l10n_do_fiscal_enable_journal_documents()
-        company._l10n_do_fiscal_ensure_final_consumer()
+        company.l10n_do_final_consumer_partner_id = cls.env["res.partner"].create(
+            {"name": "Consumidor final", "company_id": company.id}
+        )
         cls.rnc_customer = cls.env["res.partner"].create(
             {"name": "Cliente Crédito Fiscal", "vat": "101850043", "country_id": do.id}
         )

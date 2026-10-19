@@ -7,14 +7,20 @@ def pre_init_hook(env):
 
 
 def post_init_hook(env):
+    """Set up the companies whose chart was loaded before the install. A chart loaded later has all of it from the
+    template.
+
+    Odoo refuses fiscal documents in a journal with posted entries, so a company that already invoiced keeps its
+    journals and gets a new fiscal sales journal, and a tax configured another way stays as it is.
+    """
     companies = env["res.company"].search([])
     companies._l10n_do_fiscal_enable_journal_documents()
     companies._l10n_do_fiscal_ensure_sales_journal()
     env["res.partner"]._l10n_do_fiscal_recompute_company_flag()
     companies._l10n_do_fiscal_preset_tax_metadata()
-    companies._l10n_do_fiscal_ensure_final_consumer()
     for company in companies.filtered(lambda record: record.chart_template == "do"):
         env["account.chart.template"]._l10n_do_fiscal_load_missing_withholding_data(company)
+    env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
 
 
 def uninstall_hook(env):
