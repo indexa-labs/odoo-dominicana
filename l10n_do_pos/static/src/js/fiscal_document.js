@@ -1,5 +1,6 @@
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
+import { RPCError } from "@web/core/network/rpc";
 import { patch } from "@web/core/utils/patch";
 import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
@@ -57,6 +58,13 @@ patch(PosStore.prototype, {
     },
     /** Explain what keeps a Dominican sale from being invoiced, then open what fixes it. Return whether it can go on. */
     checkL10nDoSale(order) {
+        if (
+            order.l10n_do_pos_fiscal_family === "b" &&
+            // The server credits every B-series return with a B04.
+            !this.checkL10nDoNumbering(order.isRefund ? "B04" : order.getL10nDoDocumentPrefix())
+        ) {
+            return false;
+        }
         if (!order.isL10nDoSale()) {
             return true;
         }
@@ -76,6 +84,32 @@ patch(PosStore.prototype, {
             AlertDialog,
             { title: _t("Customer details needed"), body: issue },
             { onClose: () => (finalConsumer ? this.selectPartner(order) : this.editPartner(order.getPartner())) }
+        );
+        return false;
+    },
+    /** Stop a B-series sale or return before payment when the register loaded no NCF for its document. */
+    checkL10nDoNumbering(prefix) {
+        if (!this.config._l10n_do_pos_unnumbered_documents?.includes(prefix)) {
+            return true;
+        }
+        const document = `${DOCUMENT_NAMES[prefix]} (${prefix})`;
+        this.dialog.add(
+            AlertDialog,
+            prefix === "B04"
+                ? {
+                      title: _t("This return cannot be recorded"),
+                      body: _t(
+                          "No NCF is left for the %(document)s. Do not take back the goods or give back the money. Ask an administrator to register the DGII authorization.",
+                          { document }
+                      ),
+                  }
+                : {
+                      title: _t("This sale cannot be recorded"),
+                      body: _t(
+                          "No NCF is left for the %(document)s. Do not hand over the goods or take the payment. Ask an administrator to register the DGII authorization.",
+                          { document }
+                      ),
+                  }
         );
         return false;
     },
@@ -275,6 +309,16 @@ patch(OrderPaymentValidation.prototype, {
         }
         return super.isOrderValid(...arguments);
     },
+    handleValidationError(error) {
+        // Odoo 20.0 shows only the server's refusal; odoo/odoo#280271 adds a similar line upstream.
+        if (error instanceof RPCError && this.order.l10n_do_pos_fiscal_family) {
+            const notRecorded = this.order.isRefund
+                ? _t("The return was not recorded. Do not give back the money until you validate it again.")
+                : _t("The sale was not recorded. Do not hand over the goods until you validate it again.");
+            error.data.message = `${error.data.message}\n\n${notRecorded}`;
+        }
+        return super.handleValidationError(...arguments);
+    },
 });
 
 patch(GeneratePrinterData.prototype, {
@@ -297,6 +341,7 @@ patch(GeneratePrinterData.prototype, {
 patch(FeedbackScreen.prototype, {
     async _afterWaitFinished() {
         // Odoo refused the sale and put it back in draft: return to payment instead of showing it as paid.
+        // odoo/odoo#280271 does the same upstream; remove this once it reaches 20.0.
         if (this.currentOrder?.state === "draft") {
             return this.pos.editPayment(this.currentOrder);
         }
@@ -322,6 +367,9 @@ patch(TicketScreen.prototype, {
                 title: _t("Refund"),
                 body: _t("This sale's invoice has no NCF yet. You can return it once its invoice is posted."),
             });
+            return;
+        }
+        if (sale?.l10n_do_pos_fiscal_family === "b" && !this.pos.checkL10nDoNumbering("B04")) {
             return;
         }
         await super.onDoRefund(...arguments);

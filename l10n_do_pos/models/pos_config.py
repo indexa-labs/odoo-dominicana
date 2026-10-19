@@ -40,7 +40,23 @@ class PosConfig(models.Model):
         result = super()._load_pos_data_read(records, config)
         if result and config.l10n_do_pos_fiscal_family:
             result[0]["_l10n_do_consumer_identity_threshold"] = config._l10n_do_consumer_identity_threshold()
+            if config.l10n_do_pos_fiscal_family == "b":
+                result[0]["_l10n_do_pos_unnumbered_documents"] = config._l10n_do_pos_unnumbered_documents()
         return result
+
+    def _l10n_do_pos_unnumbered_documents(self):
+        """The B-series documents the invoice allocator would refuse to number today, by DGII type."""
+        self.ensure_one()
+        today = fields.Date.context_today(self)
+        unnumbered = []
+        for document_type in self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_document_types(credit_note=True):
+            try:
+                self.env["l10n_do_fiscal.ncf.authorization"]._l10n_do_fiscal_check_numbering(
+                    self.company_id, document_type, today
+                )
+            except (RedirectWarning, UserError):
+                unnumbered.append(document_type.doc_code_prefix)
+        return unnumbered
 
     @api.depends("company_id.account_fiscal_country_id")
     def _compute_l10n_do_pos_fiscal_series_available(self):
