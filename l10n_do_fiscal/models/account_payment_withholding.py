@@ -53,10 +53,7 @@ class AccountPayment(models.Model):
     def _l10n_do_fiscal_check_withholding(self):
         self.ensure_one()
         bills = self.invoice_ids.filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding())
-        country_lines = self.withholding_line_ids.filtered(
-            lambda line: line.tax_id._l10n_do_fiscal_professional_withholdings()
-        )
-        if not bills and not country_lines:
+        if not bills and not self.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings():
             return
         bills._l10n_do_fiscal_lock_withholding()
         if self.withhold == "payment":
@@ -176,7 +173,8 @@ class AccountPaymentWithholdingLine(models.Model):
     def write(self, vals):
         if self.filtered(
             lambda line: (
-                line.tax_id._l10n_do_fiscal_professional_withholdings() and line.payment_id.move_id.posted_before
+                line.payment_id.move_id.posted_before
+                and line.payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
             )
         ):
             raise UserError(
@@ -188,7 +186,8 @@ class AccountPaymentWithholdingLine(models.Model):
     def _unlink_forbid_posted_dominican_withholding(self):
         if self.filtered(
             lambda line: (
-                line.tax_id._l10n_do_fiscal_professional_withholdings() and line.payment_id.move_id.posted_before
+                line.payment_id.move_id.posted_before
+                and line.payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
             )
         ):
             raise UserError(
