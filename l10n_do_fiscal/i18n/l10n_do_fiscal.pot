@@ -74,6 +74,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"%(count)s %(document_type)s numbers are left. Request the next authorization"
+" in the DGII Oficina Virtual and register it in Odoo."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
 "%(partner)s cannot have %(document)s as the default fiscal document. A "
@@ -183,6 +191,18 @@ msgid "Account Chart Template"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid ""
+"Accounting administrators get an activity to register the next DGII "
+"authorization."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Activate"
 msgstr ""
@@ -207,6 +227,31 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__active
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Active"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_ids
+msgid "Activities"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_plans_ids
+msgid "Activity Plans"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_state
+msgid "Activity State"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_icon
+msgid "Activity Type Icon"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -327,6 +372,11 @@ msgid "Attachment"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__8
 msgid "August"
 msgstr ""
@@ -390,6 +440,11 @@ msgid ""
 "B-series NCFs are assigned only to a Factura de Crédito Fiscal (B01), a "
 "Factura de Consumo (B02), or the Nota de Crédito (B04) that reverses one of "
 "them."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__l10n_do_fiscal_ncf_alert_days_left
+msgid "B01 Expiry Alert Days"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -591,6 +646,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_dgii_report
 msgid "DGII sales and cancelled numbers report"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.actions.server,name:l10n_do_fiscal.ir_cron_ncf_authorization_alerts_ir_actions_server
+msgid "DGII: remind to register the next NCF authorization"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -889,6 +949,16 @@ msgid "Fiscal source payload"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__report_type
 msgid "Format"
 msgstr ""
@@ -901,6 +971,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__gift
 msgid "Gift voucher or certificate"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__has_message
+msgid "Has Message"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -940,6 +1015,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__id
 msgid "ID"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
+msgid "INDEXA SRL"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -983,6 +1063,27 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__include_electronic
 msgid "Include electronic invoices"
 msgstr ""
@@ -1002,6 +1103,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__move_id
 msgid "Invoice"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_is_follower
+msgid "Is Follower"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1119,8 +1225,23 @@ msgid "March"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_icon
+msgid "Material Symbols icon e.g. checklist"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__5
 msgid "May"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_ids
+msgid "Messages"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1141,9 +1262,19 @@ msgid "Month"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-javascript
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_lookup_field.js:0
 msgid "My Company"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__l10n_do_fiscal_ncf_alert_numbers_left
+msgid "NCF Numbers Left Alert"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1159,6 +1290,11 @@ msgid "NCF assignments can only be created by the invoice posting workflow."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__needs_next_authorization
+msgid "Needs Next Authorization"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "New authorization"
@@ -1167,6 +1303,26 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
 msgid "Next"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_id
+msgid "Next Activity Type"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid "Next NCF Authorization"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1196,6 +1352,31 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__11
 msgid "November"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__numbers_left
+msgid "Numbers Left"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1384,11 +1565,22 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:mail.activity.type,name:l10n_do_fiscal.mail_activity_type_register_next_authorization
+#: model:mail.activity.type,summary:l10n_do_fiscal.mail_activity_type_register_next_authorization
+msgid "Register the Next Authorization"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
 "Register this withholding for one expense account and analytic allocation "
 "per bill."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid "Remind when"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1405,6 +1597,11 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__06
 msgid "Return of products"
 msgstr ""
@@ -1415,6 +1612,11 @@ msgstr ""
 msgid ""
 "Review the linked credit note's company, supplier, and currency before "
 "withholding."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_sms_error
+msgid "SMS Delivery error"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1479,6 +1681,15 @@ msgid "Status"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_status
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_status
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_status
@@ -1501,6 +1712,14 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_tax
 msgid "Tax"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The %(document_type)s authorization expires on %(date)s. Request the next "
+"authorization in the DGII Oficina Virtual and register it in Odoo."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1920,6 +2139,11 @@ msgid "Too many lookups. Wait %(seconds)s seconds."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.account_tax_view_list_classify
 msgid "Use Suggestions"
 msgstr ""
@@ -2036,6 +2260,21 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "and %s more"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid "or fewer days"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid "or fewer numbers are left"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid "or when a Factura de Crédito Fiscal (B01) authorization expires in"
 msgstr ""
 
 #. module: l10n_do_fiscal

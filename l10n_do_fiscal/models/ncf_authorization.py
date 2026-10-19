@@ -1,7 +1,9 @@
 import re
+from datetime import timedelta
 
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
+from odoo.tools.misc import format_date
 
 _RNC_PATTERN = re.compile(r"\d{9}")
 # The B documents this add-on issues: their DGII code and internal type.
@@ -13,10 +15,15 @@ _MAX_NCF_SEQUENCE = 99_999_999
 _SEQUENCE_HELP = (
     "As stated in the DGII's response to your request in the Oficina Virtual (Solicitudes > Comprobantes Fiscales)."
 )
+NUMBERS_LEFT_ALERT_PARAMETER = "l10n_do_fiscal.ncf_alert_numbers_left"
+DAYS_LEFT_ALERT_PARAMETER = "l10n_do_fiscal.ncf_alert_days_left"
+DEFAULT_NUMBERS_LEFT_ALERT = 50
+DEFAULT_DAYS_LEFT_ALERT = 30
 
 
 class L10nDoFiscalNcfAuthorization(models.Model):
     _name = "l10n_do_fiscal.ncf.authorization"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = "B-series NCF authorization"
     _order = "authorized_on, id"
     _check_company_auto = True
@@ -75,6 +82,23 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         copy=False,
         index=True,
     )
+    numbers_left = fields.Integer(compute="_compute_numbers_left")
+    needs_next_authorization = fields.Boolean(compute="_compute_needs_next_authorization")
+
+    @api.depends("sequence_end", "next_number")
+    def _compute_numbers_left(self):
+        for authorization in self:
+            authorization.numbers_left = authorization.sequence_end and (
+                authorization.sequence_end - authorization.next_number + 1
+            )
+
+    def _compute_needs_next_authorization(self):
+        due = {}
+        for authorization in self:
+            namespace = (authorization.company_id, authorization.document_type_id)
+            if authorization.state == "active" and namespace not in due:
+                due[namespace] = self._l10n_do_fiscal_due_authorization(*namespace)
+            authorization.needs_next_authorization = authorization == due.get(namespace)
 
     @api.depends("document_type_id", "sequence_start", "sequence_end")
     def _compute_display_name(self):
@@ -218,6 +242,92 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             },
             self.env._("Register authorization"),
         )
+
+    @api.model
+    def _l10n_do_fiscal_renewal_capacity(self, company, document_type):
+        """Return the authorizations that number this document type, those usable today, and those that stay valid
+        past the alert window.
+
+        Numbering moves on to the next active authorization of the same company and document type, so an
+        authorization registered ahead of time counts toward the numbers and validity left.
+        """
+        try:
+            authorizations = self._l10n_do_fiscal_numbering_candidates(company, document_type)[1]
+        except (RedirectWarning, UserError):
+            # Without a valid company RNC nothing numbers, and posting already says why.
+            authorizations = self.browse()
+        today = fields.Date.context_today(self)
+        days_alert = self.env["ir.config_parameter"].sudo().get_int(DAYS_LEFT_ALERT_PARAMETER, DEFAULT_DAYS_LEFT_ALERT)
+        alert_date = today + timedelta(days=days_alert)
+        usable = authorizations.filtered(lambda authorization: (authorization.valid_through or today) >= today)
+        lasting = usable.filtered(
+            lambda authorization: not authorization.valid_through or authorization.valid_through > alert_date
+        )
+        return authorizations, usable, lasting
+
+    @api.model
+    def _l10n_do_fiscal_due_authorization(self, company, document_type):
+        """Return the authorization numbering now when its document type needs the next authorization."""
+        authorizations, usable, lasting = self._l10n_do_fiscal_renewal_capacity(company, document_type)
+        numbers_alert = (
+            self.env["ir.config_parameter"].sudo().get_int(NUMBERS_LEFT_ALERT_PARAMETER, DEFAULT_NUMBERS_LEFT_ALERT)
+        )
+        if not authorizations or sum(lasting.mapped("numbers_left")) > numbers_alert:
+            return self.browse()
+        return (usable or authorizations)[:1]
+
+    def _l10n_do_fiscal_renewal_notice(self):
+        """Say why this due authorization's document type needs the next authorization, in the user's language."""
+        self.ensure_one()
+        document_type = self.document_type_id
+        name = f"{document_type.name} ({document_type.doc_code_prefix})"
+        _authorizations, usable, lasting = self._l10n_do_fiscal_renewal_capacity(self.company_id, document_type)
+        numbers_left = sum(usable.mapped("numbers_left"))
+        numbers_alert = (
+            self.env["ir.config_parameter"].sudo().get_int(NUMBERS_LEFT_ALERT_PARAMETER, DEFAULT_NUMBERS_LEFT_ALERT)
+        )
+        if not usable:
+            return self.env._(
+                "The %(document_type)s authorization has expired. Register the new DGII authorization to keep numbering.",
+                document_type=name,
+            )
+        if numbers_left <= numbers_alert:
+            return self.env._(
+                "%(count)s %(document_type)s numbers are left. Request the next authorization in the DGII Oficina "
+                "Virtual and register it in Odoo.",
+                document_type=name,
+                count=numbers_left,
+            )
+        # Enough numbers are left, so some of them expire within the alert window.
+        return self.env._(
+            "The %(document_type)s authorization expires on %(date)s. Request the next authorization in the DGII "
+            "Oficina Virtual and register it in Odoo.",
+            document_type=name,
+            date=format_date(self.env, max((usable - lasting).mapped("valid_through"))),
+        )
+
+    @api.model
+    def _cron_schedule_next_authorization_activities(self):
+        """Ask each accounting administrator to register the next authorization of a document type running out."""
+        activity_type = self.env.ref("l10n_do_fiscal.mail_activity_type_register_next_authorization")
+        administrators = self.env.ref("account.group_account_manager").all_user_ids
+        active = self.sudo().search([("state", "=", "active")])
+        for company, document_type in {
+            (authorization.company_id, authorization.document_type_id) for authorization in active
+        }:
+            authorization = self._l10n_do_fiscal_due_authorization(company, document_type)
+            # Like Fleet's contract renewal, an authorization is reminded once, even after the activity is done.
+            if (
+                not authorization
+                or activity_type in authorization.with_context(active_test=False).activity_ids.activity_type_id
+            ):
+                continue
+            for user in administrators.filtered_domain([("company_ids", "in", company.id)]):
+                authorization.activity_schedule(
+                    activity_type_id=activity_type.id,
+                    note=authorization.with_context(lang=user.lang)._l10n_do_fiscal_renewal_notice(),
+                    user_id=user.id,
+                )
 
     @api.model
     def _current_database_uuid(self):
