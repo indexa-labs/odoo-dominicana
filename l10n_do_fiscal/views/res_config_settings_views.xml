@@ -15,7 +15,7 @@
                     </setting>
                     <setting id="l10n_do_fiscal_unclassified_taxes"
                              string="Sales Taxes to Classify"
-                             help="An invoice that uses a sales tax without a DGII classification is refused until the tax has one."
+                             help="Without a DGII classification, the DGII reports place a sales tax by its tax group."
                              invisible="l10n_do_fiscal_unclassified_tax_count == 0">
                         <div class="content-group">
                             <div class="text-muted">

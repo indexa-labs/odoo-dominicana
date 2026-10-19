@@ -11,11 +11,12 @@ import math
 import re
 import threading
 import time
-from collections import OrderedDict, deque
+from collections import deque
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
 import requests
+from odoo.tools.lru import LRU
 
 DEFAULT_URL = "https://api.indexa.do/v1/taxpayers"
 # Seconds to connect and to read the answer.
@@ -38,7 +39,7 @@ _NAME_QUERY = re.compile(r"[^\W_]{3}")
 _DIGIT_RUN = re.compile(r"\d{5,}")
 
 _lock = threading.Lock()
-_cache = OrderedDict()
+_cache = LRU(CACHE_SIZE)
 _state = {"blocked_until": 0.0, "failures": 0, "open_until": 0.0}
 _user_requests = {}
 
@@ -82,7 +83,6 @@ def lookup(base_url, kind, value, user_key):
     with _lock:
         cached = _cache.get(key)
         if cached and cached[0] > now:
-            _cache.move_to_end(key)
             return "ok", cached[1]
         if _state["blocked_until"] > now:
             return "rate_limited", math.ceil(_state["blocked_until"] - now)
@@ -127,9 +127,6 @@ def lookup(base_url, kind, value, user_key):
         return "unavailable", None
     with _lock:
         _cache[key] = (time.monotonic() + CACHE_SECONDS, rows)
-        _cache.move_to_end(key)
-        while len(_cache) > CACHE_SIZE:
-            _cache.popitem(last=False)
     return "ok", rows
 
 

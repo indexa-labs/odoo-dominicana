@@ -215,10 +215,7 @@ class AccountTax(models.Model):
             used_taxes = changed.filtered(
                 lambda tax: bool(tax.flatten_taxes_hierarchy()._l10n_do_fiscal_professional_classified())
             )
-            parents = used_taxes
-            while parents:
-                parents = self.search([("children_tax_ids", "in", parents.ids)]) - used_taxes
-                used_taxes |= parents
+            used_taxes |= self.search([("children_tax_ids", "in", used_taxes.ids)])
             if used_taxes and self.env["account.move.line"].search_count(
                 [
                     ("tax_ids", "in", used_taxes.ids),

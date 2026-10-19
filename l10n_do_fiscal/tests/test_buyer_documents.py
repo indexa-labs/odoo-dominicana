@@ -51,3 +51,24 @@ class DominicanBuyerDocumentTests(TransactionCase):
         credit_buyer.vat = False
         self.assertFalse(credit_buyer.l10n_do_default_document)
         self.assertIn("was cleared", credit_buyer.message_ids[:1].body)
+
+    def test_the_buyer_identity_decides_whether_a_customer_receives_e44_or_e46(self):
+        abroad = self._buyer(l10n_do_buyer_identity="foreign", l10n_do_default_document="export")
+        self.assertTrue(abroad._l10n_do_is_foreign_buyer())
+        self.assertEqual(abroad.l10n_do_document_prefixes["e"], ["E46", "E32"])
+        self.assertEqual(abroad.l10n_do_document_prefixes["b"], ["B02"])
+
+        # Without an identity, a contact without a country is Dominican and cannot buy as an exporter.
+        self.assertFalse(self._buyer()._l10n_do_is_foreign_buyer())
+        with self.assertRaises(ValidationError):
+            self._buyer(l10n_do_default_document="export")
+
+        taxpayer = self._buyer(vat="101850043", l10n_do_buyer_identity="special_regime")
+        self.assertFalse(taxpayer._l10n_do_is_foreign_buyer())
+        self.assertEqual(taxpayer.l10n_do_document_prefixes["e"], ["E31", "E32", "E45", "E44"])
+        diplomat = self._buyer(l10n_do_buyer_identity="foreign_diplomat")
+        self.assertEqual(diplomat.l10n_do_document_prefixes["e"], ["E32", "E44", "E46"])
+
+        # A changed identity clears a default it no longer supports.
+        abroad.l10n_do_buyer_identity = "automatic"
+        self.assertFalse(abroad.l10n_do_default_document)

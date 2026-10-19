@@ -5,8 +5,6 @@ from odoo import api, fields, models
 from odoo.addons.l10n_do_fiscal.models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
-from .pos_order import _B_CREDIT_NOTE_XMLID, _B_DOCUMENT_XMLIDS
-
 
 class PosConfig(models.Model):
     _inherit = "pos.config"
@@ -51,8 +49,7 @@ class PosConfig(models.Model):
         self.ensure_one()
         today = fields.Date.context_today(self)
         unnumbered = []
-        for xmlid in (*_B_DOCUMENT_XMLIDS, _B_CREDIT_NOTE_XMLID):
-            document_type = self.env.ref(xmlid)
+        for document_type in self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_document_types(credit_note=True):
             try:
                 self.env["l10n_do_fiscal.ncf.authorization"]._l10n_do_fiscal_check_numbering(
                     self.company_id, document_type, today
@@ -147,7 +144,9 @@ class PosConfig(models.Model):
                 new_family = vals["l10n_do_pos_fiscal_family"] or False
                 if new_family == config.l10n_do_pos_fiscal_family:
                     continue
-                unresolved_orders = self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain())
+                unresolved_orders = (
+                    self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain(), order="id")
+                )
                 if unresolved_orders.filtered(lambda order: order._l10n_do_pos_fiscal_series_is_unresolved()):
                     raise UserError(self.env._("Resolve pending fiscal documents before changing the fiscal series."))
         return super().write(vals)
