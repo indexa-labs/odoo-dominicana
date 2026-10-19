@@ -21,7 +21,7 @@ class L10nDoFiscalNcfNumber(models.Model):
         index=True,
     )
     company_id = fields.Many2one("res.company", required=True, readonly=True, copy=False, index=True)
-    issuer_rnc = fields.Char(string="Issuer RNC", required=True, readonly=True, copy=False, index=True)
+    issuer_rnc = fields.Char(string="Issuer RNC", required=True, readonly=True, copy=False)
     document_type_id = fields.Many2one(
         "l10n_latam.document.type",
         string="Document type",
@@ -32,7 +32,7 @@ class L10nDoFiscalNcfNumber(models.Model):
         index=True,
     )
     sequence_number = fields.Integer(string="Sequence number", required=True, readonly=True, copy=False)
-    fiscal_number = fields.Char(string="Fiscal number", required=True, readonly=True, copy=False, index=True)
+    fiscal_number = fields.Char(string="Fiscal number", required=True, readonly=True, copy=False)
     move_id = fields.Many2one(
         "account.move",
         string="Invoice",
@@ -41,7 +41,6 @@ class L10nDoFiscalNcfNumber(models.Model):
         copy=False,
         ondelete="restrict",
         check_company=True,
-        index=True,
     )
     state = fields.Selection(
         [("assigned", "Assigned to a posted invoice")],
@@ -55,7 +54,7 @@ class L10nDoFiscalNcfNumber(models.Model):
         string="Assigned on", required=True, readonly=True, copy=False, default=fields.Datetime.now
     )
     payload_json = fields.Text(string="Fiscal source payload", required=True, readonly=True, copy=False)
-    source_digest = fields.Char(string="Source digest", required=True, readonly=True, copy=False, index=True)
+    source_digest = fields.Char(string="Source digest", required=True, readonly=True, copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):

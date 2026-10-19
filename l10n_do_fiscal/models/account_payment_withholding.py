@@ -23,14 +23,14 @@ class AccountPayment(models.Model):
             "payment_method_line_id",
             "outstanding_account_id",
         }.intersection(vals)
-        country_payments = (
+        withholding_payments = (
             self.filtered(
                 lambda payment: payment.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
             )
             if financial_fields
             else self.browse()
         )
-        for payment in country_payments.filtered("move_id.posted_before"):
+        for payment in withholding_payments.filtered("move_id.posted_before"):
             if any(
                 (payment[name].id if name.endswith("_id") else payment[name])
                 != (fields.Date.to_date(vals[name]) if name == "date" else vals[name])
@@ -41,7 +41,7 @@ class AccountPayment(models.Model):
                         "The financial details of a posted withholding payment cannot be changed. Review any correction with your accountant."
                     )
                 )
-        draft_payments = country_payments.filtered(lambda payment: not payment.move_id.posted_before)
+        draft_payments = withholding_payments.filtered(lambda payment: not payment.move_id.posted_before)
         if draft_payments and vals.get("state") in ("paid", "reconciled"):
             with self.env.cr.savepoint():
                 result = super().write(vals)
@@ -137,6 +137,17 @@ class AccountPayment(models.Model):
                     )
                 )
 
+    def _l10n_do_fiscal_check_posted_withholding_unchanged(self):
+        if self.filtered(
+            lambda payment: (
+                payment.move_id.posted_before
+                and payment.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
+            )
+        ):
+            raise UserError(
+                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
+            )
+
     def _prepare_move_withholding_lines(self, default_values):
         self._l10n_do_fiscal_check_withholding()
         return super()._prepare_move_withholding_lines(default_values)
@@ -156,40 +167,15 @@ class AccountPaymentWithholdingLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        payments = self.env["account.payment"].browse(
+        self.env["account.payment"].browse(
             [value["payment_id"] for value in vals_list if value.get("payment_id")]
-        )
-        if payments.filtered(
-            lambda payment: (
-                payment.move_id.posted_before
-                and payment.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
-            )
-        ):
-            raise UserError(
-                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
-            )
+        )._l10n_do_fiscal_check_posted_withholding_unchanged()
         return super().create(vals_list)
 
     def write(self, vals):
-        if self.filtered(
-            lambda line: (
-                line.payment_id.move_id.posted_before
-                and line.payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
-            )
-        ):
-            raise UserError(
-                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
-            )
+        self.payment_id._l10n_do_fiscal_check_posted_withholding_unchanged()
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_posted_dominican_withholding(self):
-        if self.filtered(
-            lambda line: (
-                line.payment_id.move_id.posted_before
-                and line.payment_id.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings()
-            )
-        ):
-            raise UserError(
-                self.env._("Posted withholding lines cannot be changed. Review any correction with your accountant.")
-            )
+        self.payment_id._l10n_do_fiscal_check_posted_withholding_unchanged()

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from freezegun import freeze_time
 from odoo import Command
 from odoo.tests.common import TransactionCase, new_test_user, tagged
+from odoo.tools import BinaryBytes
 
 RNC = "131793916"
 BUYER_RNC = "101850043"
@@ -64,9 +65,7 @@ class NextAuthorizationAlertTests(TransactionCase):
                 "authority_reference": f"DGII-{document_type.doc_code_prefix}-{sequence_start}",
             }
         )
-        authorization.evidence_attachment_id = self.env["ir.attachment"].create(
-            {"name": "dgii.pdf", "raw": b"%PDF", "res_model": authorization._name, "res_id": authorization.id}
-        )
+        authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
         authorization.action_activate()
         return authorization
 

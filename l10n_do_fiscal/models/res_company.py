@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-from .account_tax import DO_TAX_METADATA_PRESETS
 from .res_partner import LOOKUP_FIELDS
 
 INCOME_TYPES = [
@@ -45,11 +44,7 @@ class ResCompany(models.Model):
     l10n_do_dgii_electronic_issuer = fields.Boolean(related="partner_id.l10n_do_dgii_electronic_issuer")
 
     def _l10n_do_fiscal_unclassified_taxes(self):
-        """Return the company's sales taxes that have no DGII classification, so an invoice using one is refused.
-
-        A withholding on a sale cannot be classified, and the Dominican chart leaves some of its own taxes
-        unclassified for that reason, so neither is listed.
-        """
+        """Return the company's sales taxes that have no DGII classification, leaving out the chart's own taxes."""
         self.ensure_one()
         domain = [
             ("company_id", "=", self.id),
@@ -141,37 +136,6 @@ class ResCompany(models.Model):
         self.ensure_one()
         return False
 
-    def _l10n_do_fiscal_fill_missing_details(
-        self,
-        *,
-        legal_name=None,
-        address=None,
-        city=None,
-        municipality_code=None,
-        phone=None,
-        email=None,
-        income_type=None,
-    ):
-        """Fill the company from what its owner already declared elsewhere, keeping the details entered here.
-
-        A DGII municipality code starts with its province's code, which Odoo's Dominican provinces share. The
-        declared income type replaces the generic default, as the owner chose it for this business.
-        """
-        self.ensure_one()
-        values = {}
-        if legal_name and self.name in (False, "", "My Company"):
-            values["name"] = legal_name
-        province = municipality_code and self.env.ref(f"base.state_DO_{municipality_code[:2]}", False)
-        state_id = province and province.id
-        details = {"street": address, "city": city, "state_id": state_id, "phone": phone, "email": email}
-        for field, value in details.items():
-            if value and not self[field]:
-                values[field] = value
-        if income_type in dict(INCOME_TYPES):
-            values["l10n_do_fiscal_default_income_type"] = income_type
-        if values:
-            self.write(values)
-
     def _localization_use_documents(self):
         self.ensure_one()
         return (
@@ -181,10 +145,9 @@ class ResCompany(models.Model):
         )
 
     def _l10n_do_fiscal_enable_journal_documents(self):
-        companies = self.filtered(lambda company: company.account_fiscal_country_id.code == "DO")
         journals = self.env["account.journal"].search(
             [
-                ("company_id", "in", companies.ids),
+                ("company_id", "in", self.ids),
                 ("type", "in", ("sale", "purchase")),
                 ("l10n_latam_use_documents", "=", False),
             ]
@@ -215,7 +178,7 @@ class ResCompany(models.Model):
         already has them gets a new fiscal sales journal, ahead of the others, as other localizations do.
         """
         Journal = self.env["account.journal"]
-        for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
+        for company in self:
             default = company._l10n_do_fiscal_default_sales_journal()
             if not default or default.l10n_latam_use_documents:
                 continue
@@ -233,12 +196,3 @@ class ResCompany(models.Model):
                     "l10n_latam_use_documents": True,
                 }
             )
-
-    def _l10n_do_fiscal_preset_tax_metadata(self):
-        ChartTemplate = self.env["account.chart.template"]
-        for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
-            company_chart = ChartTemplate.with_company(company)
-            for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
-                tax = company_chart.ref(xmlid, raise_if_not_found=False)
-                if tax and not tax.l10n_do_tax_classification:
-                    tax._l10n_do_fiscal_preset_classification({"l10n_do_tax_classification": classification})

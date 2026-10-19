@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
-from odoo.addons.l10n_do_fiscal.models.res_company import INCOME_TYPES
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 _PROCESS_ORDER_CAPABILITY = object()
@@ -14,29 +13,6 @@ _SERIES_WRITE_CAPABILITY_KEY = "_l10n_do_pos_series_write_capability"
 
 class PosOrder(models.Model):
     _inherit = "pos.order"
-
-    l10n_do_fiscal_income_type = fields.Selection(
-        INCOME_TYPES,
-        string="Income type",
-        compute="_compute_l10n_do_fiscal_income_type",
-        store=True,
-        readonly=False,
-        copy=True,
-    )
-
-    @api.depends("company_id")
-    def _compute_l10n_do_fiscal_income_type(self):
-        for order in self:
-            order.l10n_do_fiscal_income_type = order.company_id.l10n_do_fiscal_default_income_type
-
-    def _prepare_invoice_vals(self):
-        vals = super()._prepare_invoice_vals()
-        income_types = set(self.mapped("l10n_do_fiscal_income_type"))
-        if len(income_types) > 1:
-            raise UserError(self.env._("Invoice sales with different income types separately."))
-        if income_types:
-            vals["l10n_do_fiscal_income_type"] = income_types.pop()
-        return vals
 
     l10n_do_pos_fiscal_family = fields.Selection(
         selection=[("b", "B-series NCF")],
@@ -108,14 +84,35 @@ class PosOrder(models.Model):
         return refund_orders
 
     def _l10n_do_pos_inherit_refund_series(self):
+        """Keep a native refund on the fiscal series of its one refunded POS sale."""
         for order in self:
             refund_sources = order.lines.mapped("refunded_orderline_id.order_id")
-            fiscal_sources = refund_sources.filtered("l10n_do_pos_fiscal_family")
-            if not fiscal_sources:
+            source_order = refund_sources.filtered("l10n_do_pos_fiscal_family")
+            if not source_order:
                 continue
             if len(refund_sources) != 1:
                 raise UserError(self.env._("You can only refund products from the same order."))
-            order._l10n_do_pos_inherit_series_from(fiscal_sources)
+            if not order.is_refund_or_negative() or source_order.state not in ("paid", "done", "invoiced"):
+                raise AccessError(self.env._("A POS return must keep the fiscal series of a single paid sale."))
+
+            source_session = source_order.l10n_do_pos_origin_session_id or source_order.session_id
+            target_session = order.session_id
+            if (
+                not source_session
+                or not target_session
+                or source_order.company_id != order.company_id
+                or source_session.company_id != target_session.company_id
+                or source_session.config_id != target_session.config_id
+                or source_session.l10n_do_pos_fiscal_family != source_order.l10n_do_pos_fiscal_family
+            ):
+                raise AccessError(self.env._("A POS refund must stay within its original configuration and company."))
+
+            order.with_context(**{_SERIES_WRITE_CAPABILITY_KEY: _SERIES_WRITE_CAPABILITY}).write(
+                {
+                    "l10n_do_pos_fiscal_family": source_order.l10n_do_pos_fiscal_family,
+                    "l10n_do_pos_origin_session_id": source_session.id if source_session != target_session else False,
+                }
+            )
         return True
 
     def write(self, vals):
@@ -124,15 +121,6 @@ class PosOrder(models.Model):
             "l10n_do_pos_origin_session_id",
         }
         trusted_series_write = self.env.context.get(_SERIES_WRITE_CAPABILITY_KEY) is _SERIES_WRITE_CAPABILITY
-        if (
-            not trusted_series_write
-            and "l10n_do_fiscal_income_type" in vals
-            and any(
-                order.state != "draft" and order.l10n_do_fiscal_income_type != vals["l10n_do_fiscal_income_type"]
-                for order in self
-            )
-        ):
-            raise UserError(self.env._("The income type of a paid POS sale cannot be changed."))
         if protected_fields.intersection(vals) and not trusted_series_write:
             raise UserError(self.env._("A POS order keeps its original fiscal series."))
 
@@ -178,39 +166,6 @@ class PosOrder(models.Model):
                     result = super(PosOrder, other_orders).write(vals)
                 return result
         return super().write(vals)
-
-    def _l10n_do_pos_inherit_series_from(self, source_order):
-        """Keep a native refund on the fiscal series of its one refunded POS sale."""
-        self.ensure_one()
-        source_order.ensure_one()
-        self.check_access("write")
-        source_order.check_access("read")
-        refund_sources = self.lines.mapped("refunded_orderline_id.order_id")
-        if (
-            not self.is_refund_or_negative()
-            or source_order not in refund_sources
-            or len(refund_sources) != 1
-            or source_order.state not in ("paid", "done", "invoiced")
-            or not source_order.l10n_do_pos_fiscal_family
-        ):
-            raise AccessError(self.env._("A POS return must keep the fiscal series of a single paid sale."))
-
-        source_session = source_order.l10n_do_pos_origin_session_id or source_order.session_id
-        target_session = self.session_id
-        if (
-            not source_session
-            or not target_session
-            or source_order.company_id != self.company_id
-            or source_session.company_id != target_session.company_id
-            or source_session.config_id != target_session.config_id
-            or source_session.l10n_do_pos_fiscal_family != source_order.l10n_do_pos_fiscal_family
-        ):
-            raise AccessError(self.env._("A POS refund must stay within its original configuration and company."))
-
-        values = {"l10n_do_pos_fiscal_family": source_order.l10n_do_pos_fiscal_family}
-        values["l10n_do_fiscal_income_type"] = source_order.l10n_do_fiscal_income_type
-        values["l10n_do_pos_origin_session_id"] = source_session.id if source_session != target_session else False
-        self.with_context(**{_SERIES_WRITE_CAPABILITY_KEY: _SERIES_WRITE_CAPABILITY}).write(values)
 
     @api.constrains(
         "company_id",
