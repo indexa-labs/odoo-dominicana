@@ -3,8 +3,9 @@ import json
 from decimal import Decimal
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.fields import Domain
+from odoo.tools import format_date
 
 from .res_company import INCOME_TYPES
 
@@ -523,7 +524,54 @@ class AccountMove(models.Model):
         if self.env["l10n_do_fiscal.ncf.number"].sudo().search_count([("move_id", "in", self.ids)]):
             raise UserError(self.env._("An invoice with an assigned NCF cannot be deleted."))
 
+    def _l10n_do_fiscal_ensure_exchange_rate(self):
+        """Refuse a foreign-currency document whose rate is Odoo's placeholder rather than a real rate.
+
+        Without a rate on or before the document's rate date, Odoo books it at 1 or at a later date's rate, and that
+        rate reaches the 606, the 607, and the e-CF. A rate typed on the document is the company's own, except 1.
+        """
+        for move in self.filtered(
+            lambda record: (
+                record.country_code == "DO"
+                and record.is_invoice(include_receipts=True)
+                and record.currency_id != record.company_currency_id
+            )
+        ):
+            rate_date = move._get_invoice_currency_rate_date()
+            # The date of the rate Odoo applies, which falls back to a later rate and is empty without any.
+            applied_rate_date = (
+                move.currency_id.with_company(move.company_id)
+                .with_context(date=fields.Date.to_string(rate_date))
+                .rate_date
+            )
+            has_rate = bool(applied_rate_date) and applied_rate_date <= rate_date
+            # Odoo stores 1 while the currency has no rate and keeps it once one is registered.
+            if has_rate and move.invoice_currency_rate == 1:
+                move.refresh_invoice_currency_rate()
+            typed = move.invoice_currency_rate != move.expected_currency_rate
+            if move.invoice_currency_rate != 1 and (has_rate or typed):
+                continue
+            action = dict(
+                self.env["ir.actions.act_window"]._for_xml_id("base.act_view_currency_rates"),
+                domain=[("currency_id", "=", move.currency_id.id)],
+                context={
+                    "default_currency_id": move.currency_id.id,
+                    "default_company_id": move.company_id.root_id.id,
+                    "default_name": fields.Date.to_string(rate_date),
+                },
+            )
+            raise RedirectWarning(
+                self.env._(
+                    "There is no %(currency)s exchange rate for %(date)s. Register the rate to post this document.",
+                    currency=move.currency_id.name,
+                    date=format_date(self.env, rate_date),
+                ),
+                action,
+                self.env._("Register rate"),
+            )
+
     def _post(self, soft=True):
+        self._l10n_do_fiscal_ensure_exchange_rate()
         unissued = self.filtered(
             lambda record: (
                 record.country_code == "DO"

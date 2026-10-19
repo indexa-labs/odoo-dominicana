@@ -1385,6 +1385,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Register rate"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
 "Register this withholding for one expense account and analytic allocation "
@@ -1789,6 +1795,14 @@ msgstr ""
 msgid ""
 "The withholding proposal changed. Reopen Register Payment to use the current"
 " bill and credits."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"There is no %(currency)s exchange rate for %(date)s. Register the rate to "
+"post this document."
 msgstr ""
 
 #. module: l10n_do_fiscal
