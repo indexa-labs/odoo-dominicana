@@ -67,6 +67,25 @@ class ResPartner(models.Model):
             "Factura de Consumo."
         ),
     )
+    l10n_do_buyer_identity = fields.Selection(
+        [
+            ("automatic", "Automatic"),
+            ("domestic", "Dominican"),
+            ("foreign", "Foreign"),
+            ("special_regime", "Dominican Taxpayer (Comprobante para Regímenes Especiales, E44)"),
+            ("foreign_diplomat", "Foreign Diplomat (Comprobante para Regímenes Especiales, E44)"),
+        ],
+        string="Buyer Identity",
+        default="automatic",
+        required=True,
+        copy=False,
+        help=(
+            "Automatic treats the tax ID as foreign when the contact's country is not the Dominican Republic. "
+            "Choose Foreign for a customer abroad without a country. The special-regime identities also offer the "
+            "Comprobante para Regímenes Especiales (E44): a Dominican taxpayer with an RNC or cédula, or a foreign "
+            "diplomat with their identification."
+        ),
+    )
     l10n_do_document_prefixes = fields.Json(
         string="Eligible Fiscal Documents",
         compute="_compute_l10n_do_document_prefixes",
@@ -130,6 +149,7 @@ class ResPartner(models.Model):
         "commercial_partner_id.vat",
         "commercial_partner_id.additional_identifiers",
         "commercial_partner_id.country_id",
+        "commercial_partner_id.l10n_do_buyer_identity",
         "commercial_partner_id.l10n_do_default_document",
         "commercial_partner_id.l10n_do_dgii_issued_exception",
     )
@@ -175,7 +195,7 @@ class ResPartner(models.Model):
     @api.model
     def _l10n_do_buyer_fact_fields(self):
         """Fields whose change can make a customer's default fiscal document inapplicable."""
-        return {"vat", "additional_identifiers", "country_id"}
+        return {"vat", "additional_identifiers", "country_id", "l10n_do_buyer_identity"}
 
     @api.constrains("l10n_do_default_document")
     def _check_l10n_do_default_document(self):
@@ -261,8 +281,11 @@ class ResPartner(models.Model):
     def _l10n_do_is_foreign_buyer(self):
         """Whether the buyer's tax ID is foreign rather than a Dominican RNC or cédula."""
         self.ensure_one()
-        country = self.commercial_partner_id.country_id
-        return bool(country) and country.code != "DO"
+        partner = self.commercial_partner_id
+        identity = partner.l10n_do_buyer_identity or "automatic"
+        if identity == "automatic":
+            return bool(partner.country_id) and partner.country_id.code != "DO"
+        return identity in ("foreign", "foreign_diplomat")
 
     def _l10n_do_domestic_tax_id(self):
         """Return the buyer's Dominican RNC or cédula as recorded, or an empty string.
@@ -299,9 +322,14 @@ class ResPartner(models.Model):
     def _l10n_do_eligible_documents(self):
         """Return the default fiscal documents this buyer can receive, the one its facts suggest first."""
         self.ensure_one()
-        if self._l10n_do_domestic_tax_id():
-            return ["fiscal_credit", "consumer", "government"]
-        return ["consumer"]
+        documents = ["fiscal_credit", "consumer", "government"] if self._l10n_do_domestic_tax_id() else ["consumer"]
+        if self.commercial_partner_id.l10n_do_buyer_identity in ("special_regime", "foreign_diplomat"):
+            documents.append("special_regime")
+        if self._l10n_do_is_foreign_buyer():
+            # Export is offered, never proposed: a customer abroad who buys here, such as a tourist, gets a
+            # consumer invoice unless their default fiscal document says Export.
+            documents.append("export")
+        return documents
 
     def _l10n_do_document_prefixes(self, family):
         """Return the document prefixes this buyer can receive in the B or E series, the proposed one first."""

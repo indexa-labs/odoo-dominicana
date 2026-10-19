@@ -11,6 +11,7 @@ class ResPartner(models.Model):
     def _load_pos_data_fields(self, config):
         return [
             *super()._load_pos_data_fields(config),
+            "l10n_do_buyer_identity",
             "l10n_do_default_document",
             "l10n_do_dgii_status",
             "l10n_do_document_prefixes",

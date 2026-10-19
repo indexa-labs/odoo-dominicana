@@ -335,6 +335,22 @@ msgid "Authorization Date"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__automatic
+msgid "Automatic"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_buyer_identity
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_buyer_identity
+msgid ""
+"Automatic treats the tax ID as foreign when the contact's country is not the"
+" Dominican Republic. Choose Foreign for a customer abroad without a country."
+" The special-regime identities also offer the Comprobante para Regímenes "
+"Especiales (E44): a Dominican taxpayer with an RNC or cédula, or a foreign "
+"diplomat with their identification."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_number_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_number_id
 msgid "B NCF assignment"
@@ -387,6 +403,12 @@ msgstr ""
 msgid ""
 "Billed ITBIS differs from the withholding calculation. Review manual tax "
 "adjustments before withholding."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_buyer_identity
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_buyer_identity
+msgid "Buyer Identity"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -657,6 +679,11 @@ msgid "Document type"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__domestic
+msgid "Dominican"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_reports
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_root
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
@@ -667,6 +694,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_fiscal_tax_regime
 msgid "Dominican Tax Regime"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__special_regime
+msgid "Dominican Taxpayer (Comprobante para Regímenes Especiales, E44)"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -860,6 +892,16 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__payload_json
 msgid "Fiscal source payload"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__foreign
+msgid "Foreign"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__foreign_diplomat
+msgid "Foreign Diplomat (Comprobante para Regímenes Especiales, E44)"
 msgstr ""
 
 #. module: l10n_do_fiscal
