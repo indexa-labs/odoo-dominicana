@@ -1,0 +1,813 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_do_pos
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_do_pos
+#: model:ir.module.module,description:base.module_l10n_do_pos
+msgid ""
+"# Dominican B-series POS\n"
+"\n"
+"This LGPL-3 add-on selects the fiscal family (B or E) of each POS configuration, session and order. Every sale at a register with a fiscal family is an ordinary Odoo invoice, as in the Argentinian and Peruvian registers. In a B-series session the invoice receives its B01 or B02 from the country extension's invoice allocator when it posts, and the receipt screen and the ticket show that NCF. A B01 ticket also shows the date its sequence is valid until. Native POS payments and session accounting remain the accounting owners.\n"
+"\n"
+"## Installation\n"
+"\n"
+"Install it on an Odoo Community 20.0 database that already has point of sale sales. The install is refused while a Dominican register has an open session, because a session keeps its fiscal series and invoice journal from when it opened; close the sessions and install again. Registers whose invoice journal has posted entries, where Odoo does not allow documents, move to the company's fiscal sales journal that `l10n_do_fiscal` creates, and a register with a journal in a foreign currency keeps its own. Sales already paid are not changed. There is no upgrade path from earlier builds of these add-ons.\n"
+"\n"
+"Install `l10n_do_pos`. Its dependency closure includes native `point_of_sale`, `l10n_do` and `l10n_do_fiscal`; it does not require a Timbro connection or Checkout credentials.\n"
+"\n"
+"Record the company's B01, B02, and B04 authorizations and evidence in the country extension. A register that a Dominican company creates after the install starts with **B-series NCF** and invoices in the company's fiscal sales journal. Choose the family under **Dominican Republic (DGII)** in the point of sale settings, or in the register's configuration, before opening its session. A B-series session opens only when the company has an active B02 authorization with numbers left. Otherwise, a user who can register authorizations gets a link to register it, while cashiers, the register's address, and self-ordering show only the message. To clear the family from the keyboard, focus the selected family and press Backspace or Delete. The session and its orders retain that family. Change the configuration only after closing active sessions and resolving their fiscal outcomes.\n"
+"\n"
+"## Choosing the fiscal document\n"
+"\n"
+"Every sale starts with the company's final consumer as a \"Factura de Consumo · B02\". The Invoice button is on and locked, because every sale is invoiced; an anonymous sale is invoiced to the final consumer.\n"
+"\n"
+"Beside it, the payment screen shows the fiscal document. Tapping it offers B02 and B01. Choosing \"Factura de Crédito Fiscal · B01\" with the final consumer opens the customer list first; search by RNC, cédula, or name, and the B01 applies once a customer is chosen. A 9- or 11-digit search fills a new customer's tax ID, and the customer's details show their \"Default Fiscal Document\" for Dominican companies. Choosing a customer applies their default, or B01 when they have a Dominican RNC or cédula and B02 otherwise. The back-office invoice proposes the same document from the same rule.\n"
+"\n"
+"The customer list also looks up the public taxpayer directory (`l10n_do_fiscal`'s taxpayer lookup) for cashiers who can create customers. A complete RNC or cédula is looked up as it is typed; a name is looked up when the cashier taps \"Search the taxpayer directory\" or presses Enter. Under \"Taxpayer directory\", the list shows the taxpayers that are not customers in the register yet. Tapping one adds the customer with the directory's name, tax ID, and DGII status, or loads the customer Odoo already has with that RNC or cédula, selects them, and applies their document. A 9- or 11-digit search that finds no customer offers the directory's match as one tap. If the customer cannot be added, its details open with the RNC to complete. A customer whose DGII status is not ACTIVO is flagged in the list and when selected. The lookup is advisory; offline or when the directory does not answer, the list works as before with a short note, and the invoice allocator still checks the buyer.\n"
+"\n"
+"B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, taxes included, reaches DOP 250,000, the basis the DGII sets for consumer invoices, and B02 sales in a foreign currency are not supported. The register explains what is missing and opens the customer's details before taking money; the invoice allocator refuses the same cases before assigning a number.\n"
+"\n"
+"## From the e-CF only date\n"
+"\n"
+"In **Invoicing › Configuration › Dominican Republic (DGII) › e-CF Only Date and Contingency**, set **e-CF only from** to the date from which the DGII requires the company to issue only e-CF; empty means no restriction. From that date, a B-series register opens and sells only during a contingency that the company declared to the DGII because it cannot issue e-CF. Outside one, opening the register and paying a sale are refused with a message that says why, and the register does not return an earlier B-series sale: issue its credit note from the sale's invoice in Invoicing instead. E-series registers are not affected. Recording this date and the contingency needs the Accounting Administrator role, so a cashier cannot change them.\n"
+"\n"
+"When the company cannot issue e-CF, declare the contingency in the Oficina Virtual (**Facturación Electrónica › Contingencia FE › Declaración Entrada en Contingencia**). Then record, under **DGII contingency** in the same window, its start date and the reference that identifies it in the Oficina Virtual's **Histórico de Contingencias**; a contingency counts only with both. B-series registers then open and sell from the start date through its 15th calendar day, the most the DGII allows (Decreto 587-24, article 40), and a session still open after that day refuses the next sale. A partial contingency covers only the branches that cannot issue e-CF, so open standby registers only there. When the company can issue e-CF again, declare the exit in the Oficina Virtual (**Declaración Salida de Contingencia**), clear the start date and the reference, close the B-series sessions, and sell on the E-series registers. Within 30 calendar days of the exit, the DGII requires the e-CF that replace the B-series invoices issued during the contingency; this add-on does not send them.\n"
+"\n"
+"### Preparing a standby B-series register\n"
+"\n"
+"An E-series register cannot switch to B while any of its e-CF is unresolved, so the fallback is a separate register, prepared before it is needed:\n"
+"\n"
+"1. Register active B01, B02, and B04 authorizations and their evidence in the country extension. A B-series session does not open without B02 numbers left, and a sale or return without numbers for its document stays unpaid.\n"
+"2. Create a register for the same shop, set its fiscal series to **B-series NCF**, and add the payment methods its cashiers take, such as cash and the card terminal's.\n"
+"3. Before the e-CF only date, open its session once to check that it opens, then close it without selling. Opening a session does not use an NCF.\n"
+"4. Leave it closed. Cashiers open it only once the contingency is recorded.\n"
+"\n"
+"## Returns and recovery\n"
+"\n"
+"A return of a B-series sale is invoiced too: its native credit note reverses the sale's invoice and receives a B04 from the same allocator when it posts. The ticket shows the B04 and the modified NCF of the sale. A return is allowed once the sale's invoice is posted with its NCF, and partial returns each get their own B04.\n"
+"\n"
+"A sale with a negative total that is not a return is refused, at the register and on the server: use Refund from the orders list. A tip is recorded before payment, because the invoice carries the NCF once the sale is paid.\n"
+"\n"
+"When the allocator cannot number a sale or return, for example because its authorization is missing or expired, the register shows the allocator's message, and the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.\n"
+"\n"
+"A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.\n"
+"\n"
+"A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Server tests also prove that a B-series register sells before the e-CF only date, and that from that date it does not open without a recorded contingency, sells through the contingency's 15th calendar day, refuses the next sale on the 16th, and does not return a B-series sale. They also prove that an accountant without Settings rights records the e-CF only date and the contingency, and that a cashier cannot. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"%(customer)s cannot receive %(document)s, so the sale uses %(fallback)s."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/taxpayer_directory.js:0
+msgid "%s is an archived customer. Ask a manager to restore it."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
+msgid "<strong>Modified NCF: </strong>"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
+msgid "<strong>NCF: </strong>"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
+msgid "<strong>Valid until: </strong>"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "A B-series document type requires a B-series sale."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"A B-series sale takes a Factura de Crédito Fiscal (B01) or a Factura de "
+"Consumo (B02), and a B-series return a Nota de Crédito (B04)."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"A Factura de Consumo (B02) cannot be issued in a foreign currency. Choose an"
+" approved POS configuration in Dominican pesos."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid ""
+"A POS order can only be recovered within its original configuration and "
+"company."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A POS order keeps its original fiscal series."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A POS order must belong to its session company."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A POS order must keep its original company."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A POS order must keep its original fiscal series and company."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A POS refund must stay within its original configuration and company."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A POS return must keep the fiscal series of a single paid sale."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_session.py:0
+msgid "A POS session keeps the fiscal series selected when it was opened."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A paid POS sale cannot be detached from its accounting session."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "A recovered POS order must have an active accounting session."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Add"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Add customer"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Add the customer's RNC or cédula to issue a Factura de Crédito Fiscal."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_session.py:0
+msgid ""
+"Another POS configuration update is in progress. Open the session again."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_config.py:0
+msgid ""
+"Another POS configuration update is in progress. Try again when it finishes."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.module.module,summary:base.module_l10n_do_pos
+msgid "Assigns B-series NCFs online to sales in Odoo's point of sale"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_config_view_form_fiscal_family
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
+msgid "B uses the NCF the DGII authorized."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
+msgid "B-series Document Type"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_config__l10n_do_pos_fiscal_family__b
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_pos_fiscal_family__b
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_session__l10n_do_pos_fiscal_family__b
+msgid "B-series NCF"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.view_pos_order_form_b_series
+msgid "B-series fiscal document"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Choose"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Choose customer"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Choose either the Factura de Crédito Fiscal (B01) or the Factura de Consumo "
+"(B02) as the document type."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_res_company
+msgid "Company"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Comprobante Gubernamental"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Comprobante para Exportaciones"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Comprobante para Regímenes Especiales"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_res_partner
+msgid "Contact"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_start
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__l10n_do_pos_contingency_start
+msgid "Contingency start"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Customer details needed"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "DGII contingency"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "Discard"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
+msgid "Dominican Republic (DGII)"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__03
+msgid "Extraordinary income"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Factura de Consumo"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Factura de Crédito Fiscal"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
+msgid ""
+"Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's "
+"invoice; Nota de Crédito (B04) for a return's credit note."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__02
+msgid "Financial income"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Fiscal document"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Fiscal document: %(document)s"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__l10n_do_pos_fiscal_family
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__pos_l10n_do_pos_fiscal_family
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_config_view_form_fiscal_family
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
+msgid "Fiscal series"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/res_company.py:0
+msgid ""
+"From %(date)s this company issues only electronic invoices, so a B-series "
+"register sells only during a DGII contingency recorded in Invoicing. Sell on"
+" an E-series register."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"From %(date)s this company issues only electronic invoices, so this register"
+" cannot issue a credit note for a B-series sale. Issue it from the sale's "
+"invoice in Invoicing."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__ecf_only_from
+msgid ""
+"From this date, B-series registers sell only during a DGII contingency "
+"recorded here."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__id
+msgid "ID"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_reference
+#: model:ir.model.fields,help:l10n_do_pos.field_res_company__l10n_do_pos_contingency_reference
+msgid ""
+"Identifies the declaration in the Oficina Virtual's contingency history."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__05
+msgid "Income from sale of depreciable assets"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_fiscal_income_type
+msgid "Income type"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Invoice B-series POS sales one at a time."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "Invoice sales with different income types separately."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_account_journal
+msgid "Journal"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
+msgid "Kept only when Odoo's recovery moves an order to another POS session."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__l10n_do_pos_fiscal_series_available
+msgid "L10N Do Pos Fiscal Series Available"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_status_message
+msgid "L10N Do Pos Fiscal Status Message"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_l10n_latam_document_type
+msgid "Latam Document Type"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf
+msgid "Modified NCF"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_ir_module_module
+msgid "Module"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_number
+msgid "NCF"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_valid_through
+msgid "NCF valid until"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "No customer has this tax ID. The taxpayer directory lists:"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/taxpayer_directory.js:0
+msgid "No match in the taxpayer directory."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Nota de Crédito"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_reference
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__l10n_do_pos_contingency_reference
+msgid "Oficina Virtual reference"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
+msgid "Operating income (non-financial)"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
+msgid "Original POS session"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__06
+msgid "Other income"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos
+msgid "POS B-series NCF"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_config
+msgid "Point of Sale Configuration"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_order
+msgid "Point of Sale Order"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_session
+msgid "Point of Sale Session"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid ""
+"Record the contingency you declared in the Oficina Virtual. B-series "
+"registers sell for 15 calendar days from its start."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Refund"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__04
+msgid "Rental income"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_config.py:0
+msgid "Resolve pending fiscal documents before changing the fiscal series."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Return a B-series sale only after its invoice is posted with its NCF."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Return a sale"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "Save"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Search the taxpayer directory"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Searching the taxpayer directory..."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_session.py:0
+msgid "Select a valid POS configuration before opening a session."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Select a valid POS session for the B-series sale."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "Select a valid POS session for this order."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid "Select the B-series document type in the POS, during the sale."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "Set up the company's final consumer before using this POS."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Taxpayer directory"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/res_company.py:0
+msgid ""
+"The DGII contingency declared on %(start)s covered sales through %(end)s, "
+"the 15 calendar days the DGII allows. Sell on an E-series register."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.view_partner_form_pos_ui_l10n_do_pos
+msgid "The DGII lists this taxpayer as"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/taxpayer_directory.js:0
+msgid "The DGII lists this taxpayer as %s."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "The Factura de Consumo (B02) is unavailable in this currency"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf
+msgid ""
+"The NCF of the sale that a return's Nota de Crédito (B04) modifies, printed "
+"on its receipt."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"The customer's RNC or cédula is not valid. Correct it to issue a Factura de "
+"Crédito Fiscal."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_start
+#: model:ir.model.fields,help:l10n_do_pos.field_res_company__l10n_do_pos_contingency_start
+msgid ""
+"The day the company declared, in the Oficina Virtual, that it cannot issue "
+"e-CF."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_valid_through
+msgid ""
+"The expiry of the B01 sequence that numbered the sale, printed on its "
+"ticket."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "The fiscal series of the order is determined from its session."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_session.py:0
+msgid ""
+"The fiscal series of the point of sale is selected in its configuration."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "The income type of a paid POS sale cannot be changed."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"This sale has no B-series NCF yet, so this receipt is not valid as an "
+"invoice."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"This sale's invoice has no NCF yet. You can return it once its invoice is "
+"posted."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Use Refund from the orders list to return a sale."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_res_users
+msgid "User"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_config.py:0
+msgid "With fiscal series B or E, the tip is recorded before payment."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order_series.py:0
+msgid "You can only refund products from the same order."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.actions.act_window,name:l10n_do_pos.action_ecf_contingency
+#: model:ir.ui.menu,name:l10n_do_pos.menu_ecf_contingency
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.ecf_contingency_view_form
+msgid "e-CF Only Date and Contingency"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_l10n_do_pos_ecf_contingency
+msgid "e-CF only date and DGII contingency"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__ecf_only_from
+#: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__l10n_do_pos_ecf_only_from
+msgid "e-CF only from"
+msgstr ""
