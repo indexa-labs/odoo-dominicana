@@ -8,6 +8,7 @@ from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
 from odoo.exceptions import AccessError, RedirectWarning, UserError
 from odoo.tests import new_test_user, tagged
+from odoo.tools import BinaryBytes
 
 
 @tagged("post_install", "-at_install")
@@ -61,9 +62,7 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                     "authority_reference": "DGII-TEST",
                 }
             )
-            authorization.evidence_attachment_id = cls.env["ir.attachment"].create(
-                {"name": "dgii.pdf", "raw": b"%PDF", "res_model": authorization._name, "res_id": authorization.id}
-            )
+            authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
             authorization.action_activate()
             cls.authorizations[xmlid] = authorization
         cls.main_pos_config.write(
@@ -250,9 +249,7 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                 "authority_reference": "DGII-TEST-2",
             }
         )
-        replacement.evidence_attachment_id = self.env["ir.attachment"].create(
-            {"name": "dgii.pdf", "raw": b"%PDF", "res_model": replacement._name, "res_id": replacement.id}
-        )
+        replacement.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
         replacement.action_activate()
         refund = self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines)
         self.assertEqual(

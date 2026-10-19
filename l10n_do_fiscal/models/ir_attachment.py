@@ -1,5 +1,5 @@
 from odoo import api, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class IrAttachment(models.Model):
@@ -7,7 +7,6 @@ class IrAttachment(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        self.check_access("create")
         prepared_vals_list = [dict(values) for values in vals_list]
         authorization_model = "l10n_do_fiscal.ncf.authorization"
         owner_ids = {
@@ -16,10 +15,8 @@ class IrAttachment(models.Model):
             if values.get("res_model") == authorization_model and values.get("res_id")
         }
         if owner_ids:
-            inaccessible_owners = self._inaccessible_comodel_records({authorization_model: owner_ids}, "write")
-            if any(inaccessible_owners):
-                raise AccessError(self.env._("Sorry, you are not allowed to access this document."))
-            owners = self.env[authorization_model].browse(owner_ids)
+            # Odoo's attachment create checks write access to the owner.
+            owners = self.env[authorization_model].sudo().browse(owner_ids)
             owner_companies = {owner.id: owner.company_id.id for owner in owners}
             for values in prepared_vals_list:
                 owner_id = values.get("res_id")
@@ -47,17 +44,17 @@ class IrAttachment(models.Model):
         return locked_attachments
 
     def _l10n_do_fiscal_has_accepted_authorization(self):
-        if not self:
+        evidence = self.filtered(
+            lambda attachment: (
+                attachment.res_model == "l10n_do_fiscal.ncf.authorization" and attachment.res_field == "evidence_file"
+            )
+        )
+        if not evidence:
             return False
         return bool(
             self.env["l10n_do_fiscal.ncf.authorization"]
             .sudo()
-            .search_count(
-                [
-                    ("evidence_attachment_id", "in", self.ids),
-                    ("state", "!=", "draft"),
-                ]
-            )
+            .search_count([("id", "in", evidence.mapped("res_id")), ("state", "!=", "draft")], limit=1)
         )
 
     def write(self, vals):
@@ -75,7 +72,6 @@ class IrAttachment(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_accepted_ncf_authorization_evidence(self):
-        self.check_access("unlink")
         authorization_attachments = self.filtered_domain([("res_model", "=", "l10n_do_fiscal.ncf.authorization")])
         if not authorization_attachments:
             return

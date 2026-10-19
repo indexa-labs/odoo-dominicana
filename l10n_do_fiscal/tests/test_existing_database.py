@@ -101,6 +101,35 @@ class ExistingDatabaseTests(TransactionCase):
         self.assertEqual(exempt.l10n_do_tax_classification, "non_billable")
         self.assertEqual(self.company.l10n_do_final_consumer_partner_id, consumer)
 
+    def test_the_install_classifies_unclassified_chart_taxes_only(self):
+        unclassified, reclassified, turned_into_sale = (
+            self.chart.ref(xmlid) for xmlid in ("tax_18_sale", "tax_16_sale", "ret_100_tax_security")
+        )
+        unclassified.l10n_do_tax_classification = False
+        reclassified.l10n_do_tax_classification = "exempt"
+        turned_into_sale.write({"l10n_do_tax_classification": False, "type_tax_use": "sale"})
+
+        self._install_add_on()
+
+        self.assertRecordValues(
+            unclassified | reclassified | turned_into_sale,
+            [
+                {"l10n_do_tax_classification": "itbis_18"},
+                {"l10n_do_tax_classification": "exempt"},
+                {"l10n_do_tax_classification": False},
+            ],
+        )
+
+    def test_the_install_reuses_the_account_with_the_withholding_base_code(self):
+        account = self.company.withholding_tax_base_account_id
+        self.company.withholding_tax_base_account_id = False
+        self.env["ir.model.data"].search([("model", "=", "account.account"), ("res_id", "=", account.id)]).unlink()
+
+        self._install_add_on()
+
+        self.assertEqual(self.company.withholding_tax_base_account_id, account)
+        self.assertEqual(account.code, "11080399")
+
     def _forget_final_consumer(self):
         consumer = self.company.l10n_do_final_consumer_partner_id
         self.company.l10n_do_final_consumer_partner_id = False
@@ -141,7 +170,7 @@ class ExistingDatabaseTests(TransactionCase):
             {"l10n_do_tax_classification": False, "price_include_override": False, "is_base_affected": True}
         )
 
-        self.chart._l10n_do_fiscal_load_missing_withholding_data(self.company)
+        self.chart._l10n_do_fiscal_adopt_professional_services(self.company)
 
         self.assertEqual(group.children_tax_ids, services | itbis | isr)
         self.assertEqual(group.children_tax_ids._l10n_do_fiscal_professional_withholdings(), itbis | isr)

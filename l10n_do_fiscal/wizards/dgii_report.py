@@ -1,13 +1,13 @@
-import calendar
 import re
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date
 from urllib.parse import quote
 
 from odoo import api, fields, models
+from odoo.addons.account.models.company import MONTH_SELECTION
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import float_repr
+from odoo.tools import date_utils, float_repr
 from odoo.tools.binary import BinaryBytes
 
 from ..models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
@@ -63,7 +63,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         readonly=True,
     )
     month = fields.Selection(
-        [(str(number), calendar.month_name[number]) for number in range(1, 13)],
+        MONTH_SELECTION,
         required=True,
         default=lambda self: str(self._default_period().month),
     )
@@ -86,7 +86,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     @api.model
     def _default_period(self):
         """The month before today, the one that is filed now."""
-        return fields.Date.context_today(self).replace(day=1) - timedelta(days=1)
+        return date_utils.subtract(fields.Date.context_today(self), months=1)
 
     @api.constrains("year")
     def _check_year(self):
@@ -97,9 +97,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     def _compute_period(self):
         for report in self:
             if report.year and report.month:
-                month = int(report.month)
-                report.date_from = fields.Date.to_date(f"{report.year:04d}-{month:02d}-01")
-                report.date_to = report.date_from.replace(day=calendar.monthrange(report.year, month)[1])
+                report.date_from, report.date_to = date_utils.get_month(date(report.year, int(report.month), 1))
             else:
                 report.date_from = report.date_to = False
 
@@ -112,8 +110,6 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 continue
             domain = report._sales_domain() & Domain("l10n_latam_document_type_id.code", "in", CONSUMER_DOCUMENT_CODES)
             domain &= Domain("move_type", "=", "out_invoice") & Domain("debit_origin_id", "=", False)
-            if not report.include_electronic:
-                domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not like", "E%")
             [(count, amount)] = self.env["account.move"]._read_group(
                 domain, aggregates=["__count", "amount_untaxed_signed:sum"]
             )
@@ -160,7 +156,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     # ------------------------------------------------------------------
 
     def _sales_domain(self):
-        return Domain(
+        domain = Domain(
             [
                 ("company_id", "=", self.company_id.id),
                 ("move_type", "in", ("out_invoice", "out_refund")),
@@ -170,15 +166,13 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 ("l10n_latam_document_type_id", "!=", False),
             ]
         )
-
-    def _is_electronic(self, move):
-        return (move.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
+        if not self.include_electronic:
+            domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%")
+        return domain
 
     def _sales_rows(self):
         """One 607 detail row per fiscal document dated in the month, as lists of the 23 fields in file order."""
         moves = self.env["account.move"].search(self._sales_domain())
-        if not self.include_electronic:
-            moves = moves.filtered(lambda move: not self._is_electronic(move))
         kinds = self._tax_group_kinds()
         issues, entries = [], []
         for move in moves:
@@ -222,7 +216,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         for counterpart, amount, direct in settlements:
             retained = 0.0
             if direct:
-                for kind, retained_amount, retained_date in self._payment_withholdings(counterpart, amount):
+                for kind, retained_amount, retained_date in self._payment_withholdings(counterpart, amount, kinds):
                     withheld[kind] += retained_amount
                     retained += retained_amount
                     withholding_dates.append(retained_date)
@@ -273,16 +267,14 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             return foreign_id, "3"
         return "", ""
 
-    @api.model
     def _tax_group_kinds(self):
         """Map each tax group of the company's chart to the 607 column its taxes belong to."""
         kinds = {}
-        for company in self.company_id:
-            chart = self.env["account.chart.template"].with_company(company)
-            for xmlid, kind in GROUP_KINDS.items():
-                group = chart.ref(xmlid, raise_if_not_found=False)
-                if group:
-                    kinds[group.id] = kind
+        chart = self.env["account.chart.template"].with_company(self.company_id)
+        for xmlid, kind in GROUP_KINDS.items():
+            group = chart.ref(xmlid, raise_if_not_found=False)
+            if group:
+                kinds[group.id] = kind
         return kinds
 
     def _tax_kind(self, tax, kinds):
@@ -307,16 +299,10 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         An exchange difference settles the invoice through its own entry. It is attributed to the payment that
         caused it, and is not direct, so it adds no withholding of its own.
         """
-        receivable = move.line_ids.filtered(lambda line: line.display_type == "payment_term")
-        partials = receivable.matched_debit_ids | receivable.matched_credit_ids
-
-        def counterpart(partial):
-            return partial.credit_move_id if partial.debit_move_id in receivable else partial.debit_move_id
-
-        cause = {partial.exchange_move_id: counterpart(partial) for partial in partials if partial.exchange_move_id}
+        partials, _exchange_moves = move._get_reconciled_invoices_partials()
+        cause = {partial.exchange_move_id: line for partial, _amount, line in partials if partial.exchange_move_id}
         settlements = []
-        for partial in partials:
-            line = counterpart(partial)
+        for partial, _amount, line in partials:
             direct = line.move_id not in cause
             line = line if direct else cause[line.move_id]
             if line.date <= self.date_to:
@@ -329,14 +315,13 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             return "other"  # A credit note applied to the invoice.
         return (line.payment_id.journal_id or line.move_id.journal_id).l10n_do_payment_form or "other"
 
-    def _payment_withholdings(self, line, amount):
+    def _payment_withholdings(self, line, amount, kinds):
         """Return (kind, DOP amount, date) for what the customer withheld at a payment, for the share it settled."""
         payment = line.payment_id
         if not payment or payment.withhold == "payment" or not payment.withholding_line_ids:
             return []
         matched = line.matched_debit_ids | line.matched_credit_ids
         share = amount / (sum(matched.mapped("amount")) or amount)
-        kinds = self._tax_group_kinds()
         withheld = []
         for withholding in payment.withholding_line_ids:
             kind = self._tax_kind(withholding.tax_id, kinds)
@@ -363,12 +348,13 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                     ("move_type", "in", ("out_invoice", "out_refund")),
                     ("state", "=", "cancel"),
                     ("l10n_latam_document_type_id", "!=", False),
+                    ("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%"),
                 ]
             )
             & (document_date | accounting_date)
         )
         issues, entries = [], []
-        for move in moves.filtered(lambda move: not self._is_electronic(move)):
+        for move in moves:
             ncf = move._l10n_do_get_ncf()
             if not ncf:
                 continue

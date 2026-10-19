@@ -101,14 +101,6 @@ msgid "A B-series document type requires a B-series sale."
 msgstr ""
 
 #. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid ""
-"A B-series sale takes a Factura de Crédito Fiscal (B01) or a Factura de "
-"Consumo (B02), and a B-series return a Nota de Crédito (B04)."
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
@@ -345,11 +337,6 @@ msgid "Dominican Republic (DGII)"
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__03
-msgid "Extraordinary income"
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Factura de Consumo"
@@ -365,12 +352,7 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
 msgid ""
 "Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's "
-"invoice; Nota de Crédito (B04) for a return's credit note."
-msgstr ""
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__02
-msgid "Financial income"
+"invoice."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -450,25 +432,9 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__05
-msgid "Income from sale of depreciable assets"
-msgstr ""
-
-#. module: l10n_do_pos
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_fiscal_income_type
-msgid "Income type"
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
 msgid "Invoice B-series POS sales one at a time."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_series.py:0
-msgid "Invoice sales with different income types separately."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -556,18 +522,16 @@ msgid "Oficina Virtual reference"
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
-msgid "Operating income (non-financial)"
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Only a B-series sale takes a document type, either a Factura de Crédito "
+"Fiscal (B01) or a Factura de Consumo (B02)."
 msgstr ""
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
 msgid "Original POS session"
-msgstr ""
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__06
-msgid "Other income"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -604,11 +568,6 @@ msgid "Refund"
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__04
-msgid "Rental income"
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_config.py:0
 msgid "Resolve pending fiscal documents before changing the fiscal series."
@@ -641,18 +600,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "Searching the taxpayer directory..."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid "Select a valid POS configuration before opening a session."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid "Select a valid POS session for the B-series sale."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -738,19 +685,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "The fiscal series of the order is determined from its session."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid ""
-"The fiscal series of the point of sale is selected in its configuration."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_series.py:0
-msgid "The income type of a paid POS sale cannot be changed."
 msgstr ""
 
 #. module: l10n_do_pos

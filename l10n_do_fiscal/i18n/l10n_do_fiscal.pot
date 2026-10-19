@@ -29,7 +29,7 @@ msgid ""
 "- When the sales journal that Odoo proposes on a new invoice already has posted entries, the install creates the sales journal \"Facturas fiscales\" (code `FISC`, or `FISC2` when that code is taken) with documents, and puts it first. It takes the income account of the journal it precedes, which stays as it was for reference. A draft left in the earlier journal posts without an e-CF; move it to \"Facturas fiscales\" first.\n"
 "- Purchase journals with posted entries keep not using documents, so existing bills are recorded as before.\n"
 "- Contacts with an 11-digit cédula are recomputed as people rather than companies, archived contacts included.\n"
-"- Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under \"Sales Taxes to Classify\", because an invoice that uses one is refused. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and \"Use Suggestions\" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.\n"
+"- Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under \"Sales Taxes to Classify\", because the DGII reports otherwise place one by its tax group. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and \"Use Suggestions\" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.\n"
 "- An account that already has the code `11080399` becomes the withholding base account instead of a second account.\n"
 "- Cash differences move from the cash discount accounts `42040400` and `61081000`, where Odoo's chart puts them, to `42040300` Ingresos por Sobrante en Caja and `61080100` Pérdidas por Faltante en Caja. This changes the company defaults and the cash, bank, and credit card journals only where they still use the discount accounts. New companies start with the surplus and shortage accounts.\n"
 "- The ITBIS sales and purchase taxes get Spanish invoice labels, such as \"18% ITBIS Ventas\", in the installed Spanish languages. A label already translated stays as it is.\n"
@@ -248,13 +248,6 @@ msgid "An assigned fiscal number cannot be deleted or made available again."
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
-msgid ""
-"An invoice that uses a sales tax without a DGII classification is refused "
-"until the tax has one."
-msgstr ""
-
-#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
@@ -342,6 +335,22 @@ msgid "Authorization Date"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__automatic
+msgid "Automatic"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_buyer_identity
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_buyer_identity
+msgid ""
+"Automatic treats the tax ID as foreign when the contact's country is not the"
+" Dominican Republic. Choose Foreign for a customer abroad without a country."
+" The special-regime identities also offer the Comprobante para Regímenes "
+"Especiales (E44): a Dominican taxpayer with an RNC or cédula, or a foreign "
+"diplomat with their identification."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_number_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_number_id
 msgid "B NCF assignment"
@@ -384,15 +393,6 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_move.py:0
-msgid ""
-"B-series NCFs are assigned only to a Factura de Crédito Fiscal (B01), a "
-"Factura de Consumo (B02), or the Nota de Crédito (B04) that reverses one of "
-"them."
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
 msgid "Billed ITBIS"
 msgstr ""
@@ -403,6 +403,12 @@ msgstr ""
 msgid ""
 "Billed ITBIS differs from the withholding calculation. Review manual tax "
 "adjustments before withholding."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_buyer_identity
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_buyer_identity
+msgid "Buyer Identity"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -545,14 +551,8 @@ msgid "DGII Classification"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_attachment_id
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "DGII Evidence"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_file
-msgid "DGII Evidence File"
+msgid "DGII Evidence"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -580,12 +580,6 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.module.module,shortdesc:base.module_l10n_do_fiscal
 msgid "DGII Taxes and NCF"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "DGII authorization"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -685,6 +679,11 @@ msgid "Document type"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__domestic
+msgid "Dominican"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_reports
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_root
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
@@ -695,6 +694,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_fiscal_tax_regime
 msgid "Dominican Tax Regime"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__special_regime
+msgid "Dominican Taxpayer (Comprobante para Regímenes Especiales, E44)"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -803,6 +807,8 @@ msgid "Exhausted"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_valid_through
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 msgid ""
 "Expiry date of a Factura de Crédito Fiscal (B01) sequence. Under DGII Norma "
@@ -889,6 +895,16 @@ msgid "Fiscal source payload"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__foreign
+msgid "Foreign"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__foreign_diplomat
+msgid "Foreign Diplomat (Comprobante para Regímenes Especiales, E44)"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__report_type
 msgid "Format"
 msgstr ""
@@ -940,6 +956,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__id
 msgid "ID"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
+msgid "INDEXA SRL"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1316,7 +1337,6 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 #: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
 msgid ""
 "Posted withholding lines cannot be changed. Review any correction with your "
@@ -1464,12 +1484,6 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__rst
 msgid "Simplified Tax Regime (RST)"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
-msgid "Sorry, you are not allowed to access this document."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2028,6 +2042,13 @@ msgstr ""
 msgid ""
 "Withholding taxes on sales are not supported on the e-CF yet. Use a purchase"
 " tax."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
+msgid ""
+"Without a DGII classification, the DGII reports place a sales tax by its tax"
+" group."
 msgstr ""
 
 #. module: l10n_do_fiscal

@@ -1,5 +1,6 @@
 from odoo import Command
 from odoo.tests.common import HttpCase, new_test_user, tagged
+from odoo.tools import BinaryBytes
 
 RNC = "131793916"
 BUYER_RNC = "101850043"
@@ -57,9 +58,7 @@ class DgiiReportTests(HttpCase):
                     "authority_reference": "DGII-TEST",
                 }
             )
-            authorization.evidence_attachment_id = cls.env["ir.attachment"].create(
-                {"name": "dgii.pdf", "raw": b"%PDF", "res_model": authorization._name, "res_id": authorization.id}
-            )
+            authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
             authorization.action_activate()
         cls.company_buyer = cls.env["res.partner"].create({"name": "Cliente con RNC", "vat": BUYER_RNC})
         cls.person_buyer = cls.env["res.partner"].create({"name": "Cliente con cédula", "vat": BUYER_CEDULA})

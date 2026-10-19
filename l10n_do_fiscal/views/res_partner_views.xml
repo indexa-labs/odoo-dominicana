@@ -30,6 +30,7 @@
                      invisible="'DO' not in fiscal_country_codes or parent_id or not l10n_do_dgii_payment_regime_differs">
                     The taxpayer directory lists the payment regime as <field name="l10n_do_dgii_payment_regime" class="fw-bold d-inline" force_save="1"/>.
                 </div>
+                <field name="l10n_do_buyer_identity" invisible="'DO' not in fiscal_country_codes or parent_id"/>
                 <field name="l10n_do_default_document" invisible="'DO' not in fiscal_country_codes or parent_id"/>
                 <field name="l10n_do_dgii_status" force_save="1" invisible="not l10n_do_dgii_status"/>
                 <field name="l10n_do_dgii_checked_on" force_save="1" invisible="not l10n_do_dgii_checked_on"/>

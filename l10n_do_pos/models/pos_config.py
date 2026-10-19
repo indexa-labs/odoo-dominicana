@@ -128,7 +128,9 @@ class PosConfig(models.Model):
                 new_family = vals["l10n_do_pos_fiscal_family"] or False
                 if new_family == config.l10n_do_pos_fiscal_family:
                     continue
-                unresolved_orders = self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain())
+                unresolved_orders = (
+                    self.env["pos.order"].sudo().search(config._l10n_do_pos_unresolved_order_domain(), order="id")
+                )
                 if unresolved_orders.filtered(lambda order: order._l10n_do_pos_fiscal_series_is_unresolved()):
                     raise UserError(self.env._("Resolve pending fiscal documents before changing the fiscal series."))
         return super().write(vals)
