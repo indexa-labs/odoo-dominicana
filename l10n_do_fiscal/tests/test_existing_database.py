@@ -1,10 +1,5 @@
 from odoo import Command
-from odoo.modules.module import load_script
 from odoo.tests.common import TransactionCase, tagged
-from odoo.tools import file_path
-
-MIGRATION = "l10n_do_fiscal/migrations/20.0.3.6.0/post-migrate.py"
-PROFESSIONAL_SERVICES_MIGRATION = "l10n_do_fiscal/migrations/20.0.3.7.0/post-migrate.py"
 
 
 @tagged("post_install", "-at_install")
@@ -51,7 +46,8 @@ class ExistingDatabaseTests(TransactionCase):
             journals, [{"profit_account_id": surplus.id, "loss_account_id": shortage.id}] * len(journals)
         )
 
-        # A company set up before this version has the discount accounts, except where the accountant chose another.
+        # A company whose chart predates the install has the discount accounts, except where the accountant chose
+        # another.
         self.company.write(
             {
                 "default_cash_difference_income_account_id": discount_gain.id,
@@ -61,8 +57,8 @@ class ExistingDatabaseTests(TransactionCase):
         journals.write({"profit_account_id": discount_gain.id, "loss_account_id": discount_loss.id})
         journals[0].profit_account_id = exchange_gain
 
-        # The upgrade to 20.0.3.6.0 moves them.
-        load_script(file_path(MIGRATION), "post_migrate").migrate(self.env.cr, "20.0.3.5.0")
+        # The install hook moves them.
+        self.chart._l10n_do_fiscal_update_existing_companies()
 
         self.assertRecordValues(self.company, [new_company_accounts])
         self.assertRecordValues(
@@ -133,106 +129,20 @@ class ExistingDatabaseTests(TransactionCase):
         self.assertEqual(self.company.l10n_do_final_consumer_partner_id, own)
         self.assertEqual(Partner.search_count([]), contacts)
 
-    def _chart_before_20_0_3_7_0(self):
-        """Give the company Odoo's professional-services taxes as they were, and this add-on's own position and taxes."""
+    def test_the_install_gives_odoos_professional_services_group_the_payment_stage_withholding(self):
         ref = self.chart.ref
         goods, services, itbis, isr = (
             ref(xmlid) for xmlid in ("tax_18_purch", "tax_18_purch_serv", "ret_100_tax_person", "ret_15_income_person")
         )
-        ref("tax_group_person_services_15").children_tax_ids = goods | itbis | isr
-        for tax, classification in ((itbis, "itbis_withholding"), (isr, "isr_withholding")):
-            tax.write({"l10n_do_tax_classification": classification, "price_include_override": False})
-        flags = {"price_include_override": "tax_excluded", "is_base_affected": False}
-        own_isr = isr.copy({"name": "ISR 15% en servicios profesionales al pagar", **flags})
-        own_isr.l10n_do_tax_classification = "isr_withholding_professional"
-        own_itbis = itbis.copy({"name": "ITBIS 100% en servicios profesionales al pagar", **flags})
-        own_itbis.write(
-            {
-                "l10n_do_tax_classification": "itbis_withholding_professional",
-                "l10n_do_fiscal_withholding_itbis_tax_id": services.id,
-            }
+        group = ref("tax_group_person_services_15")
+        # As Odoo's l10n_do sets them up, before this add-on.
+        group.children_tax_ids = goods | itbis | isr
+        (itbis | isr).write(
+            {"l10n_do_tax_classification": False, "price_include_override": False, "is_base_affected": True}
         )
-        position = self.env["account.fiscal.position"].create(
-            {"name": "Servicios profesionales de persona física residente", "company_id": self.company.id}
-        )
-        group = self.env["account.tax"].create(
-            {
-                "name": "Servicios profesionales: retención al pagar",
-                "amount_type": "group",
-                "type_tax_use": "purchase",
-                "company_id": self.company.id,
-                "children_tax_ids": [Command.set((services | own_itbis | own_isr).ids)],
-                "fiscal_position_ids": [Command.set(position.ids)],
-                "original_tax_ids": [Command.set((goods | services).ids)],
-            }
-        )
-        self.env["ir.model.data"]._update_xmlids(
-            [
-                {"xml_id": self.chart.company_xmlid(xmlid, self.company), "record": record, "noupdate": True}
-                for xmlid, record in (
-                    ("l10n_do_fiscal_professional_position", position),
-                    ("l10n_do_fiscal_professional_tax_group", group),
-                    ("l10n_do_fiscal_wh_professional_itbis", own_itbis),
-                    ("l10n_do_fiscal_wh_professional_isr", own_isr),
-                )
-            ]
-        )
-        return position, group, own_itbis | own_isr
 
-    def test_the_upgrade_moves_professional_services_to_odoos_position_and_taxes(self):
-        position, group, own_withholdings = self._chart_before_20_0_3_7_0()
-        core_position, core_group, services, itbis, isr = (
-            self.chart.ref(xmlid)
-            for xmlid in (
-                "position_person_services_15",
-                "tax_group_person_services_15",
-                "tax_18_purch_serv",
-                "ret_100_tax_person",
-                "ret_15_income_person",
-            )
-        )
-        self.company.partner_id.write({"is_company": True, "l10n_do_fiscal_tax_regime": "ordinary"})
-        supplier = self.env["res.partner"].create(
-            {
-                "name": "Ana Pérez",
-                "vat": "00110000007",
-                "country_id": self.env.ref("base.do").id,
-                "l10n_do_fiscal_tax_regime": "ordinary",
-                "property_account_position_id": position.id,
-            }
-        )
-        product = self.env["product.product"].create(
-            {"name": "Honorarios", "type": "service", "supplier_taxes_id": [Command.set(group.ids)]}
-        )
-        self.chart.ref("purchase").l10n_latam_use_documents = False
-        bill = self.env["account.move"].create(
-            {
-                "move_type": "in_invoice",
-                "partner_id": supplier.id,
-                "invoice_date": "2026-10-02",
-                "date": "2026-10-02",
-                "invoice_line_ids": [Command.create({"product_id": product.id, "price_unit": 10000})],
-            }
-        )
-        bill.action_post()
-        self.assertEqual(bill.invoice_line_ids.tax_ids, group)
-        self.assertEqual(bill.l10n_do_fiscal_withholding_target_amount_currency, 3300)
+        self.chart._l10n_do_fiscal_load_missing_withholding_data(self.company)
 
-        load_script(file_path(PROFESSIONAL_SERVICES_MIGRATION), "post_migrate").migrate(self.env.cr, "20.0.3.6.0")
-
-        self.assertEqual(core_group.children_tax_ids, services | itbis | isr)
-        self.assertEqual(core_group.children_tax_ids._l10n_do_fiscal_professional_withholdings(), itbis | isr)
+        self.assertEqual(group.children_tax_ids, services | itbis | isr)
+        self.assertEqual(group.children_tax_ids._l10n_do_fiscal_professional_withholdings(), itbis | isr)
         self.assertEqual(itbis.l10n_do_fiscal_withholding_itbis_tax_id, services)
-        self.assertEqual(supplier.property_account_position_id, core_position)
-        self.assertEqual(product.supplier_taxes_id.filtered(lambda tax: tax.company_id == self.company), core_group)
-        self.assertFalse(position.active or group.active)
-        # The bill still to be paid keeps its taxes, and its payment withholds what it would have.
-        self.assertEqual(own_withholdings.mapped("active"), [True, True])
-        self.assertEqual(bill.invoice_line_ids.tax_ids, group)
-        self.assertEqual(bill.l10n_do_fiscal_withholding_target_amount_currency, 3300)
-        self.assertTrue(bill.l10n_do_fiscal_withholding_supported)
-
-        bill.button_draft()
-        bill.button_cancel()
-        load_script(file_path(PROFESSIONAL_SERVICES_MIGRATION), "post_migrate").migrate(self.env.cr, "20.0.3.6.0")
-        self.assertEqual(own_withholdings.mapped("active"), [False, False])

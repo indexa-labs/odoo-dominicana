@@ -1,8 +1,7 @@
 from odoo import Command
-from odoo.modules.module import load_script
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
-from odoo.tools import SQL, file_path
+from odoo.tools import SQL
 
 
 @tagged("post_install", "-at_install")
@@ -216,7 +215,7 @@ class DominicanSpanishTests(TransactionCase):
 
         self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])
 
-        # A company set up before this version has them only in English until the add-on is upgraded.
+        # A company whose chart predates the install has them only in English until the install hook runs.
         self.env.flush_all()
         self.env.cr.execute(
             SQL(
@@ -226,6 +225,5 @@ class DominicanSpanishTests(TransactionCase):
             )
         )
         self.assertEqual(labels(), ["18% ITBIS Sales", "18% ITBIS Purchases"])
-        migration = file_path("l10n_do_fiscal/migrations/20.0.3.6.0/post-migrate.py")
-        load_script(migration, "post_migrate").migrate(self.env.cr, "20.0.3.5.0")
+        self.env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
         self.assertEqual(labels(), ["18% ITBIS Ventas", "18% ITBIS Compras"])
