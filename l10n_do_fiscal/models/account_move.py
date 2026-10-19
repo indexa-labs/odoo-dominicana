@@ -262,6 +262,19 @@ class AccountMove(models.Model):
             and self.l10n_latam_document_type_id in DocumentType._l10n_do_fiscal_b_document_types()
         )
 
+    def _get_alerts(self):
+        alerts = super()._get_alerts()
+        if self.state == "draft" and self._l10n_do_fiscal_is_b_invoice():
+            authorization = self.env["l10n_do_fiscal.ncf.authorization"]._l10n_do_fiscal_due_authorization(
+                self.company_id, self.l10n_latam_document_type_id
+            )
+            if authorization:
+                alerts["l10n_do_fiscal_next_authorization"] = {
+                    "level": "warning",
+                    "message": authorization._l10n_do_fiscal_renewal_notice(),
+                }
+        return alerts
+
     def _l10n_do_get_ncf(self):
         if len(self) == 1 and self.l10n_do_fiscal_ncf_number_id:
             return self.l10n_do_fiscal_ncf_number_id.fiscal_number

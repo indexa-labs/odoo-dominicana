@@ -144,6 +144,14 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
         self.assertRegex(receipt, r"NCF: </strong>\s*<span>B0100000001<")
         self.assertRegex(receipt, r"Valid until: </strong>\s*<span>12/31/2099<")
 
+    def test_cashier_returns_a_b_series_sale_with_a_b04(self):
+        self.start_pos_tour("l10n_do_pos_return_a_sale", pos_config=self.main_pos_config)
+        refund = self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id), ("is_refund", "=", True)])
+        self.assertEqual(
+            (refund.state, refund.l10n_do_pos_fiscal_number, refund.l10n_do_pos_modified_ncf),
+            ("paid", "B0400000001", "B0200000001"),
+        )
+
     def test_a_sale_refused_at_sync_goes_back_to_payment(self):
         # Another register took the other B02 numbers, so the second sale is refused although the register loaded one.
         self.authorizations["l10n_do_fiscal.b02_ncf"].sudo().with_context(

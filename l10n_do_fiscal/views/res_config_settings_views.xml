@@ -13,6 +13,22 @@
                              company_dependent="1">
                         <field name="l10n_do_fiscal_default_income_type" class="w-100"/>
                     </setting>
+                    <setting id="l10n_do_fiscal_ncf_alerts"
+                             string="Next NCF Authorization"
+                             help="Accounting administrators get an activity to register the next DGII authorization.">
+                        <div class="content-group">
+                            <div>
+                                Remind when
+                                <field name="l10n_do_fiscal_ncf_alert_numbers_left" class="text-center" style="width: 6rem;"/>
+                                or fewer numbers are left
+                            </div>
+                            <div>
+                                or when a Factura de Crédito Fiscal (B01) authorization expires in
+                                <field name="l10n_do_fiscal_ncf_alert_days_left" class="text-center" style="width: 4rem;"/>
+                                or fewer days
+                            </div>
+                        </div>
+                    </setting>
                     <setting id="l10n_do_fiscal_unclassified_taxes"
                              string="Sales Taxes to Classify"
                              help="Without a DGII classification, the DGII reports place a sales tax by its tax group."

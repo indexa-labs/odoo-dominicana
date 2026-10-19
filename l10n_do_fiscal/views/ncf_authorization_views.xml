@@ -10,6 +10,8 @@
                 <field name="sequence_start" string="From"/>
                 <field name="sequence_end" string="To"/>
                 <field name="next_number" string="Next"/>
+                <field name="numbers_left" decoration-warning="needs_next_authorization"/>
+                <field name="needs_next_authorization" column_invisible="1"/>
                 <field name="valid_through"/>
                 <field name="authority_reference"/>
                 <field name="state" widget="badge" decoration-success="state == 'active'" decoration-warning="state == 'suspended'" decoration-muted="state == 'draft'"/>
@@ -67,6 +69,7 @@
                         <field name="evidence_file" readonly="state != 'draft'"/>
                     </group>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
