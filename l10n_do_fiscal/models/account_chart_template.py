@@ -25,17 +25,10 @@ DO_ITBIS_TAX_XMLIDS = (
 )
 
 # Odoo's records for professional services from a resident individual, which carry the payment-stage withholding.
-DO_PROFESSIONAL_SERVICES_POSITION = "position_person_services_15"
 DO_PROFESSIONAL_SERVICES_GROUP = "tax_group_person_services_15"
 DO_PROFESSIONAL_SERVICES_WITHHOLDINGS = {
-    "ret_100_tax_person": ("itbis_withholding", "itbis_withholding_professional"),
-    "ret_15_income_person": ("isr_withholding", "isr_withholding_professional"),
-}
-# The professional-services position and taxes that this add-on created before Odoo had its own, and Odoo's equivalent.
-DO_FISCAL_PROFESSIONAL_DUPLICATES = {
-    "l10n_do_fiscal_professional_tax_group": DO_PROFESSIONAL_SERVICES_GROUP,
-    "l10n_do_fiscal_wh_professional_itbis": "ret_100_tax_person",
-    "l10n_do_fiscal_wh_professional_isr": "ret_15_income_person",
+    "ret_100_tax_person": "itbis_withholding_professional",
+    "ret_15_income_person": "isr_withholding_professional",
 }
 
 # Odoo's Dominican template posts cash register differences to the cash discount accounts.
@@ -317,8 +310,8 @@ class AccountChartTemplate(models.AbstractModel):
         )
 
     def _l10n_do_fiscal_adopt_professional_services(self, company):
-        """Give Odoo's professional-services group of a company whose chart predates this add-on version the
-        payment-stage withholding, and return whether it has it.
+        """Give Odoo's professional-services group of a company whose chart predates the install the payment-stage
+        withholding.
 
         A group that no entry used yet bills the ITBIS of services, as a new chart's does; one already used keeps the
         ITBIS it has. A withholding that the company classified another way is left alone, and so is the group.
@@ -326,15 +319,15 @@ class AccountChartTemplate(models.AbstractModel):
         chart = self.with_company(company)
         group = chart.ref(DO_PROFESSIONAL_SERVICES_GROUP, raise_if_not_found=False)
         withholdings = {
-            chart.ref(xmlid, raise_if_not_found=False): roles
-            for xmlid, roles in DO_PROFESSIONAL_SERVICES_WITHHOLDINGS.items()
+            chart.ref(xmlid, raise_if_not_found=False): classification
+            for xmlid, classification in DO_PROFESSIONAL_SERVICES_WITHHOLDINGS.items()
         }
         if (
             not group
             or not all(withholdings)
-            or any(tax.l10n_do_tax_classification not in (False, *roles) for tax, roles in withholdings.items())
+            or any(tax.l10n_do_tax_classification not in (False, value) for tax, value in withholdings.items())
         ):
-            return False
+            return
         itbis, isr = withholdings
         goods = chart.ref("tax_18_purch", raise_if_not_found=False)
         services = chart.ref("tax_18_purch_serv", raise_if_not_found=False)
@@ -347,12 +340,12 @@ class AccountChartTemplate(models.AbstractModel):
                     and not self.env["account.move.line"].search_count([("tax_ids", "in", group.ids)], limit=1)
                 ):
                     group.children_tax_ids = [Command.unlink(goods.id), Command.link(services.id)]
-                for tax, (_ordinary, professional) in withholdings.items():
+                for tax, classification in withholdings.items():
                     values = {
                         "is_withholding_tax": True,
                         "price_include_override": "tax_excluded",
                         "is_base_affected": False,
-                        "l10n_do_tax_classification": professional,
+                        "l10n_do_tax_classification": classification,
                     }
                     if tax == itbis:
                         values["l10n_do_fiscal_withholding_itbis_tax_id"] = chart._l10n_do_fiscal_billed_itbis(
@@ -361,87 +354,12 @@ class AccountChartTemplate(models.AbstractModel):
                     tax.write(values)
         except ValidationError as error:
             _logger.info("%s keeps Odoo's professional-services taxes as they are: %s", company.name, error)
-            return False
-        return True
-
-    def _l10n_do_fiscal_retire_professional_duplicates(self, company):
-        """Archive the professional-services position and taxes that this add-on created before Odoo had its own, and
-        point the contacts, products, and fiscal positions that used them at Odoo's.
-
-        Posted entries keep the archived taxes. The archived group still computes the withholding of a bill being paid,
-        so its ITBIS and ISR stay active while such a bill, a draft, or a purchase order still to be billed uses them.
-        """
-        chart = self.with_company(company)
-        position = chart.ref("l10n_do_fiscal_professional_position", raise_if_not_found=False)
-        replacements = {
-            duplicate: chart.ref(xmlid)
-            for duplicate_xmlid, xmlid in DO_FISCAL_PROFESSIONAL_DUPLICATES.items()
-            if (duplicate := chart.ref(duplicate_xmlid, raise_if_not_found=False))
-        }
-        if not position and not replacements:
-            return
-        Tax = self.env["account.tax"].with_context(active_test=False)
-        duplicates = Tax.union(replacements)
-        group = chart.ref("l10n_do_fiscal_professional_tax_group", raise_if_not_found=False)
-        core_position = chart.ref(DO_PROFESSIONAL_SERVICES_POSITION)
-        if position:
-            Partner = self.env["res.partner"].with_company(company).with_context(active_test=False)
-            Partner.search(
-                [("property_account_position_id", "=", position.id)]
-            ).property_account_position_id = core_position
-        if group:
-            replacements[group].fiscal_position_ids = [
-                Command.link(other.id) for other in group.fiscal_position_ids if other != position
-            ]
-        Product = self.env["product.template"].with_context(active_test=False)
-        for duplicate, replacement in replacements.items():
-            Product.search([("supplier_taxes_id", "in", duplicate.ids)]).supplier_taxes_id = [
-                Command.unlink(duplicate.id),
-                Command.link(replacement.id),
-            ]
-        if position:
-            position.active = False
-        if group:
-            group.active = False
-        open_moves = self.env["account.move"].search_count(
-            [
-                ("company_id", "=", company.id),
-                ("move_type", "in", ("in_invoice", "in_refund")),
-                ("line_ids.tax_ids", "in", duplicates.ids),
-                "|",
-                ("state", "=", "draft"),
-                "&",
-                ("state", "=", "posted"),
-                ("payment_state", "in", ("not_paid", "partial")),
-            ]
-        )
-        # Purchase is optional. A bill created from an order line takes the line's taxes.
-        open_orders = "purchase.order.line" in self.env and self.env["purchase.order.line"].search_count(
-            [
-                ("company_id", "=", company.id),
-                ("tax_ids", "in", duplicates.ids),
-                ("order_id.state", "!=", "cancel"),
-                ("order_id.invoice_status", "!=", "invoiced"),
-            ]
-        )
-        if open_moves or open_orders:
-            _logger.info(
-                "%s: %s bills still to be paid or in draft, and %s purchase order lines still to be billed, keep the "
-                "archived professional-services group; its ITBIS and ISR withholdings stay active until they are "
-                "paid.",
-                company.name,
-                open_moves,
-                open_orders,
-            )
-        else:
-            duplicates.filtered(lambda tax: tax != group).active = False
 
     @api.model
     def _l10n_do_fiscal_update_existing_companies(self):
         """Give Dominican companies whose chart predates them the cash difference accounts and ITBIS labels.
 
-        The install hook and the upgrade to 20.0.3.6.0 run it. It changes only accounts still on Odoo's defaults and
-        untranslated labels.
+        The install hook runs it. It changes only accounts still on Odoo's defaults and untranslated labels.
         """
         companies = self.env["res.company"].search([("chart_template", "=", "do")])
         if not companies:
@@ -449,22 +367,6 @@ class AccountChartTemplate(models.AbstractModel):
         for company in companies:
             self._l10n_do_fiscal_use_cash_difference_accounts(company)
         self._load_translations(companies=companies)
-
-    @api.model
-    def _l10n_do_fiscal_use_core_professional_services(self):
-        """Move each Dominican company from this add-on's professional-services position and taxes to Odoo's.
-
-        The upgrade to 20.0.3.7.0 runs it. A company whose Odoo taxes cannot take the treatment keeps its own.
-        """
-        for company in self.env["res.company"].search([("chart_template", "=", "do")]):
-            chart = self.with_company(company)
-            if chart._l10n_do_fiscal_adopt_professional_services(company):
-                chart._l10n_do_fiscal_retire_professional_duplicates(company)
-            elif chart.ref("l10n_do_fiscal_professional_tax_group", raise_if_not_found=False):
-                _logger.warning(
-                    "%s keeps its own professional-services position and taxes: Odoo's are configured another way.",
-                    company.name,
-                )
 
     def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
         """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""
