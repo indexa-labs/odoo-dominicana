@@ -26,11 +26,11 @@ DO_TAX_METADATA_PRESETS = {
     "tax_tip_sale": "legal_tip",
     "ret_100_tax_security": "itbis_withholding",
     "ret_100_tax_nonprofit": "itbis_withholding",
-    "ret_100_tax_person": "itbis_withholding",
+    "ret_100_tax_person": "itbis_withholding_professional",
     "ret_30_tax_moral": "itbis_withholding",
     "ret_30_tax_freelance": "itbis_withholding",
     "ret_75_tax_nonformal": "itbis_withholding",
-    "ret_15_income_person": "isr_withholding",
+    "ret_15_income_person": "isr_withholding_professional",
     "ret_15_income_rent": "isr_withholding",
     "ret_10_income_dividend": "isr_withholding",
     "ret_3_income_person": "isr_withholding",
@@ -99,9 +99,19 @@ class AccountTax(models.Model):
         for tax in self.filtered("l10n_do_tax_classification_suggestion"):
             tax.l10n_do_tax_classification = tax.l10n_do_tax_classification_suggestion
 
-    def _l10n_do_fiscal_professional_withholdings(self):
-        """Return the professional-services withholdings among these taxes, which apply at payment."""
+    def _l10n_do_fiscal_professional_classified(self):
         return self.filtered(lambda tax: tax.l10n_do_tax_classification in DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS)
+
+    def _l10n_do_fiscal_professional_withholdings(self):
+        """Return the professional-services withholdings among these taxes, which apply at payment.
+
+        The treatment needs the ISR on the fees: Odoo's 100% ITBIS withholding on services from individuals also
+        withholds on services with materials, which keep the ordinary withholding at payment.
+        """
+        withholdings = self._l10n_do_fiscal_professional_classified()
+        if "isr_withholding_professional" not in withholdings.mapped("l10n_do_tax_classification"):
+            return self.browse()
+        return withholdings
 
     @api.onchange("l10n_do_tax_classification")
     def _onchange_l10n_do_tax_classification(self):
@@ -153,7 +163,7 @@ class AccountTax(models.Model):
             raise ValidationError(
                 self.env._("Withholding taxes on sales are not supported on the e-CF yet. Use a purchase tax.")
             )
-        for tax in self._l10n_do_fiscal_professional_withholdings():
+        for tax in self._l10n_do_fiscal_professional_classified():
             itbis = tax.l10n_do_fiscal_withholding_itbis_tax_id
             if (
                 not tax.is_withholding_tax
@@ -203,7 +213,7 @@ class AccountTax(models.Model):
                 )
             )
             used_taxes = changed.filtered(
-                lambda tax: bool(tax.flatten_taxes_hierarchy()._l10n_do_fiscal_professional_withholdings())
+                lambda tax: bool(tax.flatten_taxes_hierarchy()._l10n_do_fiscal_professional_classified())
             )
             parents = used_taxes
             while parents:

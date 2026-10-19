@@ -1,7 +1,12 @@
+import logging
+
 from odoo import Command, api, models
 from odoo.addons.account.models.chart_template import template
+from odoo.exceptions import ValidationError
 
 from .account_tax import DO_TAX_METADATA_PRESETS, DO_WITHHOLDING_CLASSIFICATIONS
+
+_logger = logging.getLogger(__name__)
 
 DO_ITBIS_TAX_XMLIDS = (
     "tax_18_sale",
@@ -18,6 +23,20 @@ DO_ITBIS_TAX_XMLIDS = (
     "tax_18_serv_cost",
     "tax_18_10_total_mount",
 )
+
+# Odoo's records for professional services from a resident individual, which carry the payment-stage withholding.
+DO_PROFESSIONAL_SERVICES_POSITION = "position_person_services_15"
+DO_PROFESSIONAL_SERVICES_GROUP = "tax_group_person_services_15"
+DO_PROFESSIONAL_SERVICES_WITHHOLDINGS = {
+    "ret_100_tax_person": ("itbis_withholding", "itbis_withholding_professional"),
+    "ret_15_income_person": ("isr_withholding", "isr_withholding_professional"),
+}
+# The professional-services position and taxes that this add-on created before Odoo had its own, and Odoo's equivalent.
+DO_FISCAL_PROFESSIONAL_DUPLICATES = {
+    "l10n_do_fiscal_professional_tax_group": DO_PROFESSIONAL_SERVICES_GROUP,
+    "l10n_do_fiscal_wh_professional_itbis": "ret_100_tax_person",
+    "l10n_do_fiscal_wh_professional_isr": "ret_15_income_person",
+}
 
 # Odoo's Dominican template posts cash register differences to the cash discount accounts.
 DO_CASH_DIFFERENCE_ACCOUNTS = (
@@ -142,10 +161,13 @@ class AccountChartTemplate(models.AbstractModel):
 
     @template("do", "account.tax")
     def _get_do_fiscal_tax_classifications(self):
+        # The professional-services ITBIS is classified after loading: its constraint needs the billed ITBIS, which
+        # the loader links only once every tax exists.
         return self._l10n_do_fiscal_new_records(
             {
                 xmlid: {"l10n_do_tax_classification": classification}
                 for xmlid, classification in DO_TAX_METADATA_PRESETS.items()
+                if classification != "itbis_withholding_professional"
             }
         )
 
@@ -226,114 +248,35 @@ class AccountChartTemplate(models.AbstractModel):
         consumer = self._l10n_do_fiscal_existing_final_consumer()
         return {company.id: {"l10n_do_final_consumer_partner_id": consumer.id or "l10n_do_fiscal_final_consumer"}}
 
-    @template("do", "account.fiscal.position")
-    def _get_do_fiscal_professional_position(self):
-        return {
-            "l10n_do_fiscal_professional_position": {
-                "name": "Professional services from a resident individual",
-                "name@es": "Servicios profesionales de persona física residente",
-                "country_id": "base.do",
-                "auto_apply": False,
-            }
-        }
-
     @template("do", "account.tax")
-    def _get_do_fiscal_professional_taxes(self):
-        tags = self._get_tag_mapper(self.env.ref("base.do").id)
-        taxes = {}
-        for role, name, amount, group, account in (
-            (
-                "itbis",
-                "ITBIS 100% on professional services at payment",
-                -18,
-                "tax_group_ret",
-                "l10n_do_21030202",
-            ),
-            (
-                "isr",
-                "ISR 15% on professional services at payment",
-                -15,
-                "tax_group_isr",
-                "l10n_do_21030301",
-            ),
-        ):
-            taxes[f"l10n_do_fiscal_wh_professional_{role}"] = {
-                "name": name,
-                "name@es": (
-                    "ITBIS 100% en servicios profesionales al pagar"
-                    if role == "itbis"
-                    else "ISR 15% en servicios profesionales al pagar"
-                ),
-                "amount": amount,
-                "amount_type": "percent",
-                "type_tax_use": "purchase",
-                "tax_group_id": group,
-                "is_withholding_tax": True,
-                "price_include_override": "tax_excluded",
-                "is_base_affected": False,
-                "include_base_amount": False,
-                "l10n_do_isr_type": "2" if role == "isr" else False,
-                # The ITBIS role is classified after loading: its constraint needs the billed ITBIS, which the
-                # loader links only once every tax exists.
-                **({"l10n_do_tax_classification": "isr_withholding_professional"} if role == "isr" else {}),
-                "l10n_do_fiscal_withholding_itbis_tax_id": "tax_18_purch_serv" if role == "itbis" else False,
-                **{
-                    f"{document}_repartition_line_ids": [
-                        Command.create(
-                            {
-                                "repartition_type": "base",
-                                "tag_ids": [Command.set(tags("A.39"))] if role == "itbis" else [],
-                            }
-                        ),
-                        Command.create(
-                            {
-                                "repartition_type": "tax",
-                                "account_id": account,
-                                "tag_ids": [Command.set(tags("tax.isr.purchase" if role == "isr" else "A.50"))],
-                            }
-                        ),
-                    ]
-                    for document in ("invoice", "refund")
-                },
-            }
-        taxes["l10n_do_fiscal_professional_tax_group"] = {
-            "name": "Professional services: payment-stage withholding",
-            "name@es": "Servicios profesionales: retención al pagar",
-            "amount_type": "group",
-            "type_tax_use": "purchase",
-            "tax_group_id": "tax_group_ret",
-            "children_tax_ids": [
-                Command.set(
-                    [
-                        "tax_18_purch_serv",
-                        "l10n_do_fiscal_wh_professional_itbis",
-                        "l10n_do_fiscal_wh_professional_isr",
-                    ]
-                )
-            ],
-            "fiscal_position_ids": "l10n_do_fiscal_professional_position",
-            "original_tax_ids": "tax_18_purch,tax_18_purch_serv",
+    def _get_do_fiscal_professional_services_taxes(self):
+        """Withhold Odoo's professional-services ITBIS and ISR at payment, on the ITBIS of services.
+
+        The group bills the ITBIS of services, which the IT-1 reports in box III.23 (ITBIS paid for deductible
+        services), rather than the ITBIS on local purchases of goods (III.22). The withholdings apply to the price
+        before taxes.
+        """
+        withholdings = {
+            xmlid: {"price_include_override": "tax_excluded", "is_base_affected": False}
+            for xmlid in DO_PROFESSIONAL_SERVICES_WITHHOLDINGS
         }
-        return taxes
+        group = self._l10n_do_fiscal_new_records(
+            {
+                DO_PROFESSIONAL_SERVICES_GROUP: {
+                    "children_tax_ids": ",".join(("tax_18_purch_serv", *DO_PROFESSIONAL_SERVICES_WITHHOLDINGS))
+                }
+            }
+        )
+        return withholdings | group
 
     def _l10n_do_fiscal_load_missing_withholding_data(self, company):
         chart = self.with_company(company)
-        data = {
-            "account.account": chart._get_do_fiscal_withholding_base_account(),
-            "account.fiscal.position": chart._get_do_fiscal_professional_position(),
-            "account.tax": chart._get_do_fiscal_professional_taxes(),
-        }
         chart._l10n_do_fiscal_adopt_existing_withholding_base_account(company)
-        missing = {
-            model: {
-                xmlid: values for xmlid, values in records.items() if not chart.ref(xmlid, raise_if_not_found=False)
-            }
-            for model, records in data.items()
-        }
-        chart._load_data(missing)
-        chart._l10n_do_fiscal_preset_withholding_roles()
+        if not chart.ref("l10n_do_fiscal_withholding_base_account", raise_if_not_found=False):
+            chart._load_data({"account.account": chart._get_do_fiscal_withholding_base_account()})
         if not company.withholding_tax_base_account_id:
             company.withholding_tax_base_account_id = chart.ref("l10n_do_fiscal_withholding_base_account")
+        chart._l10n_do_fiscal_adopt_professional_services(company)
 
     def _l10n_do_fiscal_adopt_existing_withholding_base_account(self, company):
         """Reuse the company's own account with the withholding base code instead of creating a second one.
@@ -352,15 +295,135 @@ class AccountChartTemplate(models.AbstractModel):
                 [{"xml_id": self.company_xmlid(xmlid, company), "record": account, "noupdate": True}]
             )
 
+    def _l10n_do_fiscal_billed_itbis(self, group, withholdings):
+        """Return the 18% ITBIS that `group` bills besides its withholdings, preferring the ITBIS of services."""
+        itbis = (group.children_tax_ids - withholdings).filtered(
+            lambda tax: tax.amount_type == "percent" and tax.amount == 18 and not tax.is_withholding_tax
+        )
+        services = self.ref("tax_18_purch_serv", raise_if_not_found=False)
+        return services if services and services in itbis else itbis[:1]
+
     def _l10n_do_fiscal_preset_withholding_roles(self):
-        for role in ("itbis", "isr"):
-            tax = self.ref(f"l10n_do_fiscal_wh_professional_{role}", raise_if_not_found=False)
-            if not tax or tax.l10n_do_tax_classification:
-                continue
-            values = {"l10n_do_tax_classification": f"{role}_withholding_professional"}
-            if role == "itbis" and not tax.l10n_do_fiscal_withholding_itbis_tax_id:
-                values["l10n_do_fiscal_withholding_itbis_tax_id"] = self.ref("tax_18_purch_serv").id
-            tax._l10n_do_fiscal_preset_classification(values)
+        """Classify a new chart's professional-services ITBIS, with the ITBIS its group bills."""
+        itbis = self.ref("ret_100_tax_person", raise_if_not_found=False)
+        group = self.ref(DO_PROFESSIONAL_SERVICES_GROUP, raise_if_not_found=False)
+        if not itbis or not group or itbis.l10n_do_tax_classification:
+            return
+        itbis._l10n_do_fiscal_preset_classification(
+            {
+                "l10n_do_tax_classification": "itbis_withholding_professional",
+                "l10n_do_fiscal_withholding_itbis_tax_id": self._l10n_do_fiscal_billed_itbis(group, itbis).id,
+            }
+        )
+
+    def _l10n_do_fiscal_adopt_professional_services(self, company):
+        """Give Odoo's professional-services group of a company whose chart predates this add-on version the
+        payment-stage withholding, and return whether it has it.
+
+        A group that no entry used yet bills the ITBIS of services, as a new chart's does; one already used keeps the
+        ITBIS it has. A withholding that the company classified another way is left alone, and so is the group.
+        """
+        chart = self.with_company(company)
+        group = chart.ref(DO_PROFESSIONAL_SERVICES_GROUP, raise_if_not_found=False)
+        withholdings = {
+            chart.ref(xmlid, raise_if_not_found=False): roles
+            for xmlid, roles in DO_PROFESSIONAL_SERVICES_WITHHOLDINGS.items()
+        }
+        if (
+            not group
+            or not all(withholdings)
+            or any(tax.l10n_do_tax_classification not in (False, *roles) for tax, roles in withholdings.items())
+        ):
+            return False
+        itbis, isr = withholdings
+        goods = chart.ref("tax_18_purch", raise_if_not_found=False)
+        services = chart.ref("tax_18_purch_serv", raise_if_not_found=False)
+        try:
+            with self.env.cr.savepoint():
+                if (
+                    goods
+                    and services
+                    and goods in group.children_tax_ids
+                    and not self.env["account.move.line"].search_count([("tax_ids", "in", group.ids)], limit=1)
+                ):
+                    group.children_tax_ids = [Command.unlink(goods.id), Command.link(services.id)]
+                for tax, (_ordinary, professional) in withholdings.items():
+                    values = {
+                        "is_withholding_tax": True,
+                        "price_include_override": "tax_excluded",
+                        "is_base_affected": False,
+                        "l10n_do_tax_classification": professional,
+                    }
+                    if tax == itbis:
+                        values["l10n_do_fiscal_withholding_itbis_tax_id"] = chart._l10n_do_fiscal_billed_itbis(
+                            group, itbis | isr
+                        ).id
+                    tax.write(values)
+        except ValidationError as error:
+            _logger.info("%s keeps Odoo's professional-services taxes as they are: %s", company.name, error)
+            return False
+        return True
+
+    def _l10n_do_fiscal_retire_professional_duplicates(self, company):
+        """Archive the professional-services position and taxes that this add-on created before Odoo had its own, and
+        point the contacts, products, and fiscal positions that used them at Odoo's.
+
+        Posted entries keep the archived taxes. The archived group still computes the withholding of a bill being paid,
+        so its ITBIS and ISR stay active while such a bill, or a draft, uses them.
+        """
+        chart = self.with_company(company)
+        position = chart.ref("l10n_do_fiscal_professional_position", raise_if_not_found=False)
+        replacements = {
+            duplicate: chart.ref(xmlid)
+            for duplicate_xmlid, xmlid in DO_FISCAL_PROFESSIONAL_DUPLICATES.items()
+            if (duplicate := chart.ref(duplicate_xmlid, raise_if_not_found=False))
+        }
+        if not position and not replacements:
+            return
+        Tax = self.env["account.tax"].with_context(active_test=False)
+        duplicates = Tax.union(replacements)
+        group = chart.ref("l10n_do_fiscal_professional_tax_group", raise_if_not_found=False)
+        core_position = chart.ref(DO_PROFESSIONAL_SERVICES_POSITION)
+        if position:
+            Partner = self.env["res.partner"].with_company(company).with_context(active_test=False)
+            Partner.search(
+                [("property_account_position_id", "=", position.id)]
+            ).property_account_position_id = core_position
+        if group:
+            replacements[group].fiscal_position_ids = [
+                Command.link(other.id) for other in group.fiscal_position_ids if other != position
+            ]
+        Product = self.env["product.template"].with_context(active_test=False)
+        for duplicate, replacement in replacements.items():
+            Product.search([("supplier_taxes_id", "in", duplicate.ids)]).supplier_taxes_id = [
+                Command.unlink(duplicate.id),
+                Command.link(replacement.id),
+            ]
+        if position:
+            position.active = False
+        if group:
+            group.active = False
+        open_moves = self.env["account.move"].search_count(
+            [
+                ("company_id", "=", company.id),
+                ("move_type", "in", ("in_invoice", "in_refund")),
+                ("line_ids.tax_ids", "in", duplicates.ids),
+                "|",
+                ("state", "=", "draft"),
+                "&",
+                ("state", "=", "posted"),
+                ("payment_state", "in", ("not_paid", "partial")),
+            ]
+        )
+        if open_moves:
+            _logger.info(
+                "%s: %s bills still to be paid or in draft keep the archived professional-services group; its ITBIS "
+                "and ISR withholdings stay active until they are paid.",
+                company.name,
+                open_moves,
+            )
+        else:
+            duplicates.filtered(lambda tax: tax != group).active = False
 
     @api.model
     def _l10n_do_fiscal_update_existing_companies(self):
@@ -375,6 +438,22 @@ class AccountChartTemplate(models.AbstractModel):
         for company in companies:
             self._l10n_do_fiscal_use_cash_difference_accounts(company)
         self._load_translations(companies=companies)
+
+    @api.model
+    def _l10n_do_fiscal_use_core_professional_services(self):
+        """Move each Dominican company from this add-on's professional-services position and taxes to Odoo's.
+
+        The upgrade to 20.0.3.7.0 runs it. A company whose Odoo taxes cannot take the treatment keeps its own.
+        """
+        for company in self.env["res.company"].search([("chart_template", "=", "do")]):
+            chart = self.with_company(company)
+            if chart._l10n_do_fiscal_adopt_professional_services(company):
+                chart._l10n_do_fiscal_retire_professional_duplicates(company)
+            elif chart.ref("l10n_do_fiscal_professional_tax_group", raise_if_not_found=False):
+                _logger.warning(
+                    "%s keeps its own professional-services position and taxes: Odoo's are configured another way.",
+                    company.name,
+                )
 
     def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
         """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""

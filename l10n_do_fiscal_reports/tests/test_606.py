@@ -62,8 +62,10 @@ class Report606Tests(TransactionCase):
         return {row[3]: row for row in (line.split("|") for line in content.decode().split("\r\n")[1:])}
 
     def test_a_bill_withheld_at_payment_is_re_sent_in_the_month_of_the_payment(self):
-        withheld = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral") | self.chart.ref(
-            "ret_15_income_person"
+        withheld = (
+            self.chart.ref("tax_18_purch_serv")
+            | self.chart.ref("ret_30_tax_moral")
+            | self.chart.ref("ret_3_income_person")
         )
         september = self._bill("2026-09-20", "B0100000001", withheld)
         october = self._bill("2026-10-02", "B0100000002", withheld)
@@ -80,7 +82,7 @@ class Report606Tests(TransactionCase):
         self.assertEqual([sent[i] for i in (11, 16, 17, 22)], ["", "", "", "04"])
         rows = self._606("10")
         self.assertEqual(set(rows), {"B0100000001", "B0100000002", "B0100000003"})
-        self.assertEqual(withholding(rows["B0100000001"]), ["20261005", "54.00", "02", "150.00", "02"])
-        self.assertEqual(withholding(rows["B0100000002"]), ["20261005", "54.00", "02", "150.00", "02"])
+        self.assertEqual(withholding(rows["B0100000001"]), ["20261005", "54.00", "02", "30.00", "02"])
+        self.assertEqual(withholding(rows["B0100000002"]), ["20261005", "54.00", "02", "30.00", "02"])
         self.assertEqual(withholding(rows["B0100000003"]), ["20261006", "", "", "", "01"])
         self.assertEqual(rows["B0100000001"][:11], sent[:6] + ["20261005"] + sent[7:11])

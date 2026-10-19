@@ -48,19 +48,26 @@ class NewCompanyTests(TransactionCase):
         for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
             with self.subTest(xmlid):
                 self.assertEqual(self.chart.ref(xmlid).l10n_do_tax_classification, classification)
-        self.assertRecordValues(
-            self.chart.ref("l10n_do_fiscal_wh_professional_itbis")
-            | self.chart.ref("l10n_do_fiscal_wh_professional_isr"),
-            [
-                {
-                    "l10n_do_tax_classification": "itbis_withholding_professional",
-                    "l10n_do_fiscal_withholding_itbis_tax_id": self.chart.ref("tax_18_purch_serv").id,
-                },
-                {
-                    "l10n_do_tax_classification": "isr_withholding_professional",
-                    "l10n_do_fiscal_withholding_itbis_tax_id": False,
-                },
-            ],
+
+    def test_odoos_professional_services_group_is_the_only_one_and_withholds_on_the_itbis_of_services(self):
+        services_itbis, itbis, isr = (
+            self.chart.ref(xmlid) for xmlid in ("tax_18_purch_serv", "ret_100_tax_person", "ret_15_income_person")
+        )
+        group = self.chart.ref("tax_group_person_services_15")
+        self.assertEqual(group.children_tax_ids, services_itbis | itbis | isr)
+        self.assertEqual(group.children_tax_ids._l10n_do_fiscal_professional_withholdings(), itbis | isr)
+        self.assertEqual(itbis.l10n_do_fiscal_withholding_itbis_tax_id, services_itbis)
+        self.assertEqual(
+            self.env["account.tax"]
+            .search([("company_id", "=", self.company.id), ("amount_type", "=", "group")])
+            .filtered(lambda tax: tax.children_tax_ids._l10n_do_fiscal_professional_withholdings()),
+            group,
+        )
+        # The 100% ITBIS withholding is also in the group for services with materials, which keeps the ordinary one.
+        self.assertFalse(
+            self.chart.ref(
+                "tax_group_person_construction_3"
+            ).children_tax_ids._l10n_do_fiscal_professional_withholdings()
         )
 
     def test_a_branch_takes_its_parent_companys_final_consumer(self):
