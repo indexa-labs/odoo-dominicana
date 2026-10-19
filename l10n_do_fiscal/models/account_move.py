@@ -83,6 +83,7 @@ class AccountMove(models.Model):
         "l10n_do_fiscal.ncf.number",
         string="B NCF assignment",
         compute="_compute_l10n_do_fiscal_ncf_number_id",
+        search="_search_l10n_do_fiscal_ncf_number_id",
         readonly=True,
     )
 
@@ -95,6 +96,10 @@ class AccountMove(models.Model):
     def _compute_l10n_do_fiscal_ncf_number_id(self):
         for move in self:
             move.l10n_do_fiscal_ncf_number_id = move.l10n_do_fiscal_ncf_number_ids[:1]
+
+    def _search_l10n_do_fiscal_ncf_number_id(self, operator, value):
+        # A move holds at most one assignment: its move_id is unique.
+        return [("l10n_do_fiscal_ncf_number_ids", operator, value)]
 
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_show_reset_to_draft_button(self):
