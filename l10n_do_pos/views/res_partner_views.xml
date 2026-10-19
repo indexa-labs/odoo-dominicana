@@ -15,6 +15,7 @@
                 </div>
             </sheet>
             <xpath expr="//div[@name='identifiers']" position="before">
+                <field name="l10n_do_buyer_identity" invisible="'DO' not in fiscal_country_codes or parent_id"/>
                 <field name="l10n_do_default_document" invisible="'DO' not in fiscal_country_codes or parent_id"/>
             </xpath>
         </field>

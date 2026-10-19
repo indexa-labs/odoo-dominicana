@@ -8,6 +8,7 @@ from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
 from odoo.exceptions import AccessError, RedirectWarning, UserError
 from odoo.tests import new_test_user, tagged
+from odoo.tools import BinaryBytes
 
 
 @tagged("post_install", "-at_install")
@@ -61,9 +62,7 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                     "authority_reference": "DGII-TEST",
                 }
             )
-            authorization.evidence_attachment_id = cls.env["ir.attachment"].create(
-                {"name": "dgii.pdf", "raw": b"%PDF", "res_model": authorization._name, "res_id": authorization.id}
-            )
+            authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
             authorization.action_activate()
             cls.authorizations[xmlid] = authorization
         cls.main_pos_config.write(
@@ -153,15 +152,34 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
             ("paid", "B0400000001", "B0200000001"),
         )
 
-    def test_a_refused_return_goes_back_to_payment(self):
-        # Any refusal at sync will do; a return without an active B04 authorization is one.
-        self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
-        self.start_pos_tour("l10n_do_pos_refused_return_stays_unpaid", pos_config=self.main_pos_config)
+    def test_a_sale_refused_at_sync_goes_back_to_payment(self):
+        # Another register took the other B02 numbers, so the second sale is refused although the register loaded one.
+        self.authorizations["l10n_do_fiscal.b02_ncf"].sudo().with_context(
+            l10n_do_fiscal_authorization_internal=True
+        ).write({"next_number": 100})
+        self.start_pos_tour("l10n_do_pos_refused_sale_stays_unpaid", pos_config=self.main_pos_config)
+        paid = self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id), ("state", "!=", "draft")])
+        self.assertEqual(paid.mapped("l10n_do_pos_fiscal_number"), ["B0200000100"])
+
+    def test_a_sale_without_b02_numbers_is_stopped_before_payment(self):
+        self.main_pos_config.with_user(self.pos_user).open_ui()
+        self.authorizations["l10n_do_fiscal.b02_ncf"].action_suspend()
+        self.start_pos_tour("l10n_do_pos_sale_without_numbers_is_stopped", pos_config=self.main_pos_config)
         self.assertFalse(
-            self.env["pos.order"].search(
-                [("config_id", "=", self.main_pos_config.id), ("is_refund", "=", True), ("state", "!=", "draft")]
-            )
+            self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id), ("state", "!=", "draft")])
         )
+
+    def test_a_return_without_b04_numbers_is_stopped_before_payment(self):
+        self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
+        self.start_pos_tour("l10n_do_pos_return_without_numbers_is_stopped", pos_config=self.main_pos_config)
+        self.assertFalse(
+            self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id), ("is_refund", "=", True)])
+        )
+
+    def test_the_register_loads_the_documents_it_cannot_number(self):
+        self.assertEqual(self.main_pos_config._l10n_do_pos_unnumbered_documents(), [])
+        self.authorizations["l10n_do_fiscal.b04_ncf"].action_suspend()
+        self.assertEqual(self.main_pos_config._l10n_do_pos_unnumbered_documents(), ["B04"])
 
     def test_a_register_created_after_install_invoices_its_first_b02_sale(self):
         company = self.main_pos_config.company_id
@@ -258,9 +276,7 @@ class BSeriesPosTourTests(TestPointOfSaleHttpCommon):
                 "authority_reference": "DGII-TEST-2",
             }
         )
-        replacement.evidence_attachment_id = self.env["ir.attachment"].create(
-            {"name": "dgii.pdf", "raw": b"%PDF", "res_model": replacement._name, "res_id": replacement.id}
-        )
+        replacement.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
         replacement.action_activate()
         refund = self._sync("b-return", qty=-1, partner=final_consumer, refunded_line=sale.lines)
         self.assertEqual(

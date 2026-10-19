@@ -4,7 +4,11 @@ from odoo import Command, api, models
 from odoo.addons.account.models.chart_template import template
 from odoo.exceptions import ValidationError
 
-from .account_tax import DO_TAX_METADATA_PRESETS, DO_WITHHOLDING_CLASSIFICATIONS
+from .account_tax import (
+    DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS,
+    DO_TAX_METADATA_PRESETS,
+    DO_WITHHOLDING_CLASSIFICATIONS,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -147,28 +151,36 @@ class AccountChartTemplate(models.AbstractModel):
         """Keep the values of the records that the company's chart has not created yet.
 
         When an add-on is installed, Odoo writes its template data over the records every company with the chart
-        already has. The install hook adjusts those instead: it leaves alone a journal with posted entries, which Odoo
-        refuses to switch to fiscal documents, and a tax the company configured another way.
+        already has. The install hook adjusts those instead, leaving alone what the company already uses.
         """
         return {xmlid: values for xmlid, values in data.items() if not self.ref(xmlid, raise_if_not_found=False)}
 
     @template("do", "account.tax")
     def _get_do_fiscal_tax_classifications(self):
-        # The professional-services ITBIS is classified after loading: its constraint needs the billed ITBIS, which
-        # the loader links only once every tax exists.
-        return self._l10n_do_fiscal_new_records(
-            {
-                xmlid: {"l10n_do_tax_classification": classification}
-                for xmlid, classification in DO_TAX_METADATA_PRESETS.items()
-                if classification != "itbis_withholding_professional"
-            }
-        )
+        """Classify the chart's taxes, and an existing chart's unclassified taxes when the add-on is installed.
 
-    @template("do", "account.journal")
-    def _get_do_fiscal_journals(self):
-        return self._l10n_do_fiscal_new_records(
-            {xmlid: {"l10n_latam_use_documents": True} for xmlid in ("sale", "purchase")}
-        )
+        The professional-services ITBIS is classified after loading: its constraint needs the billed ITBIS, which the
+        loader links only once every tax exists. On an existing chart, the install hook classifies both
+        professional-services withholdings with the fields they need, and a tax the company classified or turned into
+        another kind of tax is left alone.
+        """
+        classifications = {}
+        for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
+            if classification == "itbis_withholding_professional":
+                continue
+            tax = self.ref(xmlid, raise_if_not_found=False)
+            if tax and (
+                tax.l10n_do_tax_classification
+                or classification in DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS
+                or (
+                    tax.type_tax_use == "sale"
+                    if classification in DO_WITHHOLDING_CLASSIFICATIONS
+                    else tax.is_withholding_tax
+                )
+            ):
+                continue
+            classifications[xmlid] = {"l10n_do_tax_classification": classification}
+        return classifications
 
     @template("do", "account.tax")
     def _get_do_fiscal_payment_time_withholdings(self):
@@ -261,32 +273,6 @@ class AccountChartTemplate(models.AbstractModel):
             }
         )
         return withholdings | group
-
-    def _l10n_do_fiscal_load_missing_withholding_data(self, company):
-        chart = self.with_company(company)
-        chart._l10n_do_fiscal_adopt_existing_withholding_base_account(company)
-        if not chart.ref("l10n_do_fiscal_withholding_base_account", raise_if_not_found=False):
-            chart._load_data({"account.account": chart._get_do_fiscal_withholding_base_account()})
-        if not company.withholding_tax_base_account_id:
-            company.withholding_tax_base_account_id = chart.ref("l10n_do_fiscal_withholding_base_account")
-        chart._l10n_do_fiscal_adopt_professional_services(company)
-
-    def _l10n_do_fiscal_adopt_existing_withholding_base_account(self, company):
-        """Reuse the company's own account with the withholding base code instead of creating a second one.
-
-        Accounting codes are unique in a company, so a company that already has an account with this code, for
-        example one the accountant created, keeps it as it is.
-        """
-        xmlid = "l10n_do_fiscal_withholding_base_account"
-        if self.ref(xmlid, raise_if_not_found=False):
-            return
-        code = self._get_do_fiscal_withholding_base_account()[xmlid]["code"]
-        Account = self.env["account.account"].with_context(active_test=False)
-        account = Account.search([*Account._check_company_domain(company), ("code", "=", code)], limit=1)
-        if account:
-            self.env["ir.model.data"]._update_xmlids(
-                [{"xml_id": self.company_xmlid(xmlid, company), "record": account, "noupdate": True}]
-            )
 
     def _l10n_do_fiscal_billed_itbis(self, group, withholdings):
         """Return the 18% ITBIS that `group` bills besides its withholdings, preferring the ITBIS of services."""
@@ -391,6 +377,4 @@ class AccountChartTemplate(models.AbstractModel):
         result = super()._post_load_data(template_code, company, template_data)
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
-            # Dominican businesses commonly price in US dollars.
-            self.env.ref("base.USD").sudo().active = True
         return result

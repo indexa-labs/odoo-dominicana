@@ -1,5 +1,6 @@
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
+import { RPCError } from "@web/core/network/rpc";
 import { patch } from "@web/core/utils/patch";
 import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
@@ -11,6 +12,7 @@ import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_validation";
 import { GeneratePrinterData } from "@point_of_sale/app/utils/printer/generate_printer_data";
+import { compactTaxId, isTaxId } from "@l10n_do_fiscal/taxpayer_lookup/taxpayer_directory";
 
 // Every document of each series, in the order the cashier sees them.
 const SERIES_DOCUMENTS = { b: ["B02", "B01"], e: ["E32", "E31", "E45", "E44", "E46"] };
@@ -25,23 +27,8 @@ const DOCUMENT_NAMES = {
     E45: _t("Comprobante Gubernamental"),
     E46: _t("Comprobante para Exportaciones"),
 };
-// A 9-digit RNC or an 11-digit cédula, which is a natural person's RNC.
-const DOMINICAN_TAX_ID = /^(\d{9}|\d{11})$/;
-
-function compactTaxId(value) {
-    return (value || "").replace(/[\s-]/g, "");
-}
-
 export function fiscalDocumentLabel(prefix) {
     return DOCUMENT_NAMES[prefix] ? `${DOCUMENT_NAMES[prefix]} · ${prefix}` : prefix;
-}
-
-function fiscalFamily(order, pos) {
-    return (
-        order?.l10n_do_pos_fiscal_family ||
-        order?.session_id?.l10n_do_pos_fiscal_family ||
-        pos.session?.l10n_do_pos_fiscal_family
-    );
 }
 
 patch(PosStore.prototype, {
@@ -54,7 +41,7 @@ patch(PosStore.prototype, {
     editPartnerContext(partner) {
         const context = super.editPartnerContext(...arguments);
         const taxId = compactTaxId(this.partnerSearchContext);
-        if (this.company.country_id?.code === "DO" && DOMINICAN_TAX_ID.test(taxId)) {
+        if (this.company.country_id?.code === "DO" && isTaxId(taxId)) {
             delete context.default_phone;
             context.default_vat = taxId;
             context.default_country_id = this.company.country_id.id;
@@ -71,6 +58,13 @@ patch(PosStore.prototype, {
     },
     /** Explain what keeps a Dominican sale from being invoiced, then open what fixes it. Return whether it can go on. */
     checkL10nDoSale(order) {
+        if (
+            order.l10n_do_pos_fiscal_family === "b" &&
+            // The server credits every B-series return with a B04.
+            !this.checkL10nDoNumbering(order.isRefund ? "B04" : order.getL10nDoDocumentPrefix())
+        ) {
+            return false;
+        }
         if (!order.isL10nDoSale()) {
             return true;
         }
@@ -93,6 +87,32 @@ patch(PosStore.prototype, {
         );
         return false;
     },
+    /** Stop a B-series sale or return before payment when the register loaded no NCF for its document. */
+    checkL10nDoNumbering(prefix) {
+        if (!this.config._l10n_do_pos_unnumbered_documents?.includes(prefix)) {
+            return true;
+        }
+        const document = `${DOCUMENT_NAMES[prefix]} (${prefix})`;
+        this.dialog.add(
+            AlertDialog,
+            prefix === "B04"
+                ? {
+                      title: _t("This return cannot be recorded"),
+                      body: _t(
+                          "No NCF is left for the %(document)s. Do not take back the goods or give back the money. Ask an administrator to register the DGII authorization.",
+                          { document }
+                      ),
+                  }
+                : {
+                      title: _t("This sale cannot be recorded"),
+                      body: _t(
+                          "No NCF is left for the %(document)s. Do not hand over the goods or take the payment. Ask an administrator to register the DGII authorization.",
+                          { document }
+                      ),
+                  }
+        );
+        return false;
+    },
 });
 
 patch(ResPartner.prototype, {
@@ -101,7 +121,7 @@ patch(ResPartner.prototype, {
         return (
             super.exactMatch(...arguments) ||
             (this.company?.country_id?.code === "DO" &&
-                DOMINICAN_TAX_ID.test(taxId) &&
+                isTaxId(taxId) &&
                 compactTaxId(this.vat) === taxId)
         );
     },
@@ -133,12 +153,9 @@ patch(PosOrder.prototype, {
             }
         }
     },
-    /**
-     * Every Dominican sale and return is invoiced; the invoice carries its NCF or e-NCF. Odoo does not
-     * issue the B-series credit note (B04) yet, so a B-series return is not invoiced.
-     */
+    /** Every Dominican sale and return is invoiced; the invoice or credit note carries its NCF or e-NCF. */
     isL10nDoInvoiced() {
-        return Boolean(this.l10n_do_pos_fiscal_family) && !(this.l10n_do_pos_fiscal_family === "b" && this.isRefund);
+        return Boolean(this.l10n_do_pos_fiscal_family);
     },
     isL10nDoSale() {
         return Boolean(this.l10n_do_pos_fiscal_family) && !this.isRefund;
@@ -205,13 +222,6 @@ patch(PosOrder.prototype, {
 patch(PaymentScreen.prototype, {
     get isForcedToInvoice() {
         return super.isForcedToInvoice || this.currentOrder.isL10nDoInvoiced();
-    },
-    onMounted() {
-        super.onMounted(...arguments);
-        const order = this.currentOrder;
-        if (order.l10n_do_pos_fiscal_family && order.isToInvoice() !== order.isL10nDoInvoiced()) {
-            order.setToInvoice(order.isL10nDoInvoiced());
-        }
     },
     get l10nDoDocumentLabel() {
         const order = this.currentOrder;
@@ -280,7 +290,7 @@ patch(PaymentScreen.prototype, {
 patch(OrderPaymentValidation.prototype, {
     shouldDownloadInvoice() {
         // The ticket carries the fiscal number, so the register does not download the invoice.
-        return !fiscalFamily(this.order, this.pos) && super.shouldDownloadInvoice(...arguments);
+        return !this.order.l10n_do_pos_fiscal_family && super.shouldDownloadInvoice(...arguments);
     },
     checkL10nDoBuyer() {
         return this.pos.checkL10nDoSale(this.order);
@@ -299,20 +309,22 @@ patch(OrderPaymentValidation.prototype, {
         }
         return super.isOrderValid(...arguments);
     },
+    handleValidationError(error) {
+        // Odoo 20.0 shows only the server's refusal; odoo/odoo#280271 adds a similar line upstream.
+        if (error instanceof RPCError && this.order.l10n_do_pos_fiscal_family) {
+            const notRecorded = this.order.isRefund
+                ? _t("The return was not recorded. Do not give back the money until you validate it again.")
+                : _t("The sale was not recorded. Do not hand over the goods until you validate it again.");
+            error.data.message = `${error.data.message}\n\n${notRecorded}`;
+        }
+        return super.handleValidationError(...arguments);
+    },
 });
 
 patch(GeneratePrinterData.prototype, {
     generateReceiptData() {
         const data = super.generateReceiptData(...arguments);
-        const refundOrigin = this.order.isRefund
-            ? this.order.lines.find((line) => line.refunded_orderline_id)?.refunded_orderline_id
-                  ?.order_id
-            : false;
-        const fiscalFamily =
-            this.order.l10n_do_pos_fiscal_family ||
-            this.order.session_id?.l10n_do_pos_fiscal_family ||
-            refundOrigin?.l10n_do_pos_fiscal_family;
-        if (fiscalFamily === "b" && this.order.finalized) {
+        if (this.order.l10n_do_pos_fiscal_family === "b" && this.order.finalized) {
             data.extra_data.l10n_do_pos_fiscal_number =
                 this.order.l10n_do_pos_fiscal_number || false;
             // The server reads both from the invoice or the return's credit note.
@@ -329,6 +341,7 @@ patch(GeneratePrinterData.prototype, {
 patch(FeedbackScreen.prototype, {
     async _afterWaitFinished() {
         // Odoo refused the sale and put it back in draft: return to payment instead of showing it as paid.
+        // odoo/odoo#280271 does the same upstream; remove this once it reaches 20.0.
         if (this.currentOrder?.state === "draft") {
             return this.pos.editPayment(this.currentOrder);
         }
@@ -356,11 +369,9 @@ patch(TicketScreen.prototype, {
             });
             return;
         }
-        await super.onDoRefund(...arguments);
-        const refund = this.pos.getOrder();
-        if (refund?.isRefund && refund.l10n_do_pos_fiscal_family === "b") {
-            // A reused empty order may carry the B02 of a new sale; the server credits a return with a B04.
-            refund.l10n_do_pos_document_type_id = false;
+        if (sale?.l10n_do_pos_fiscal_family === "b" && !this.pos.checkL10nDoNumbering("B04")) {
+            return;
         }
+        await super.onDoRefund(...arguments);
     },
 });

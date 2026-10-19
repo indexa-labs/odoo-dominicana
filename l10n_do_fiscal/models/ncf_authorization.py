@@ -30,7 +30,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         "The next number must be inside the authorized range.",
     )
 
-    company_id = fields.Many2one("res.company", required=True, index=True, ondelete="restrict")
+    company_id = fields.Many2one(
+        "res.company", required=True, index=True, ondelete="restrict", default=lambda self: self.env.company
+    )
     issuer_rnc = fields.Char(string="Issuer RNC", required=True, readonly=True, copy=False, index=True)
     document_type_id = fields.Many2one(
         "l10n_latam.document.type",
@@ -54,13 +56,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         help="Expiry date of a Factura de Crédito Fiscal (B01) sequence. Under DGII Norma General 06-2018, article 9, the Factura de Consumo (B02) and Nota de Crédito (B04) sequences do not expire.",
     )
     authority_reference = fields.Char(string="DGII Reference", required=True, readonly=True, copy=False)
-    evidence_attachment_id = fields.Many2one(
-        "ir.attachment", string="DGII Evidence", readonly=True, copy=False, ondelete="restrict"
-    )
-    # Upload while registering: the file becomes the authorization's evidence once it is saved.
-    evidence_file = fields.Binary(
-        string="DGII Evidence File", compute="_compute_evidence_file", inverse="_inverse_evidence_file"
-    )
+    evidence_file = fields.Binary(string="DGII Evidence", copy=False)
     state = fields.Selection(
         [
             ("draft", "Draft"),
@@ -86,20 +82,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 else self.env._("New authorization")
             )
 
-    def _compute_evidence_file(self):
-        self.evidence_file = False
-
-    def _inverse_evidence_file(self):
-        for authorization in self.filtered("evidence_file"):
-            authorization.evidence_attachment_id = self.env["ir.attachment"].create(
-                {
-                    "name": authorization.evidence_file.filename or self.env._("DGII authorization"),
-                    "raw": authorization.evidence_file,
-                    "res_model": authorization._name,
-                    "res_id": authorization.id,
-                }
-            )
-
     @api.model
     def _validated_company_rnc(self, company):
         if not company or company.account_fiscal_country_id.code != "DO" or company.partner_id.country_id.code != "DO":
@@ -108,13 +90,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if not partner._l10n_do_has_rnc():
             raise RedirectWarning(
                 self.env._("Add your company's RNC. The DGII issues fiscal numbers to it."),
-                {
-                    "type": "ir.actions.act_window",
-                    "res_model": "res.company",
-                    "res_id": company.id,
-                    "views": [(False, "form")],
-                    "target": "current",
-                },
+                company._get_records_action(context={}),
                 self.env._("Add RNC"),
             )
         rnc_value = partner._get_all_identifiers().get("DO_RNC", "")
@@ -209,13 +185,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
         raise RedirectWarning(
             message,
-            {
-                "type": "ir.actions.act_window",
-                "res_model": self._name,
-                "views": [(False, "form")],
-                "target": "current",
-                "context": {"default_company_id": company.id, "default_document_type_id": document_type.id},
-            },
+            self.browse()._get_records_action(
+                context={"default_company_id": company.id, "default_document_type_id": document_type.id}
+            ),
             self.env._("Register authorization"),
         )
 
@@ -347,16 +319,20 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 raise UserError(
                     self.env._("The authorization changed during activation. Refresh the record and try again.")
                 )
-            attachment = authorization.evidence_attachment_id
+            attachment = (
+                self.env["ir.attachment"]
+                .sudo()
+                .search(
+                    [
+                        ("res_model", "=", authorization._name),
+                        ("res_field", "=", "evidence_file"),
+                        ("res_id", "=", authorization.id),
+                    ]
+                )
+            )
             if attachment:
-                attachment.check_access("write")
                 attachment = attachment._l10n_do_fiscal_lock_authorization_evidence()
-            if (
-                not (authorization.authority_reference or "").strip()
-                or not attachment
-                or attachment.res_model != authorization._name
-                or attachment.res_id != authorization.id
-            ):
+            if not (authorization.authority_reference or "").strip() or not attachment:
                 raise ValidationError(
                     self.env._("Attach the DGII evidence and enter its reference before activating this authorization.")
                 )

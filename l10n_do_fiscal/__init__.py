@@ -13,13 +13,12 @@ def post_init_hook(env):
     Odoo refuses fiscal documents in a journal with posted entries, so a company that already invoiced keeps its
     journals and gets a new fiscal sales journal, and a tax configured another way stays as it is.
     """
-    companies = env["res.company"].search([])
+    companies = env["res.company"].search([("account_fiscal_country_id.code", "=", "DO")])
     companies._l10n_do_fiscal_enable_journal_documents()
     companies._l10n_do_fiscal_ensure_sales_journal()
     env["res.partner"]._l10n_do_fiscal_recompute_company_flag()
-    companies._l10n_do_fiscal_preset_tax_metadata()
     for company in companies.filtered(lambda record: record.chart_template == "do"):
-        env["account.chart.template"]._l10n_do_fiscal_load_missing_withholding_data(company)
+        env["account.chart.template"]._l10n_do_fiscal_adopt_professional_services(company)
     env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
 
 

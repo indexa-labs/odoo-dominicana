@@ -49,34 +49,102 @@ registry.category("web_tour.tours").add("l10n_do_pos_fiscal_credit_sale", {
         ].flat(),
 });
 
-registry.category("web_tour.tours").add("l10n_do_pos_refused_return_stays_unpaid", {
+// Record whether the Feedback screen ever reads as paid, even for a moment.
+function watchForPaidFeedback() {
+    return {
+        content: "watch for a Feedback screen that reads as paid",
+        trigger: ".payment-screen",
+        run() {
+            window.l10nDoPaidFeedbackShown = false;
+            window.l10nDoPaidFeedbackObserver = new MutationObserver(() => {
+                const paid = document.querySelector(".feedback-screen .amount-paid");
+                if (paid && !paid.textContent.includes("Processing")) {
+                    window.l10nDoPaidFeedbackShown = true;
+                }
+            });
+            window.l10nDoPaidFeedbackObserver.observe(document.body, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+            });
+        },
+    };
+}
+
+function sellOneGood() {
+    return [ProductScreen.clickDisplayedProduct("B-series good"), ProductScreen.clickPayButton()].flat();
+}
+
+registry.category("web_tour.tours").add("l10n_do_pos_refused_sale_stays_unpaid", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            sellOneGood(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            FeedbackScreen.clickNextOrder(),
+            // The first sale took the last B02 number the register loaded.
+            sellOneGood(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            watchForPaidFeedback(),
+            PaymentScreen.clickValidate(),
+            {
+                content: "the refusal tells the cashier the sale was not recorded",
+                trigger: ".modal-body:contains('The sale was not recorded. Do not hand over the goods')",
+            },
+            Dialog.confirm(),
+            {
+                content: "the refused sale stays on the payment screen and never reads as paid",
+                trigger: ".payment-screen",
+                run() {
+                    window.l10nDoPaidFeedbackObserver.disconnect();
+                    if (window.l10nDoPaidFeedbackShown) {
+                        throw new Error("The register showed the refused sale as paid.");
+                    }
+                },
+            },
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("l10n_do_pos_sale_without_numbers_is_stopped", {
     steps: () =>
         [
             Chrome.startPoS(),
             Dialog.confirm("Open Register"),
             ProductScreen.clickDisplayedProduct("B-series good"),
-            ProductScreen.clickPayButton(),
+            ProductScreen.clickPayButton(false),
+            {
+                content: "the register stops the sale before payment",
+                trigger:
+                    ".modal:contains('This sale cannot be recorded') .modal-body:contains('No NCF is left for the Factura de Consumo (B02).')",
+            },
+            Dialog.confirm(),
+            ProductScreen.isShown(),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("l10n_do_pos_return_without_numbers_is_stopped", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            sellOneGood(),
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
-            FeedbackScreen.isShown(),
             FeedbackScreen.clickNextOrder(),
             Chrome.clickOrders(),
             TicketScreen.selectFilter("Active"),
             TicketScreen.selectFilter("Paid"),
             TicketScreen.selectOrder("0001"),
             TicketScreen.confirmRefund(),
-            PaymentScreen.isShown(),
-            PaymentScreen.clickPaymentMethod("Cash"),
-            PaymentScreen.clickValidate(),
             {
-                content: "Odoo refuses the return when it syncs",
-                trigger: ".modal .modal-body",
+                content: "the register stops the return before payment",
+                trigger:
+                    ".modal:contains('This return cannot be recorded') .modal-body:contains('No NCF is left for the Nota de Crédito (B04).')",
             },
             Dialog.confirm(),
-            {
-                content: "the refused return stays on the payment screen instead of showing it as paid",
-                trigger: ".payment-screen",
-            },
+            TicketScreen.isShown(),
         ].flat(),
 });
 

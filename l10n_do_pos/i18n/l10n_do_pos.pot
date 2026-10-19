@@ -59,11 +59,11 @@ msgid ""
 "\n"
 "A sale with a negative total that is not a return is refused, at the register and on the server: use Refund from the orders list. A tip is recorded before payment, because the invoice carries the NCF once the sale is paid.\n"
 "\n"
-"When the allocator cannot number a sale or return, for example because its authorization is missing or expired, the register shows the allocator's message, and the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.\n"
+"When the session loads, the register learns which of B01, B02, and B04 the allocator cannot number. It stops such a sale at payment, or such a return before it is created, and tells the cashier not to complete the exchange and to ask an administrator to register the authorization. When the allocator still refuses an order at validation, for example because another register took the last number, the register returns to the payment screen and shows the allocator's message with a line saying the order was not recorded; the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.\n"
 "\n"
 "A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.\n"
 "\n"
-"A browser tour proves that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Server tests also prove that a B-series register sells before the e-CF only date, and that from that date it does not open without a recorded contingency, sells through the contingency's 15th calendar day, refuses the next sale on the 16th, and does not return a B-series sale. They also prove that an accountant without Settings rights records the e-CF only date and the contingency, and that a cashier cannot. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
+"Browser tours prove that a cashier invoices an RNC customer as B01 and that the invoice receives the next NCF, and that a cashier returns a B02 sale with a B04 credit note; server tests prove that partial returns get B04 credit notes modifying the B02, that the session then closes, and that a back-office credit note of a B01 gets a B04. Server tests also prove that a B-series register sells before the e-CF only date, and that from that date it does not open without a recorded contingency, sells through the contingency's 15th calendar day, refuses the next sale on the 16th, and does not return a B-series sale. They also prove that an accountant without Settings rights records the e-CF only date and the contingency, and that a cashier cannot. Local numbering and accounting checks do not establish DGII acceptance or readiness for offline issuance.\n"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -98,14 +98,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
 msgid "A B-series document type requires a B-series sale."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid ""
-"A B-series sale takes a Factura de Crédito Fiscal (B01) or a Factura de "
-"Consumo (B02), and a B-series return a Nota de Crédito (B04)."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -345,11 +337,6 @@ msgid "Dominican Republic (DGII)"
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__03
-msgid "Extraordinary income"
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Factura de Consumo"
@@ -365,12 +352,7 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
 msgid ""
 "Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's "
-"invoice; Nota de Crédito (B04) for a return's credit note."
-msgstr ""
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__02
-msgid "Financial income"
+"invoice."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -450,25 +432,9 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__05
-msgid "Income from sale of depreciable assets"
-msgstr ""
-
-#. module: l10n_do_pos
-#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_fiscal_income_type
-msgid "Income type"
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
 msgid "Invoice B-series POS sales one at a time."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_series.py:0
-msgid "Invoice sales with different income types separately."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -533,6 +499,22 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"No NCF is left for the %(document)s. Do not hand over the goods or take the "
+"payment. Ask an administrator to register the DGII authorization."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"No NCF is left for the %(document)s. Do not take back the goods or give back"
+" the money. Ask an administrator to register the DGII authorization."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "No customer has this tax ID. The taxpayer directory lists:"
 msgstr ""
@@ -556,18 +538,16 @@ msgid "Oficina Virtual reference"
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__01
-msgid "Operating income (non-financial)"
+#. odoo-python
+#: code:addons/l10n_do_pos/models/pos_order.py:0
+msgid ""
+"Only a B-series sale takes a document type, either a Factura de Crédito "
+"Fiscal (B01) or a Factura de Consumo (B02)."
 msgstr ""
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_origin_session_id
 msgid "Original POS session"
-msgstr ""
-
-#. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__06
-msgid "Other income"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -604,11 +584,6 @@ msgid "Refund"
 msgstr ""
 
 #. module: l10n_do_pos
-#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_fiscal_income_type__04
-msgid "Rental income"
-msgstr ""
-
-#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_config.py:0
 msgid "Resolve pending fiscal documents before changing the fiscal series."
@@ -641,18 +616,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "Searching the taxpayer directory..."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
-msgid "Select a valid POS configuration before opening a session."
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order.py:0
-msgid "Select a valid POS session for the B-series sale."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -741,16 +704,31 @@ msgid "The fiscal series of the order is determined from its session."
 msgstr ""
 
 #. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_session.py:0
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
-"The fiscal series of the point of sale is selected in its configuration."
+"The return was not recorded. Do not give back the money until you validate "
+"it again."
 msgstr ""
 
 #. module: l10n_do_pos
-#. odoo-python
-#: code:addons/l10n_do_pos/models/pos_order_series.py:0
-msgid "The income type of a paid POS sale cannot be changed."
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"The sale was not recorded. Do not hand over the goods until you validate it "
+"again."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "This return cannot be recorded"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "This sale cannot be recorded"
 msgstr ""
 
 #. module: l10n_do_pos

@@ -93,15 +93,14 @@ class JournalReportCustomHandler(models.AbstractModel):
     def _l10n_do_606_payment_type(self, move, date_to):
         """The 606 payment type of a bill as of the end of the period, from what settled it by then."""
         types = set()
-        for line in move.line_ids.filtered(lambda line: line.display_type == "payment_term"):
-            for partial in line.matched_debit_ids | line.matched_credit_ids:
-                counterpart = (partial.debit_move_id + partial.credit_move_id - line).move_id
-                if counterpart.date > date_to or counterpart.is_withhold_entry():
-                    continue
-                if counterpart.is_purchase_document():
-                    types.add(CREDIT_NOTE)
-                else:
-                    types.add(PAYMENT_TYPES.get(counterpart.journal_id.l10n_do_payment_form, ""))
+        for _partial, _amount, line in move._get_reconciled_invoices_partials()[0]:
+            counterpart = line.move_id
+            if counterpart.date > date_to or counterpart.is_withhold_entry():
+                continue
+            if counterpart.is_purchase_document():
+                types.add(CREDIT_NOTE)
+            else:
+                types.add(PAYMENT_TYPES.get(counterpart.journal_id.l10n_do_payment_form, ""))
         if not types:
             return self._l10n_do_zfill_optional(CREDIT_PURCHASE)
         return self._l10n_do_zfill_optional(MIXED if len(types) > 1 else types.pop())
