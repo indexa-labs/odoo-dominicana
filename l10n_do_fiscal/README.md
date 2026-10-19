@@ -26,7 +26,7 @@ Earlier versions added their own professional-services fiscal position and tax g
 - moves the contacts with the add-on's fiscal position, and the products with its taxes, to Odoo's position and taxes;
 - adds Odoo's group to any other fiscal position that mapped to the add-on's group;
 - archives the add-on's position and group. Posted bills keep showing them, and a bill still to be paid withholds what it would have;
-- archives the add-on's ITBIS and ISR withholdings once no draft and no bill still to be paid uses them. Until then they stay active; archive them after those bills are paid.
+- archives the add-on's ITBIS and ISR withholdings once no draft, no bill still to be paid, and no purchase order still to be billed uses them. Until then they stay active; archive them after those bills are paid.
 
 Drafts that use the add-on's group keep it; change them to Odoo's group before posting. A company whose Odoo withholdings were classified another way keeps the add-on's records, and the upgrade log names it.
 

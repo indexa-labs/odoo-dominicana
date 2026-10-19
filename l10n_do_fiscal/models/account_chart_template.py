@@ -369,7 +369,7 @@ class AccountChartTemplate(models.AbstractModel):
         point the contacts, products, and fiscal positions that used them at Odoo's.
 
         Posted entries keep the archived taxes. The archived group still computes the withholding of a bill being paid,
-        so its ITBIS and ISR stay active while such a bill, or a draft, uses them.
+        so its ITBIS and ISR stay active while such a bill, a draft, or a purchase order still to be billed uses them.
         """
         chart = self.with_company(company)
         position = chart.ref("l10n_do_fiscal_professional_position", raise_if_not_found=False)
@@ -415,12 +415,23 @@ class AccountChartTemplate(models.AbstractModel):
                 ("payment_state", "in", ("not_paid", "partial")),
             ]
         )
-        if open_moves:
+        # Purchase is optional. A bill created from an order line takes the line's taxes.
+        open_orders = "purchase.order.line" in self.env and self.env["purchase.order.line"].search_count(
+            [
+                ("company_id", "=", company.id),
+                ("tax_ids", "in", duplicates.ids),
+                ("order_id.state", "!=", "cancel"),
+                ("order_id.invoice_status", "!=", "invoiced"),
+            ]
+        )
+        if open_moves or open_orders:
             _logger.info(
-                "%s: %s bills still to be paid or in draft keep the archived professional-services group; its ITBIS "
-                "and ISR withholdings stay active until they are paid.",
+                "%s: %s bills still to be paid or in draft, and %s purchase order lines still to be billed, keep the "
+                "archived professional-services group; its ITBIS and ISR withholdings stay active until they are "
+                "paid.",
                 company.name,
                 open_moves,
+                open_orders,
             )
         else:
             duplicates.filtered(lambda tax: tax != group).active = False
