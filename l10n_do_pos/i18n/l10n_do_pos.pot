@@ -533,6 +533,22 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"No NCF is left for the %(document)s. Do not hand over the goods or take the "
+"payment. Ask an administrator to register the DGII authorization."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"No NCF is left for the %(document)s. Do not take back the goods or give back"
+" the money. Ask an administrator to register the DGII authorization."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "No customer has this tax ID. The taxpayer directory lists:"
 msgstr ""
@@ -751,6 +767,34 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "The income type of a paid POS sale cannot be changed."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"The return was not recorded. Do not give back the money until you validate "
+"it again."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"The sale was not recorded. Do not hand over the goods until you validate it "
+"again."
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "This return cannot be recorded"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "This sale cannot be recorded"
 msgstr ""
 
 #. module: l10n_do_pos

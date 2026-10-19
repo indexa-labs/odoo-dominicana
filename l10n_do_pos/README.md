@@ -41,7 +41,7 @@ A return of a B-series sale is invoiced too: its native credit note reverses the
 
 A sale with a negative total that is not a return is refused, at the register and on the server: use Refund from the orders list. A tip is recorded before payment, because the invoice carries the NCF once the sale is paid.
 
-When the allocator cannot number a sale or return, for example because its authorization is missing or expired, the register shows the allocator's message, and the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.
+When the session loads, the register learns which of B01, B02, and B04 the allocator cannot number. It stops such a sale at payment, or such a return before it is created, and tells the cashier not to complete the exchange and to ask an administrator to register the authorization. When the allocator still refuses an order at validation, for example because another register took the last number, the register returns to the payment screen and shows the allocator's message with a line saying the order was not recorded; the order has no invoice, credit note or recorded payment. The register keeps it as an unpaid order in its orders list, and the session cannot close until it is paid or deleted. Register the authorization, then validate the order again.
 
 A repeated paid-order synchronization keeps its invoice and its NCF. Uninstalling the add-on is refused while a B session is active or a B sale is unpaid or awaiting its invoice.
 

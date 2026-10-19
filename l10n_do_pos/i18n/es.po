@@ -852,6 +852,28 @@ msgstr "NCF válido hasta"
 
 #. module: l10n_do_pos
 #. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"No NCF is left for the %(document)s. Do not hand over the goods or take the "
+"payment. Ask an administrator to register the DGII authorization."
+msgstr ""
+"No quedan NCF para la %(document)s. No entregues la mercancía ni cobres la "
+"venta. Pídele a una persona administradora que registre la autorización de "
+"la DGII."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"No NCF is left for the %(document)s. Do not take back the goods or give back "
+"the money. Ask an administrator to register the DGII authorization."
+msgstr ""
+"No quedan NCF para la %(document)s. No recibas la mercancía ni hagas el "
+"reembolso. Pídele a una persona administradora que registre la autorización "
+"de la DGII."
+
+#. module: l10n_do_pos
+#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "No customer has this tax ID. The taxpayer directory lists:"
 msgstr ""
@@ -1096,6 +1118,38 @@ msgid "The income type of a paid POS sale cannot be changed."
 msgstr ""
 "El tipo de ingreso de una venta pagada del punto de venta no se puede "
 "cambiar."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"The return was not recorded. Do not give back the money until you validate "
+"it again."
+msgstr ""
+"La devolución no se registró. No hagas el reembolso hasta que la valides de "
+"nuevo."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid ""
+"The sale was not recorded. Do not hand over the goods until you validate it "
+"again."
+msgstr ""
+"La venta no se registró. No entregues la mercancía hasta que la valides de "
+"nuevo."
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "This return cannot be recorded"
+msgstr "Esta devolución no se puede registrar"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "This sale cannot be recorded"
+msgstr "Esta venta no se puede registrar"
 
 #. module: l10n_do_pos
 #. odoo-python
