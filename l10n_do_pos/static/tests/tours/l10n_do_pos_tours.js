@@ -80,6 +80,32 @@ registry.category("web_tour.tours").add("l10n_do_pos_refused_return_stays_unpaid
         ].flat(),
 });
 
+registry.category("web_tour.tours").add("l10n_do_pos_return_a_sale", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickDisplayedProduct("B-series good"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            FeedbackScreen.clickNextOrder(),
+            Chrome.clickOrders(),
+            TicketScreen.selectFilter("Active"),
+            TicketScreen.selectFilter("Paid"),
+            TicketScreen.selectOrder("0001"),
+            TicketScreen.confirmRefund(),
+            PaymentScreen.isShown(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            {
+                content: "the receipt screen shows the return's Nota de Crédito and its NCF",
+                trigger:
+                    ".feedback-screen .o_l10n_do_fiscal_document:contains('Nota de Crédito · B04'):contains('B0400000001')",
+            },
+        ].flat(),
+});
+
 // The Python test presses Tab and Backspace through the browser's own input pipeline once this flag is set.
 function waitForTrustedKeyboard(familyLabel) {
     return [

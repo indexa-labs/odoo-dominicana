@@ -204,12 +204,12 @@ class PosOrder(models.Model):
             raise UserError(refusal)
         if self._l10n_do_pos_is_return():
             originals = self.lines.refunded_orderline_id.order_id
-            original_invoice = originals.account_move
-            if len(originals) != 1 or not original_invoice.l10n_do_fiscal_ncf_number_id:
+            # A cashier cannot read NCF assignments; the order's NCF field reads them as superuser.
+            if len(originals) != 1 or not originals.l10n_do_pos_fiscal_number:
                 raise UserError(self.env._("Return a B-series sale only after its invoice is posted with its NCF."))
             # The credit note reverses the sale's invoice; the allocator gives it its B04 when it posts.
             vals["l10n_latam_document_type_id"] = self.env.ref(_B_CREDIT_NOTE_XMLID).id
-            vals["reversed_entry_id"] = original_invoice.id
+            vals["reversed_entry_id"] = originals.account_move.id
             return vals
         # The invoice allocator assigns the NCF when the invoice posts.
         vals["l10n_latam_document_type_id"] = self.l10n_do_pos_document_type_id.id
