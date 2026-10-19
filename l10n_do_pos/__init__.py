@@ -1,4 +1,4 @@
-# Copyright 2026 Timbro contributors
+# Copyright 2026 INDEXA SRL
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo.addons.l10n_do_fiscal.tools.install import refuse_open_pos_sessions

@@ -1,4 +1,4 @@
-# Copyright 2026 Timbro contributors
+# Copyright 2026 INDEXA SRL
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Checks that run before the add-ons install on a database that already has data."""
 

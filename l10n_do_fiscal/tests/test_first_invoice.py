@@ -6,6 +6,8 @@ from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import BinaryBytes
 
+from ..models import account_journal
+
 RNC = "131793916"
 BUYER_RNC = "101850043"
 
@@ -83,6 +85,20 @@ class FirstInvoiceTests(TransactionCase):
         html = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", invoice.ids)[0].decode()
         self.assertIn("B01 00000001", html)
         self.assertRegex(html, r"Valid Through</strong>\s*<div[^>]*>12/31/2027</div>")
+
+    def test_the_e_invoicing_step_links_to_an_e_cf_add_on(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "sale")], limit=1
+        )
+        # An installed e-CF add-on replaces the step, so ask for this add-on's own.
+        step = account_journal.AccountJournal._get_onboarding_action_data(journal)
+        self.assertEqual(
+            step,
+            {
+                "title": "Activate E-Invoicing",
+                "action": {"type": "ir.actions.act_url", "url": account_journal.ECF_APP_URL, "target": "new"},
+            },
+        )
 
     def test_an_authorization_numbers_only_within_its_range_dates_and_database(self):
         self.company.vat = RNC

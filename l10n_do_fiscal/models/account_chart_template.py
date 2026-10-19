@@ -70,8 +70,8 @@ class AccountChartTemplate(models.AbstractModel):
         """Withhold 100% of the ITBIS on a Comprobante de Compras, as Norma General 05-19 (Art. 7, Párrafo II) requires
         in all cases. It repealed the 75% of Norma General 08-10 that the template still carries.
 
-        No business that issues through Timbro sells to a buyer issuing it a Comprobante de Compras, so the sales copy
-        is archived.
+        A business that issues its own NCF is never the unregistered supplier a buyer issues a Comprobante de Compras
+        to, so the sales copy is archived.
         """
         description = "Withholding 100% ITBIS on a Comprobante de Compras (N05-19)"
         return {
@@ -137,7 +137,7 @@ class AccountChartTemplate(models.AbstractModel):
 
         The ITBIS withholding norms trigger on payment ("cuando paguen", Norma General 02-05 Art. 1 and 3), and the
         606 reports a withholding only with its payment date. A Comprobante de Compras (E41) still states the amounts
-        when it is issued; Timbro computes them from these taxes.
+        when it is issued, computed from these taxes.
         """
         purchases = [xmlid for xmlid, kind in DO_TAX_METADATA_PRESETS.items() if kind in DO_WITHHOLDING_CLASSIFICATIONS]
         sales = [

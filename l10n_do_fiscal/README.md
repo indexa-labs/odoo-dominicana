@@ -1,6 +1,6 @@
 # DGII Taxes and NCF
 
-This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs without Timbro.
+This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rules and settings, and assigns B-series NCFs.
 
 It installs on an Odoo 20 Community database that already has data, such as customers, taxes, and posted invoices; see [Installing on a database with data](#installing-on-a-database-with-data). There is no migration from earlier builds of these add-ons.
 
@@ -44,8 +44,6 @@ A new Dominican company sets itself up from its RNC in Settings › Companies, o
 
 A company still named "My Company" whose RNC was entered elsewhere is looked up when its form opens. When the DGII lists the company as anything but ACTIVO, the form shows a warning. The directory has no address, so the lookup never fills the street, city, phone, email, or logo; enter them on the form.
 
-The Timbro settings send the user to this form when the company has no RNC, and then show the company name and RNC that Timbro connects.
-
 A contact abroad keeps Partner Autocomplete's suggestions when that add-on is installed; a Dominican contact, or one without a country, uses this lookup instead, so only one list of suggestions appears. Companies outside the Dominican Republic keep Partner Autocomplete.
 
 ### What is sent and when
@@ -54,4 +52,4 @@ Odoo calls `https://api.indexa.do/v1/taxpayers` from the server, without a crede
 
 Each request waits at most 2 seconds to connect and 3 seconds for the answer. Each Odoo worker keeps answers for 60 seconds and never keeps errors. When the directory asks Odoo to wait, every lookup waits until the time it gives; after three failures in a row, lookups pause for 30 seconds; and each user can make 30 directory requests a minute. The suggestions then say briefly why nothing was found, and the contact can still be saved as typed. A taxpayer the directory does not list may still be registered with the DGII.
 
-The lookup is advisory. It is not a DGII certification and does not prove compliance; Timbro verifies the buyer again when it issues an e-CF. Only users who can create contacts can look up taxpayers.
+The lookup is advisory. It is not a DGII certification and does not prove compliance. Only users who can create contacts can look up taxpayers.
