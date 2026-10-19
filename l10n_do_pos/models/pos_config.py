@@ -42,8 +42,8 @@ class PosConfig(models.Model):
         result = super()._load_pos_data_read(records, config)
         if result and config.l10n_do_pos_fiscal_family:
             result[0]["_l10n_do_consumer_identity_threshold"] = config._l10n_do_consumer_identity_threshold()
-        if result and config.l10n_do_pos_fiscal_family == "b":
-            result[0]["_l10n_do_pos_unnumbered_documents"] = config._l10n_do_pos_unnumbered_documents()
+            if config.l10n_do_pos_fiscal_family == "b":
+                result[0]["_l10n_do_pos_unnumbered_documents"] = config._l10n_do_pos_unnumbered_documents()
         return result
 
     def _l10n_do_pos_unnumbered_documents(self):

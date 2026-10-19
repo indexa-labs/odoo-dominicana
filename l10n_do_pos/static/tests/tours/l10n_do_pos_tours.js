@@ -75,16 +75,6 @@ function sellOneGood() {
     return [ProductScreen.clickDisplayedProduct("B-series good"), ProductScreen.clickPayButton()].flat();
 }
 
-function returnFirstSale() {
-    return [
-        Chrome.clickOrders(),
-        TicketScreen.selectFilter("Active"),
-        TicketScreen.selectFilter("Paid"),
-        TicketScreen.selectOrder("0001"),
-        TicketScreen.confirmRefund(),
-    ].flat();
-}
-
 registry.category("web_tour.tours").add("l10n_do_pos_refused_sale_stays_unpaid", {
     steps: () =>
         [
@@ -143,7 +133,11 @@ registry.category("web_tour.tours").add("l10n_do_pos_return_without_numbers_is_s
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
             FeedbackScreen.clickNextOrder(),
-            returnFirstSale(),
+            Chrome.clickOrders(),
+            TicketScreen.selectFilter("Active"),
+            TicketScreen.selectFilter("Paid"),
+            TicketScreen.selectOrder("0001"),
+            TicketScreen.confirmRefund(),
             {
                 content: "the register stops the return before payment",
                 trigger:
