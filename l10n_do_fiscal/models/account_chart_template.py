@@ -194,12 +194,28 @@ class AccountChartTemplate(models.AbstractModel):
             else {}
         )
 
+    def _l10n_do_fiscal_existing_final_consumer(self):
+        """Return the contact the company already sells to final consumers with, so the chart adds no second one.
+
+        A business that invoiced on Odoo before this add-on often has its own «Consumidor final» contact.
+        """
+        company = self.env.company
+        return company.l10n_do_final_consumer_partner_id or self.env["res.partner"].search(
+            [
+                ("name", "=ilike", "consumidor final"),
+                ("vat", "in", (False, "")),
+                ("parent_id", "=", False),
+                ("company_id", "in", (False, company.id)),
+            ],
+            order="id",
+            limit=1,
+        )
+
     @template("do", "res.partner")
     def _get_do_fiscal_final_consumer(self):
-        company = self.env.company
-        if company.l10n_do_final_consumer_partner_id:
+        if self._l10n_do_fiscal_existing_final_consumer():
             return {}
-        return {"l10n_do_fiscal_final_consumer": {"name": "Consumidor final", "company_id": company.id}}
+        return {"l10n_do_fiscal_final_consumer": {"name": "Consumidor final", "company_id": self.env.company.id}}
 
     @template("do", "res.company")
     def _get_do_fiscal_final_consumer_company(self):
@@ -207,7 +223,8 @@ class AccountChartTemplate(models.AbstractModel):
         company = self.env.company
         if company.l10n_do_final_consumer_partner_id:
             return {}
-        return {company.id: {"l10n_do_final_consumer_partner_id": "l10n_do_fiscal_final_consumer"}}
+        consumer = self._l10n_do_fiscal_existing_final_consumer()
+        return {company.id: {"l10n_do_final_consumer_partner_id": consumer.id or "l10n_do_fiscal_final_consumer"}}
 
     @template("do", "account.fiscal.position")
     def _get_do_fiscal_professional_position(self):

@@ -104,8 +104,13 @@ class ExistingDatabaseTests(TransactionCase):
         self.assertEqual(exempt.l10n_do_tax_classification, "non_billable")
         self.assertEqual(self.company.l10n_do_final_consumer_partner_id, consumer)
 
-    def test_the_install_gives_a_company_without_one_the_final_consumer(self):
+    def _forget_final_consumer(self):
+        consumer = self.company.l10n_do_final_consumer_partner_id
         self.company.l10n_do_final_consumer_partner_id = False
+        consumer.unlink()
+
+    def test_the_install_gives_a_company_without_one_the_final_consumer(self):
+        self._forget_final_consumer()
 
         self._install_add_on()
 
@@ -113,3 +118,16 @@ class ExistingDatabaseTests(TransactionCase):
             self.company.l10n_do_final_consumer_partner_id,
             [{"name": "Consumidor final", "company_id": self.company.id, "vat": False}],
         )
+
+    def test_the_install_reuses_the_final_consumer_contact_the_business_already_has(self):
+        self._forget_final_consumer()
+        Partner = self.env["res.partner"]
+        Partner.create({"name": "Consumidor final", "vat": "101850043"})
+        Partner.create({"name": "Consumidor final", "company_id": self.env.ref("base.main_company").id})
+        own = Partner.create({"name": "CONSUMIDOR FINAL"})
+        contacts = Partner.search_count([])
+
+        self._install_add_on()
+
+        self.assertEqual(self.company.l10n_do_final_consumer_partner_id, own)
+        self.assertEqual(Partner.search_count([]), contacts)
