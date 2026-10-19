@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='informations']" position="before">
+            <div t-if="o.is_sale_document() and o.country_code == 'DO'" class="mb-3" name="l10n_do_fiscal_issuer">
+                <strong t-field="o.company_id.name">INDEXA SRL</strong>
+            </div>
+        </xpath>
         <xpath expr="//div[@name='invoice_date']" position="after">
             <div t-if="o.l10n_do_fiscal_ncf_valid_through" class="col" name="l10n_do_fiscal_ncf_valid_through">
                 <strong>Valid Through</strong>

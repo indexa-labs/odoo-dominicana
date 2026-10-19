@@ -84,6 +84,8 @@ class FirstInvoiceTests(TransactionCase):
         html = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", invoice.ids)[0].decode()
         self.assertIn("B01 00000001", html)
         self.assertRegex(html, r"Valid Through</strong>\s*<div[^>]*>12/31/2027</div>")
+        # The issuer's name is printed even when the company has no logo.
+        self.assertRegex(html, r'name="l10n_do_fiscal_issuer"[^>]*>\s*<strong[^>]*>Colmado Nuevo</strong>')
 
     def test_the_e_invoicing_step_links_to_an_e_cf_add_on(self):
         journal = self.env["account.journal"].search(
