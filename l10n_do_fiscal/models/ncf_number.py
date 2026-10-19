@@ -53,8 +53,6 @@ class L10nDoFiscalNcfNumber(models.Model):
     assigned_at = fields.Datetime(
         string="Assigned on", required=True, readonly=True, copy=False, default=fields.Datetime.now
     )
-    payload_json = fields.Text(string="Fiscal source payload", required=True, readonly=True, copy=False)
-    source_digest = fields.Char(string="Source digest", required=True, readonly=True, copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -92,7 +90,6 @@ class L10nDoFiscalNcfNumber(models.Model):
             )
         prefix = authorization.document_type_id.doc_code_prefix
         fiscal_number = f"{prefix}{sequence_number:08d}"
-        payload, digest = move._l10n_do_fiscal_source_payload(fiscal_number)
         return {
             **vals,
             "company_id": authorization.company_id.id,
@@ -100,8 +97,6 @@ class L10nDoFiscalNcfNumber(models.Model):
             "document_type_id": authorization.document_type_id.id,
             "fiscal_number": fiscal_number,
             "state": "assigned",
-            "payload_json": payload,
-            "source_digest": digest,
         }
 
     def write(self, vals):

@@ -890,11 +890,6 @@ msgid "Fiscal number"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__payload_json
-msgid "Fiscal source payload"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__foreign
 msgid "Foreign"
 msgstr ""
@@ -1481,11 +1476,6 @@ msgid "Simplified Tax Regime (RST)"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__source_digest
-msgid "Source digest"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__state
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__state
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
@@ -1584,6 +1574,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "The DGII reports are for companies in the Dominican Republic."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The NCF assigned to this invoice no longer matches it."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1745,12 +1741,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The saved RNC no longer matches the validated company RNC."
-msgstr ""
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_move.py:0
-msgid "The saved copy of the NCF no longer matches the invoice."
 msgstr ""
 
 #. module: l10n_do_fiscal

@@ -1,7 +1,3 @@
-import hashlib
-import json
-from decimal import Decimal
-
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
@@ -236,81 +232,6 @@ class AccountMove(models.Model):
         return self.env["l10n_latam.document.type"]
 
     @api.model
-    def _l10n_do_fiscal_decimal(self, value):
-        return format(Decimal(str(value or 0)), "f")
-
-    @api.model
-    def _l10n_do_fiscal_partner_payload(self, partner):
-        return {
-            "id": partner.id,
-            "name": partner.name or "",
-            "vat": partner.vat or "",
-            "identifiers": dict(sorted(partner._get_all_identifiers().items())),
-            "street": partner.street or "",
-            "street2": partner.street2 or "",
-            "city": partner.city or "",
-            "zip": partner.zip or "",
-            "state_code": partner.state_id.code or "",
-            "country_code": partner.country_id.code or "",
-        }
-
-    def _l10n_do_fiscal_source_payload(self, fiscal_number):
-        self.ensure_one()
-        issuer = self.company_id.partner_id.commercial_partner_id
-        issuer_rnc = self.env["l10n_do_fiscal.ncf.authorization"]._validated_company_rnc(self.company_id)
-        payload = {
-            "version": 1,
-            "company_id": self.company_id.id,
-            "issuer_rnc": issuer_rnc,
-            "issuer": self._l10n_do_fiscal_partner_payload(issuer),
-            "customer": self._l10n_do_fiscal_partner_payload(self.partner_id),
-            "move_type": self.move_type,
-            "document_type": {
-                "id": self.l10n_latam_document_type_id.id,
-                "code": self.l10n_latam_document_type_id.code,
-                "prefix": self.l10n_latam_document_type_id.doc_code_prefix,
-            },
-            "fiscal_number": fiscal_number,
-            "invoice_date": fields.Date.to_string(self.invoice_date) if self.invoice_date else None,
-            "accounting_date": fields.Date.to_string(self.date) if self.date else None,
-            "currency": self.currency_id.name,
-            "amount_untaxed": self._l10n_do_fiscal_decimal(self.amount_untaxed),
-            "amount_tax": self._l10n_do_fiscal_decimal(self.amount_tax),
-            "amount_total": self._l10n_do_fiscal_decimal(self.amount_total),
-            "income_type": self.l10n_do_fiscal_income_type,
-            "lines": [],
-        }
-        if self.move_type == "out_refund":
-            payload["modified_ncf"] = self._l10n_do_fiscal_modified_ncf()
-        for line in self.invoice_line_ids.sorted(lambda item: (item.sequence, item.id)):
-            taxes = sorted(line.tax_ids, key=lambda tax: tax.id)
-            payload["lines"].append(
-                {
-                    "sequence": line.sequence,
-                    "display_type": line.display_type or "",
-                    "name": line.name or "",
-                    "product_id": line.product_id.id or None,
-                    "uom_id": line.product_uom_id.id or None,
-                    "quantity": self._l10n_do_fiscal_decimal(line.quantity),
-                    "price_unit": self._l10n_do_fiscal_decimal(line.price_unit),
-                    "discount": self._l10n_do_fiscal_decimal(line.discount),
-                    "taxes": [
-                        {
-                            "id": tax.id,
-                            "amount": self._l10n_do_fiscal_decimal(tax.amount),
-                            "amount_type": tax.amount_type,
-                            "price_include": tax.price_include,
-                            "include_base_amount": tax.include_base_amount,
-                        }
-                        for tax in taxes
-                    ],
-                    "subtotal": self._l10n_do_fiscal_decimal(line.price_subtotal),
-                    "total": self._l10n_do_fiscal_decimal(line.price_total),
-                }
-            )
-        serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-        return serialized, hashlib.sha256(serialized.encode()).hexdigest()
-
     def _l10n_do_fiscal_reverses_b_invoice(self):
         """Whether this is a customer credit note of a B01 or B02 invoice, which the DGII numbers as a B04."""
         self.ensure_one()
@@ -370,38 +291,17 @@ class AccountMove(models.Model):
             return existing
 
         number = existing
-        serialized_payload = number.payload_json
-        try:
-            payload = json.loads(serialized_payload)
-        except (TypeError, ValueError):
-            payload = None
-        document_type = payload.get("document_type") if isinstance(payload, dict) else None
-        customer = payload.get("customer") if isinstance(payload, dict) else None
+        prefix = self.l10n_latam_document_type_id.doc_code_prefix
         if (
-            not isinstance(serialized_payload, str)
-            or hashlib.sha256(serialized_payload.encode()).hexdigest() != number.source_digest
-            or not isinstance(document_type, dict)
-            or not isinstance(customer, dict)
-            or number.move_id != self
-            or self.state != "posted"
-            or self.move_type not in ("out_invoice", "out_refund")
-            or number.state != "assigned"
-            or number.company_id != self.company_id
+            number.company_id != self.company_id
             or number.document_type_id != self.l10n_latam_document_type_id
             or number.authorization_id.company_id != number.company_id
             or number.authorization_id.document_type_id != number.document_type_id
             or number.authorization_id.issuer_rnc != number.issuer_rnc
-            or payload.get("company_id") != self.company_id.id
-            or payload.get("issuer_rnc") != number.issuer_rnc
-            or payload.get("move_type") != self.move_type
-            or document_type.get("id") != self.l10n_latam_document_type_id.id
-            or customer.get("id") != self.partner_id.id
-            or payload.get("fiscal_number") != number.fiscal_number
-            or not document_type.get("prefix")
-            or number.fiscal_number != f"{document_type.get('prefix')}{number.sequence_number:08d}"
+            or number.fiscal_number != f"{prefix}{number.sequence_number:08d}"
             or self.l10n_latam_document_number != f"{number.sequence_number:08d}"
         ):
-            raise ValidationError(self.env._("The saved copy of the NCF no longer matches the invoice."))
+            raise ValidationError(self.env._("The NCF assigned to this invoice no longer matches it."))
         return number
 
     def _l10n_do_fiscal_reserve_number(self):
