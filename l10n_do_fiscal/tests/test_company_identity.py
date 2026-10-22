@@ -2,7 +2,7 @@ from lxml import etree
 from odoo.tests.common import TransactionCase, tagged
 
 from ..models.res_partner import LOOKUP_FIELDS
-from .common import SUN LABS_PAYLOAD, fake_taxpayer_directory, payload_response
+from .common import INDEXA_PAYLOAD, fake_taxpayer_directory, payload_response
 
 
 @tagged("post_install", "-at_install")
@@ -46,8 +46,8 @@ class CompanyIdentityTests(TransactionCase):
             }
         )
 
-        with fake_taxpayer_directory({"133662574": payload_response(SUN LABS_PAYLOAD)}):
-            [taxpayer] = self.env["res.partner"].l10n_do_taxpayer_lookup("133662574")["taxpayers"]
+        with fake_taxpayer_directory({"131793916": payload_response(INDEXA_PAYLOAD)}):
+            [taxpayer] = self.env["res.partner"].l10n_do_taxpayer_lookup("131793916")["taxpayers"]
 
         company.write(taxpayer["values"])
 
