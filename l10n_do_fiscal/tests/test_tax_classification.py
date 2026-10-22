@@ -191,8 +191,11 @@ class DominicanTaxClassificationTests(TransactionCase):
         )
         with Form(register) as form:
             form.withhold = "withhold_pay"
-            form.withholding_outstanding_account_id = self.chart.ref("l10n_do_21030201")
             form.amount = 500
+        self.assertEqual(
+            register.payment_method_line_id.payment_account_id,
+            self.chart.ref("account_journal_payment_credit_account_id"),
+        )
         self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
 
 

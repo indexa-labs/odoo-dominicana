@@ -16,6 +16,39 @@ INCOME_TYPES = [
 class ResCompany(models.Model):
     _inherit = "res.company"
 
+    def _l10n_do_fiscal_setup_payment_journals(self):
+        """Complete unused Dominican payment journals with Odoo's accounts and manual methods."""
+        for company in self.filtered(lambda company: company.chart_template == "do" and not company.parent_id):
+            Journal = self.env["account.journal"].with_company(company).with_context(active_test=False)
+            chart = self.env["account.chart.template"].with_company(company)
+            journals = Journal.search(
+                [
+                    ("company_id", "=", company.id),
+                    ("type", "in", ("cash", "bank")),
+                    ("l10n_do_payment_form", "in", ("cash", "bank", "card")),
+                    ("currency_id", "in", (False, company.currency_id.id)),
+                ]
+            )
+            for journal in journals:
+                # Mapping an old payment's method changes its reporting and reconciliation semantics.
+                if (
+                    not journal.active
+                    or self.env["account.move"].search_count([("journal_id", "=", journal.id)], limit=1)
+                    or self.env["account.payment"].search_count([("journal_id", "=", journal.id)], limit=1)
+                ):
+                    continue
+                for direction, account_ref in (("inbound", "debit"), ("outbound", "credit")):
+                    lines = journal[f"{direction}_payment_method_line_ids"].filtered(
+                        lambda line: line.code == "manual" and not line.payment_account_id
+                    )
+                    account = (
+                        journal.default_account_id
+                        if journal.type == "cash"
+                        else chart.ref(f"account_journal_payment_{account_ref}_account_id", raise_if_not_found=False)
+                    )
+                    if lines and account:
+                        lines.payment_account_id = account
+
     l10n_do_fiscal_default_income_type = fields.Selection(
         INCOME_TYPES,
         string="Default Income Type",

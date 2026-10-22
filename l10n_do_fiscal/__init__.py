@@ -20,6 +20,7 @@ def post_init_hook(env):
     for company in companies.filtered(lambda record: record.chart_template == "do"):
         env["account.chart.template"]._l10n_do_fiscal_adopt_professional_services(company)
     env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
+    companies._l10n_do_fiscal_setup_payment_journals()
 
 
 def uninstall_hook(env):

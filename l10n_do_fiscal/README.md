@@ -4,6 +4,20 @@ This LGPL-3 add-on extends Odoo's `l10n_do` localization with the Dominican rule
 
 It installs on an Odoo 20 Community database that already has data, such as customers, taxes, and posted invoices; see [Installing on a database with data](#installing-on-a-database-with-data). There is no migration from earlier builds of these add-ons.
 
+## Default payment journals
+
+The Dominican chart keeps Odoo's sales, purchase, and bank journals and adds missing cash and card-receipt journals. Each company uses its own journals and accounts; branches share their parent's accounting setup.
+
+| Payment | Journal type | DGII payment form | Manual payment account |
+| --- | --- | --- | --- |
+| Cash | Cash | Cash | The journal's cash account |
+| Transfer, cheque, or deposit | Bank | Cheque, transfer, or deposit | Odoo's outstanding receipts or outstanding payments account |
+| Card receipt | Bank | Debit or credit card | Odoo's outstanding receipts or outstanding payments account |
+
+Odoo creates the liquidity accounts, suspense account, manual payment methods, and outstanding accounts. Cash surplus and shortage use the Dominican chart's `42040300` and `61080100`. Setup reuses compatible company-currency journals, keeps archived journals archived, and fills blank manual payment accounts only on journals with no entries or payments. It preserves account choices and journal names already configured.
+
+A card receipt stays in outstanding receipts until the bank deposit is reconciled. Record the actual settlement and any card fee in Odoo, using `61070500` for credit-card fees. No fee rate, settlement amount, bank account number, or automatic payout is configured. The bank and acquirer details still belong to the business.
+
 ## Installing on a database with data
 
 Odoo does not allow documents in a journal with posted entries, so the install leaves the posted history as it is, without NCFs, and makes the next sales fiscal:

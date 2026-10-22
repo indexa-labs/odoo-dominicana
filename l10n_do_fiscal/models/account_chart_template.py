@@ -45,6 +45,57 @@ DO_CASH_DIFFERENCE_ACCOUNTS = (
 class AccountChartTemplate(models.AbstractModel):
     _inherit = "account.chart.template"
 
+    @template("do", "account.journal")
+    def _get_do_fiscal_payment_journals(self):
+        journals = {}
+        for form, journal_type, name, spanish in (
+            ("cash", "cash", "Cash", "Caja"),
+            ("card", "bank", "Card receipts", "Cobros con tarjeta"),
+        ):
+            xmlid = f"l10n_do_fiscal_{form}"
+            existing = (
+                self.env["account.journal"]
+                .with_context(active_test=False)
+                .search(
+                    [
+                        ("company_id", "=", self.env.company.id),
+                        ("type", "=", journal_type),
+                        ("l10n_do_payment_form", "=", form),
+                        ("currency_id", "in", (False, self.env.company.currency_id.id)),
+                    ],
+                    limit=1,
+                )
+            )
+            current = self.ref(xmlid, raise_if_not_found=False)
+            if current or not existing:
+                if current and (suffix := current.with_context(lang="en_US").name.removeprefix(name)).startswith(" ("):
+                    spanish += suffix
+                if not current:
+                    original_name, original_spanish = name, spanish
+                    suffix = 2
+                    # Core adopts journals by type and name on install, even across currencies or payment forms.
+                    while (
+                        self.env["account.journal"]
+                        .with_context(active_test=False)
+                        .search_count(
+                            [
+                                ("company_id", "=", self.env.company.id),
+                                ("type", "=", journal_type),
+                                ("name", "in", (name, spanish)),
+                            ],
+                            limit=1,
+                        )
+                    ):
+                        name, spanish = f"{original_name} ({suffix})", f"{original_spanish} ({suffix})"
+                        suffix += 1
+                journals[xmlid] = {
+                    "name": name,
+                    "name@es": spanish,
+                    "type": journal_type,
+                    "l10n_do_payment_form": form,
+                }
+        return journals
+
     @template("do", "account.account")
     def _get_do_fiscal_withholding_base_account(self):
         return {
@@ -377,4 +428,5 @@ class AccountChartTemplate(models.AbstractModel):
         result = super()._post_load_data(template_code, company, template_data)
         if template_code == "do":
             self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
+            (company or self.env.company)._l10n_do_fiscal_setup_payment_journals()
         return result

@@ -28,6 +28,104 @@ class PosConfig(models.Model):
     def _l10n_do_pos_default_fiscal_family(self, company):
         return "b" if company.account_fiscal_country_id.code == "DO" else False
 
+    @api.model
+    def _create_cash_payment_method(self, cash_journal_vals=None):
+        company = self.env.company
+        if company.account_fiscal_country_id.code == "DO" and not cash_journal_vals:
+            journal = self.env["account.journal"].search(
+                [
+                    ("company_id", "=", company.id),
+                    ("type", "=", "cash"),
+                    ("currency_id", "in", (False, company.currency_id.id)),
+                    ("l10n_do_payment_form", "=", "cash"),
+                    ("pos_payment_method_ids", "=", False),
+                ],
+                limit=1,
+            )
+            if journal:
+                return self.env["pos.payment.method"].create(
+                    {
+                        "name": journal.name,
+                        "type": "cash",
+                        "journal_id": journal.id,
+                        "company_id": company.id,
+                        "sequence": 1,
+                    }
+                )
+        return super()._create_cash_payment_method(cash_journal_vals)
+
+    @api.model
+    def _default_payment_methods(self):
+        company_id = self.env.context.get("default_company_id")
+        company = self.env["res.company"].browse(company_id).exists() if company_id else self.env.company
+        if company and company != self.env.company:
+            return self.with_company(company)._default_payment_methods()
+
+        methods = super()._default_payment_methods()
+        if not company or company.account_fiscal_country_id.code != "DO":
+            return methods
+
+        return methods | self._l10n_do_pos_payment_methods_for_company(
+            company, ensure_cash=not methods.filtered(lambda method: method.type == "cash")
+        )
+
+    @api.model
+    def _create_journal_and_payment_methods(self, cash_ref=None, cash_journal_vals=None):
+        company = self.env.company
+        payment_methods = self._l10n_do_pos_payment_methods_for_company(company, ensure_cash=False)
+        journal, payment_method_ids = super()._create_journal_and_payment_methods(cash_ref, cash_journal_vals)
+        return journal, list(dict.fromkeys([*payment_method_ids, *payment_methods.ids]))
+
+    @api.model
+    def _l10n_do_pos_payment_methods_for_company(self, company, ensure_cash=True):
+        if not company or company.account_fiscal_country_id.code != "DO":
+            return self.env["pos.payment.method"]
+
+        Journal = self.env["account.journal"].with_company(company)
+        PaymentMethod = self.env["pos.payment.method"].with_company(company)
+        chart_template = (
+            self.with_company(company)
+            .with_context(allowed_company_ids=company.root_id.ids)
+            .env["account.chart.template"]
+        )
+        outstanding_account = (
+            chart_template.ref("account_journal_payment_debit_account_id", raise_if_not_found=False)
+            or company.transfer_account_id
+        )
+        methods = self.env["pos.payment.method"]
+        for form, sequence in (("bank", 2), ("card", 3)):
+            journal = Journal.search(
+                [
+                    ("company_id", "=", company.id),
+                    ("type", "=", "bank"),
+                    ("currency_id", "in", (False, company.currency_id.id)),
+                    ("l10n_do_payment_form", "=", form),
+                ],
+                order="sequence, id",
+                limit=1,
+            )
+            if not journal:
+                continue
+            existing = PaymentMethod.search(
+                [("company_id", "=", company.id), ("journal_id", "=", journal.id), ("type", "=", "bank")]
+            )
+            if existing:
+                methods |= existing
+            else:
+                methods |= PaymentMethod.create(
+                    {
+                        "name": journal.name,
+                        "type": "bank",
+                        "journal_id": journal.id,
+                        "company_id": company.id,
+                        "sequence": sequence,
+                        "outstanding_account_id": outstanding_account.id if outstanding_account else False,
+                    }
+                )
+        if ensure_cash and not methods.filtered(lambda method: method.type == "cash"):
+            methods |= self.with_company(company)._create_cash_payment_method()
+        return methods
+
     def _l10n_do_consumer_identity_threshold(self):
         """The DGII's consumer identity threshold in the register's currency."""
         self.ensure_one()
