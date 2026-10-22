@@ -5,7 +5,7 @@
         <field name="res_model">l10n_do_fiscal.setup</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
-        <field name="context">{'dialog_size': 'medium'}</field>
+        <field name="context">{'dialog_size': 'large'}</field>
     </record>
 
     <menuitem id="menu_l10n_do_fiscal_setup" name="Dominican Accounting Setup"

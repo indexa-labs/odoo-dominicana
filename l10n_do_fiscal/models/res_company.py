@@ -73,6 +73,8 @@ class ResCompany(models.Model):
     l10n_do_dgii_status = fields.Char(related="partner_id.l10n_do_dgii_status")
     l10n_do_dgii_checked_on = fields.Date(related="partner_id.l10n_do_dgii_checked_on")
     l10n_do_dgii_payment_regime = fields.Char(related="partner_id.l10n_do_dgii_payment_regime")
+    l10n_do_fiscal_tax_regime = fields.Selection(related="partner_id.l10n_do_fiscal_tax_regime", readonly=False)
+    l10n_do_dgii_payment_regime_differs = fields.Boolean(related="partner_id.l10n_do_dgii_payment_regime_differs")
     l10n_do_dgii_issued_exception = fields.Boolean(related="partner_id.l10n_do_dgii_issued_exception")
     l10n_do_dgii_electronic_issuer = fields.Boolean(related="partner_id.l10n_do_dgii_electronic_issuer")
 

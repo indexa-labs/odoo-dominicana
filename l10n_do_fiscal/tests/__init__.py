@@ -1,5 +1,6 @@
 from . import (
     test_buyer_documents,
+    test_company_identity,
     test_default_payments,
     test_dgii_reports,
     test_exchange_rate,

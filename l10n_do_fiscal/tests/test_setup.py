@@ -50,6 +50,81 @@ class DominicanSetupTests(TransactionCase):
         self.assertFalse(self.setup.company_rnc)
         self.assertFalse(self.setup.authorization_ids)
 
+    def test_readiness_uses_saved_company_and_accounting_configuration(self):
+        self.assertEqual(self.setup.company_status, "Enter the company RNC.")
+        self.company.vat = "133662574"
+        self.assertEqual(self.company.partner_id._l10n_do_domestic_tax_id(), "133662574")
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.company_status, "Confirm the Dominican tax regime.")
+        self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.company_status, "Company identity configured")
+        self.assertEqual(self.setup.purchase_status, "Accounting defaults configured")
+        self.assertEqual(self.setup.sales_status, "Accounting defaults configured")
+        self.company.account_purchase_tax_id = False
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.purchase_status, "Choose the default purchase tax in Accounting settings.")
+        self.assertEqual(self.setup.sales_status, "Accounting defaults configured")
+
+    def test_readiness_does_not_confuse_b_series_registration_with_numbering(self):
+        self.company.vat = "133662574"
+        self.assertNotEqual(self.setup.b01_status, "Authorization available")
+        self.assertNotEqual(self.setup.b02_status, "Authorization available")
+
+    def test_readiness_checks_the_journal_native_invoicing_will_select(self):
+        self.env["account.journal"].create(
+            {
+                "name": "First purchase journal",
+                "code": "FIRST",
+                "type": "purchase",
+                "company_id": self.company.id,
+                "sequence": -1,
+                "l10n_latam_use_documents": False,
+            }
+        )
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.purchase_status, "Configure a fiscal purchase journal.")
+
+    def test_readiness_detects_missing_native_product_expense_defaults(self):
+        self.company.expense_account_id = False
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.purchase_status, "Configure the default product income and expense accounts.")
+
+    def test_company_identity_requires_an_issuer_rnc_not_a_cedula(self):
+        self.company.vat = "00113918205"
+        self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.company_status, "Enter the company RNC.")
+
+    def test_authorization_readiness_does_not_consume_a_number(self):
+        self.company.vat = "133662574"
+        authorization = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.env.ref("l10n_do_fiscal.b02_ncf").id,
+                "sequence_start": 1,
+                "sequence_end": 50,
+                "authorized_on": "2026-01-01",
+            }
+        )
+        authorization.action_activate()
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.b02_status, "Authorization available")
+        self.assertEqual(authorization.next_number, 1)
+        authorization.action_suspend()
+        self.setup.invalidate_recordset()
+        self.assertEqual(self.setup.b02_status, "Register a valid authorization.")
+
+    def test_reopened_setup_reads_current_configuration(self):
+        self.company.vat = "133662574"
+        self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
+        reopened = self.env["l10n_do_fiscal.setup"].create({"company_id": self.company.id})
+        self.assertEqual(reopened.company_status, "Company identity configured")
+        journals = self.env["account.journal"].search([("company_id", "=", self.company.id), ("type", "=", "purchase")])
+        journals.active = False
+        reopened.invalidate_recordset()
+        self.assertEqual(reopened.purchase_status, "Configure a fiscal purchase journal.")
+
     def test_setup_does_not_accept_a_non_dominican_company(self):
         foreign_company = self.env["res.company"].create({"name": "Foreign company"})
         with self.assertRaises(ValidationError):

@@ -478,6 +478,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__cash
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Cash"
 msgstr ""
 
@@ -550,6 +551,7 @@ msgid "Config Settings"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_fiscal_tax_regime
 msgid ""
@@ -760,6 +762,7 @@ msgid "Dominican Republic (DGII)"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_fiscal_tax_regime
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_fiscal_tax_regime
 msgid "Dominican Tax Regime"
@@ -893,11 +896,15 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__consumer
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.b02_ncf
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Factura de Consumo"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__fiscal_credit
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.b01_ncf
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Factura de Crédito Fiscal"
 msgstr ""
 
@@ -2006,6 +2013,8 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_dgii_status
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_onboarding_tax_regime
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_partner_tax_regime
 msgid "The taxpayer directory lists the payment regime as"
 msgstr ""
@@ -2477,4 +2486,164 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
 msgid "Cancel"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Bank transfers"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Card receipts"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e45
+msgid "Comprobante Electrónico Gubernamental"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e41
+msgid "Comprobante Electrónico de Compras"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e46
+msgid "Comprobante Electrónico para Exportaciones"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e43
+msgid "Comprobante Electrónico para Gastos Menores"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e47
+msgid "Comprobante Electrónico para Pagos al Exterior"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e44
+msgid "Comprobante Electrónico para Regímenes Especiales"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Identity"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:l10n_latam.document.type,name:l10n_do_fiscal.b04_ncf
+msgid "Nota de Crédito"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Purchase accounting"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review Accounting Settings"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Sales accounting"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Sales and Purchases"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Enter the company RNC."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Confirm the Dominican tax regime."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Company identity configured"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure a fiscal purchase journal."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure a fiscal sales journal."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Choose the default purchase tax in Accounting settings."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Choose the default sales tax in Accounting settings."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure the default receivable and payable accounts."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Accounting defaults configured"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Journal configured"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure a journal and its payment account."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Register a valid authorization."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Authorization available"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Enter the company legal name."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure the default product income and expense accounts."
 msgstr ""

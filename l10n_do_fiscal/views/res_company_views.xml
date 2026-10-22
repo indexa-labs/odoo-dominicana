@@ -5,6 +5,15 @@
         <field name="model">res.company</field>
         <field name="inherit_id" ref="base.view_company_form"/>
         <field name="arch" type="xml">
+            <field name="vat" position="after">
+                <field name="l10n_do_fiscal_tax_regime" invisible="country_code != 'DO'"/>
+                <div class="alert alert-info mb-2" role="status" name="l10n_do_dgii_payment_regime_hint"
+                     invisible="not l10n_do_dgii_payment_regime_differs">
+                    The taxpayer directory lists the payment regime as
+                    <field name="l10n_do_dgii_payment_regime" class="fw-bold d-inline" force_save="1"/>.
+                    <field name="l10n_do_dgii_payment_regime_differs" invisible="1"/>
+                </div>
+            </field>
             <notebook position="before">
                 <div class="alert alert-warning" role="alert" name="l10n_do_dgii_status_warning"
                      invisible="not l10n_do_dgii_status or l10n_do_dgii_status == 'ACTIVO'">
@@ -16,6 +25,28 @@
                     <field name="country_code" invisible="1"/>
                 </div>
             </notebook>
+        </field>
+    </record>
+
+    <record id="view_company_form_onboarding_tax_regime" model="ir.ui.view">
+        <field name="name">res.company.form.onboarding.tax.regime</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="account.res_company_form_view_onboarding"/>
+        <field name="arch" type="xml">
+            <field name="vat" position="after">
+                <field name="country_code" invisible="1"/>
+                <field name="l10n_do_fiscal_tax_regime" invisible="country_code != 'DO'"/>
+                <field name="l10n_do_dgii_status" invisible="1"/>
+                <field name="l10n_do_dgii_checked_on" invisible="1"/>
+                <div class="alert alert-info mb-2" role="status" name="l10n_do_dgii_payment_regime_hint"
+                     invisible="not l10n_do_dgii_payment_regime_differs">
+                    The taxpayer directory lists the payment regime as
+                    <field name="l10n_do_dgii_payment_regime" class="fw-bold d-inline" force_save="1"/>.
+                    <field name="l10n_do_dgii_payment_regime_differs" invisible="1"/>
+                </div>
+                <field name="l10n_do_dgii_issued_exception" invisible="1"/>
+                <field name="l10n_do_dgii_electronic_issuer" invisible="1"/>
+            </field>
         </field>
     </record>
 </odoo>

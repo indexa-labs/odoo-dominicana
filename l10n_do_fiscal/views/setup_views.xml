@@ -42,20 +42,31 @@
                 <sheet>
                     <field name="company_id" groups="base.group_multi_company"
                            options="{'no_create': True, 'no_open': True}"/>
-                    <group col="1">
+                    <group col="2">
                         <group string="Company Details">
                             <field name="company_name" readonly="1"/>
                             <field name="company_rnc" string="RNC" readonly="1"/>
+                            <field name="company_status" string="Identity"/>
                             <button name="action_open_company" type="object" string="Edit Company Details"
                                     class="btn-link" colspan="2"/>
                         </group>
+                        <group string="Sales and Purchases">
+                            <field name="sales_status" string="Sales accounting"/>
+                            <field name="purchase_status" string="Purchase accounting"/>
+                            <button name="action_open_accounting_settings" type="object" string="Review Accounting Settings"
+                                    class="btn-link" colspan="2"/>
+                        </group>
                         <group string="Payment Journals">
-                            <div class="text-muted" colspan="2">Cash, bank, and card journals use Dominican payment form defaults.</div>
+                            <field name="cash_status" string="Cash"/>
+                            <field name="bank_status" string="Bank transfers"/>
+                            <field name="card_status" string="Card receipts"/>
                             <button name="action_open_payment_journals" type="object" string="Review Journals"
                                     class="btn-link" colspan="2"/>
                         </group>
                         <group string="NCF Authorizations">
                             <field name="authorization_ids" invisible="1"/>
+                            <field name="b01_status" string="Factura de Crédito Fiscal"/>
+                            <field name="b02_status" string="Factura de Consumo"/>
                             <div colspan="2" class="d-flex flex-wrap gap-2">
                                 <button name="action_register_authorization" type="object" string="Register Authorization"
                                         class="btn-primary"/>
