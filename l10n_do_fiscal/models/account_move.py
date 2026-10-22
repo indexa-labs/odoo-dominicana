@@ -356,7 +356,9 @@ class AccountMove(models.Model):
             raise UserError(
                 self.env._("This document type is not eligible for the invoice's customer and configuration.")
             )
-        authorization_model = self.env["l10n_do_fiscal.ncf.authorization"]
+        authorization_model = self.env["l10n_do_fiscal.ncf.authorization"].with_context(
+            l10n_do_fiscal_return_move_id=self.id
+        )
         reservation = authorization_model._l10n_do_fiscal_reserve_next_number(
             self.company_id,
             self.l10n_latam_document_type_id,

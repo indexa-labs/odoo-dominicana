@@ -18,6 +18,12 @@ Odoo creates the liquidity accounts, suspense account, manual payment methods, a
 
 A card receipt stays in outstanding receipts until the bank deposit is reconciled. Record the actual settlement and any card fee in Odoo, using `61070500` for credit-card fees. No fee rate, settlement amount, bank account number, or automatic payout is configured. The bank and acquirer details still belong to the business.
 
+## Dominican accounting setup
+
+Accounting managers can open the native setup form from **Invoicing → Configuration → Dominican Republic (DGII) → Dominican Accounting Setup**, or from the Dominican Republic (DGII) settings block. It shows the company name and RNC, with actions to review payment journals and register NCF authorizations. Each action opens the relevant Odoo form. On a new sales journal, Odoo's own setup card also offers **Set Up NCF Invoicing**; an installed e-CF add-on retains its electronic-invoicing action.
+
+When registering an NCF authorization, enter the range and dates granted by the DGII, plus the first number in that range that has not already been used. Odoo previews the next NCF. The PDF and DGII reference are optional; the B01 expiry date applies only to B01. Activating an authorization saves the sequence and does not create or post an invoice. This setup screen reports saved configuration; it does not certify DGII eligibility or by itself establish that live invoicing is ready.
+
 ## Installing on a database with data
 
 Odoo does not allow documents in a journal with posted entries, so the install leaves the posted history as it is, without NCFs, and makes the next sales fiscal:

@@ -55,6 +55,16 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     )
     sequence_end = fields.Integer(string="Last Number", required=True, readonly=True, copy=False, help=_SEQUENCE_HELP)
     next_number = fields.Integer(required=True, readonly=True, copy=False)
+    starting_number = fields.Integer(
+        string="First Number to Issue",
+        compute="_compute_starting_number",
+        store=True,
+        readonly=False,
+        copy=False,
+        help="If you already used part of this range in another system, enter the first unused number.",
+    )
+    document_prefix = fields.Char(related="document_type_id.doc_code_prefix")
+    next_ncf = fields.Char(string="Next NCF", compute="_compute_next_ncf")
     owner_database_uuid = fields.Char(string="Activating Database UUID", readonly=True, copy=False)
     authorized_on = fields.Date(string="Authorization Date", required=True, readonly=True, copy=False)
     valid_through = fields.Date(
@@ -62,7 +72,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         copy=False,
         help="Expiry date of a Factura de Crédito Fiscal (B01) sequence. Under DGII Norma General 06-2018, article 9, the Factura de Consumo (B02) and Nota de Crédito (B04) sequences do not expire.",
     )
-    authority_reference = fields.Char(string="DGII Reference", required=True, readonly=True, copy=False)
+    authority_reference = fields.Char(string="DGII Reference", readonly=True, copy=False)
     evidence_file = fields.Binary(string="DGII Evidence", copy=False)
     state = fields.Selection(
         [
@@ -80,6 +90,30 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     )
     numbers_left = fields.Integer(compute="_compute_numbers_left")
     needs_next_authorization = fields.Boolean(compute="_compute_needs_next_authorization")
+
+    @api.onchange("document_type_id")
+    def _onchange_document_type_id(self):
+        if self.document_type_id.doc_code_prefix not in _B_EXPIRING_PREFIXES:
+            self.valid_through = False
+
+    @api.depends("sequence_start")
+    def _compute_starting_number(self):
+        for authorization in self:
+            authorization.starting_number = authorization.sequence_start
+
+    @api.depends("document_prefix", "starting_number", "next_number", "state")
+    def _compute_next_ncf(self):
+        for authorization in self:
+            number = authorization.starting_number if authorization.state == "draft" else authorization.next_number
+            authorization.next_ncf = (
+                f"{authorization.document_prefix}{number:08d}" if authorization.document_prefix and number else False
+            )
+
+    @api.constrains("starting_number", "sequence_start", "sequence_end")
+    def _check_starting_number(self):
+        for authorization in self:
+            if not authorization.sequence_start <= authorization.starting_number <= authorization.sequence_end:
+                raise ValidationError(self.env._("The first number to issue must be inside the authorized range."))
 
     @api.depends("sequence_end", "next_number")
     def _compute_numbers_left(self):
@@ -210,7 +244,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         raise RedirectWarning(
             message,
             self.browse()._get_records_action(
-                context={"default_company_id": company.id, "default_document_type_id": document_type.id}
+                context={
+                    "default_company_id": company.id,
+                    "default_document_type_id": document_type.id,
+                    "l10n_do_fiscal_return_move_id": self.env.context.get("l10n_do_fiscal_return_move_id"),
+                }
             ),
             self.env._("Register authorization"),
         )
@@ -334,7 +372,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     **vals,
                     "issuer_rnc": self._validated_company_rnc(company),
                     "state": "draft",
-                    "next_number": vals.get("sequence_start", 0),
+                    "starting_number": vals.get("starting_number", vals.get("sequence_start", 0)),
+                    "next_number": vals.get("starting_number", vals.get("sequence_start", 0)),
                 }
             )
         return super().create(prepared_values)
@@ -442,11 +481,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
             if attachment:
                 attachment = attachment._l10n_do_fiscal_lock_authorization_evidence()
-            if not (authorization.authority_reference or "").strip() or not attachment:
-                raise ValidationError(
-                    self.env._("Attach the DGII evidence and enter its reference before activating this authorization.")
-                )
-
             namespace_facts = (
                 authorization.issuer_rnc,
                 authorization.document_type_id.id,
@@ -486,6 +520,16 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     "owner_database_uuid": database_uuid,
                 }
             )
+        move_id = self.env.context.get("l10n_do_fiscal_return_move_id")
+        if len(self) == 1 and move_id:
+            move = self.env["account.move"].browse(move_id).exists()
+            if (
+                move
+                and move.company_id == self.company_id
+                and move.l10n_latam_document_type_id == self.document_type_id
+            ):
+                move.check_access("read")
+                return move._get_records_action(context={})
         return True
 
     def action_suspend(self):
@@ -586,7 +630,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 self.env._("An accepted authorization cannot be changed. To correct it, register a new one.")
             )
         vals = dict(vals)
-        if "sequence_start" in vals:
+        if "starting_number" in vals:
+            vals["next_number"] = vals["starting_number"]
+        elif "sequence_start" in vals:
             vals["next_number"] = vals["sequence_start"]
         return super().write(vals)
 

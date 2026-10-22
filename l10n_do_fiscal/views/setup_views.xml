@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_l10n_do_fiscal_setup_journal_list" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.setup.account.journal.list</field>
+        <field name="model">account.journal</field>
+        <field name="arch" type="xml">
+            <list string="Payment Journals" create="0" delete="0">
+                <field name="name"/>
+                <field name="type"/>
+                <field name="l10n_do_payment_form"/>
+                <field name="default_account_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ncf_authorization_setup_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ncf.authorization.setup.form</field>
+        <field name="model">l10n_do_fiscal.ncf.authorization</field>
+        <field name="inherit_id" ref="view_ncf_authorization_form"/>
+        <field name="mode">primary</field>
+        <field name="priority" eval="100"/>
+        <field name="arch" type="xml">
+            <header position="attributes">
+                <attribute name="invisible">1</attribute>
+            </header>
+            <sheet position="after">
+                <footer>
+                    <button name="action_activate" type="object" string="Activate" class="btn-primary"
+                            confirm="Activating lets posted invoices use this range. Continue?"/>
+                    <button special="save" string="Save Draft" class="btn-secondary"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary"/>
+                </footer>
+            </sheet>
+        </field>
+    </record>
+
+    <record id="view_l10n_do_fiscal_setup_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.setup.form</field>
+        <field name="model">l10n_do_fiscal.setup</field>
+        <field name="arch" type="xml">
+            <form string="Dominican Accounting Setup">
+                <sheet>
+                    <field name="company_id" groups="base.group_multi_company"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <group col="1">
+                        <group string="Company Details">
+                            <field name="company_name" readonly="1"/>
+                            <field name="company_rnc" string="RNC" readonly="1"/>
+                            <button name="action_open_company" type="object" string="Edit Company Details"
+                                    class="btn-link" colspan="2"/>
+                        </group>
+                        <group string="Payment Journals">
+                            <div class="text-muted" colspan="2">Cash, bank, and card journals use Dominican payment form defaults.</div>
+                            <button name="action_open_payment_journals" type="object" string="Review Journals"
+                                    class="btn-link" colspan="2"/>
+                        </group>
+                        <group string="NCF Authorizations">
+                            <field name="authorization_ids" invisible="1"/>
+                            <div colspan="2" class="d-flex flex-wrap gap-2">
+                                <button name="action_register_authorization" type="object" string="Register Authorization"
+                                        class="btn-primary"/>
+                                <button name="action_open_authorizations" type="object" string="Review Authorizations"
+                                        class="btn-link" invisible="not authorization_ids"/>
+                            </div>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form_setup" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.setup.l10n_do_fiscal</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="l10n_do_fiscal.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='l10n_do_fiscal_settings']" position="inside">
+                <setting id="l10n_do_fiscal_setup" string="Dominican Accounting Setup"
+                         help="Review company details, payment journals, and NCF authorizations.">
+                    <button name="%(action_l10n_do_fiscal_setup)d" type="action" string="Open Setup" class="btn-link"
+                            context="{'default_company_id': company_id}"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

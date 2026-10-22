@@ -7,6 +7,7 @@ from . import (
     test_first_invoice,
     test_new_company,
     test_next_authorization_alerts,
+    test_setup,
     test_tax_classification,
     test_taxpayer_lookup,
 )

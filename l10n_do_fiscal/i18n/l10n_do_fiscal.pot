@@ -204,6 +204,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
 msgid "Activate"
 msgstr ""
 
@@ -220,6 +221,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
 msgid "Activating lets posted invoices use this range. Continue?"
 msgstr ""
 
@@ -376,6 +378,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__authorization_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__authorization_ids
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Authorization"
 msgstr ""
 
@@ -502,6 +506,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_dgii_report_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Close"
 msgstr ""
 
@@ -519,6 +524,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__company_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Company"
 msgstr ""
@@ -579,6 +585,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__create_uid
 msgid "Created by"
 msgstr ""
 
@@ -586,6 +593,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__create_date
 msgid "Created on"
 msgstr ""
 
@@ -711,6 +719,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__display_name
@@ -1020,6 +1029,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__id
@@ -1178,6 +1188,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__write_uid
 msgid "Last Updated by"
 msgstr ""
 
@@ -1185,6 +1196,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__write_date
 msgid "Last Updated on"
 msgstr ""
 
@@ -1543,6 +1555,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-javascript
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "RNC"
 msgstr ""
 
@@ -2186,6 +2199,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Valid Through"
 msgstr ""
 
@@ -2299,4 +2313,168 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "sales taxes have no DGII classification."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Already used part of this range? Enter the first unused number."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Authorized Numbers"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Choose a company with Dominican Republic as its fiscal country."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Company Details"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_name
+msgid "Company Name"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_rnc
+msgid "Company Rnc"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Dates"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_prefix
+msgid "Document Code Prefix"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_l10n_do_fiscal_setup
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_setup
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_setup
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Dominican Accounting Setup"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Edit Company Details"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
+msgid "First Number to Issue"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
+msgid ""
+"If you already used part of this range in another system, enter the first "
+"unused number."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "NCF Authorizations"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__next_ncf
+msgid "Next NCF"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Numbers to Issue"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
+msgid "Open Setup"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_journal_list
+msgid "Payment Journals"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_prefix
+msgid ""
+"Prefix for Documents Codes on Invoices and Journal Entries. For eg. 'FA ' "
+"will build 'FA 0001-0000001' Document Number"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Register Authorization"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Register NCF Authorization"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review Authorizations"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
+msgid "Review company details, payment journals, and NCF authorizations."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Supporting Document (Optional)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The first number to issue must be inside the authorized range."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Cash, bank, and card journals use Dominican payment form defaults."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review Journals"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_journal.py:0
+msgid "Set Up NCF Invoicing"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
+msgid "Save Draft"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
+msgid "Cancel"
 msgstr ""

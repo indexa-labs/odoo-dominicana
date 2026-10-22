@@ -7,7 +7,6 @@ PAYMENT_FORMS = [
     ("gift", "Gift voucher or certificate"),
     ("other", "Other"),
 ]
-ECF_APP_URL = "https://apps.odoo.com/apps/modules/20.0/l10n_do_timbro"
 
 
 class AccountJournal(models.Model):
@@ -28,17 +27,12 @@ class AccountJournal(models.Model):
     )
 
     def _get_onboarding_action_data(self):
-        """A Dominican sales journal's e-invoicing step opens an e-CF add-on's page on the Odoo Apps Store.
-
-        It installs nothing. An installed e-CF add-on replaces the step with its own.
-        """
         self.ensure_one()
         if self.country_code != "DO":
             return super()._get_onboarding_action_data()
-        return {
-            "title": self.env._("Activate E-Invoicing"),
-            "action": {"type": "ir.actions.act_url", "url": ECF_APP_URL, "target": "new"},
-        }
+        action = self.env.ref("l10n_do_fiscal.action_l10n_do_fiscal_setup")._get_action_dict()
+        action["context"] = {"default_company_id": self.company_id.id, "dialog_size": "medium"}
+        return {"title": self.env._("Set Up NCF Invoicing"), "action": action}
 
     @api.depends("type")
     def _compute_l10n_do_payment_form(self):

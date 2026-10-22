@@ -50,24 +50,38 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,active,suspended,exhausted"/>
                 </header>
                 <sheet>
+                    <field name="document_prefix" invisible="1"/>
                     <group>
-                        <group>
+                        <group string="Authorization">
                             <field name="company_id" domain="[('id', 'in', allowed_company_ids)]" readonly="id" options="{'no_create': True}"/>
                             <field name="document_type_id" readonly="id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
                         </group>
-                        <group>
-                            <field name="sequence_start" readonly="state != 'draft'"/>
-                            <field name="sequence_end" readonly="state != 'draft'"/>
-                            <field name="next_number" readonly="1"/>
+                        <group string="Dates">
+                            <field name="authorized_on" readonly="state != 'draft'" required="1"/>
+                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" invisible="document_prefix != 'B01'" required="document_prefix == 'B01'"/>
                         </group>
                     </group>
                     <group>
-                        <field name="authorized_on" readonly="state != 'draft'"/>
-                        <field name="valid_through" string="Valid Through (Factura de Crédito Fiscal Only)" readonly="state != 'draft'"/>
-                        <field name="authority_reference" readonly="state != 'draft'"/>
-                        <field name="evidence_file" readonly="state != 'draft'"/>
+                        <group string="Authorized Numbers">
+                            <field name="sequence_start" readonly="state != 'draft'"/>
+                            <field name="sequence_end" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Numbers to Issue">
+                            <field name="starting_number" invisible="state != 'draft'" required="state == 'draft'"/>
+                            <field name="next_number" readonly="1" invisible="state == 'draft'"/>
+                            <field name="next_ncf" class="fw-bold" invisible="not next_ncf or state == 'exhausted'"/>
+                            <div colspan="2" class="text-muted" invisible="state != 'draft'">Already used part of this range? Enter the first unused number.</div>
+                        </group>
                     </group>
+                    <notebook>
+                        <page string="Supporting Document (Optional)">
+                            <group>
+                                <field name="authority_reference" readonly="state != 'draft'"/>
+                                <field name="evidence_file" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
                 <chatter/>
             </form>

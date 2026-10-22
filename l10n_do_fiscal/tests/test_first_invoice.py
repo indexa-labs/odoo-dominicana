@@ -59,7 +59,8 @@ class FirstInvoiceTests(TransactionCase):
         authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
         with self.assertRaises(RedirectWarning) as check_refusal:
             authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
-        self.assertEqual(check_refusal.exception.args, missing_authorization.exception.args)
+        self.assertEqual(action["context"]["l10n_do_fiscal_return_move_id"], invoice.id)
+        self.assertEqual(check_refusal.exception.args[0], missing_authorization.exception.args[0])
 
         with Form(self.env[action["res_model"]].with_context(**action["context"])) as form:
             form.sequence_start = 1
@@ -87,19 +88,52 @@ class FirstInvoiceTests(TransactionCase):
         # The issuer's name is printed even when the company has no logo.
         self.assertRegex(html, r'name="l10n_do_fiscal_issuer"[^>]*>\s*<strong[^>]*>Colmado Nuevo</strong>')
 
-    def test_the_e_invoicing_step_links_to_an_e_cf_add_on(self):
+    def test_changing_to_a_non_expiring_authorization_clears_the_expiry(self):
+        self.company.vat = RNC
+        for xmlid in ("b02_ncf", "b04_ncf"):
+            with self.subTest(document_type=xmlid):
+                with Form(self.env["l10n_do_fiscal.ncf.authorization"]) as form:
+                    form.document_type_id = self.env.ref("l10n_do_fiscal.b01_ncf")
+                    form.sequence_start = 1
+                    form.sequence_end = 500
+                    form.authorized_on = "2026-10-01"
+                    form.valid_through = "2027-12-31"
+                    form.document_type_id = self.env.ref(f"l10n_do_fiscal.{xmlid}")
+                    self.assertFalse(form.valid_through)
+                self.assertFalse(form.record.valid_through)
+
+    def test_registering_a_used_range_without_evidence_returns_to_the_invoice(self):
+        self.company.vat = RNC
+        invoice = self._invoice()
+        with self.assertRaises(RedirectWarning) as missing_authorization:
+            invoice.action_post()
+        action = missing_authorization.exception.args[1]
+        with Form(self.env[action["res_model"]].with_context(**action["context"])) as form:
+            form.sequence_start = 1
+            form.sequence_end = 500
+            form.authorized_on = "2026-10-01"
+            form.valid_through = "2027-12-31"
+            form.starting_number = 121
+            self.assertEqual(form.next_ncf, "B0100000121")
+        authorization = form.record
+        result = authorization.action_activate()
+        self.assertEqual(result["res_id"], invoice.id)
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(authorization.evidence_file)
+        self.assertFalse(authorization.authority_reference)
+        self.assertEqual(authorization.next_number, 121)
+        invoice.action_post()
+        self.assertEqual(invoice._l10n_do_get_ncf(), "B0100000121")
+        self.assertEqual(authorization.next_number, 122)
+
+    def test_the_journal_setup_opens_dominican_configuration(self):
         journal = self.env["account.journal"].search(
             [("company_id", "=", self.company.id), ("type", "=", "sale")], limit=1
         )
-        # An installed e-CF add-on replaces the step, so ask for this add-on's own.
         step = account_journal.AccountJournal._get_onboarding_action_data(journal)
-        self.assertEqual(
-            step,
-            {
-                "title": "Activate E-Invoicing",
-                "action": {"type": "ir.actions.act_url", "url": account_journal.ECF_APP_URL, "target": "new"},
-            },
-        )
+        self.assertEqual(step["action"]["res_model"], "l10n_do_fiscal.setup")
+        self.assertEqual(step["action"]["context"]["default_company_id"], self.company.id)
+        self.assertEqual(step["action"]["target"], "new")
 
     def test_an_authorization_numbers_only_within_its_range_dates_and_database(self):
         self.company.vat = RNC

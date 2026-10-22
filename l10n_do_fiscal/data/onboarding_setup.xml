@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_l10n_do_fiscal_setup" model="ir.actions.act_window">
+        <field name="name">Dominican Accounting Setup</field>
+        <field name="res_model">l10n_do_fiscal.setup</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'dialog_size': 'medium'}</field>
+    </record>
+
+    <menuitem id="menu_l10n_do_fiscal_setup" name="Dominican Accounting Setup"
+              parent="menu_l10n_do_fiscal_root" action="action_l10n_do_fiscal_setup"
+              groups="account.group_account_manager" sequence="1"/>
+</odoo>
