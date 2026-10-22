@@ -30,30 +30,30 @@ function leaveCompanyTaxId() {
 registry.category("web_tour.tours").add("l10n_do_fiscal_company_typed_rnc", {
     steps: () => [
         { content: "the company has the default name", trigger: `${nameInput}:value(My Company)` },
-        { content: "type the company's RNC", trigger: vatInput, run: "edit 133662574" },
+        { content: "type the company's RNC", trigger: vatInput, run: "edit 131793916" },
         leaveCompanyTaxId(),
-        { content: "the default name becomes the legal name", trigger: `${nameInput}:value(SUN LABS SRL)` },
-        ...saveCompany("SUN LABS SRL"),
+        { content: "the default name becomes the legal name", trigger: `${nameInput}:value(INDEXA SRL)` },
+        ...saveCompany("INDEXA SRL"),
     ],
 });
 
 registry.category("web_tour.tours").add("l10n_do_fiscal_company_name_search", {
     steps: () => [
-        { content: "type the company's RNC", trigger: vatInput, run: "edit 133662574" },
+        { content: "type the company's RNC", trigger: vatInput, run: "edit 131793916" },
         leaveCompanyTaxId(),
         {
             content: "the DGII status warns",
             trigger: ".o_form_view div[name='l10n_do_dgii_status_warning']:contains('SUSPENDIDO')",
         },
         { content: "the name the user typed stays", trigger: `${nameInput}:value(Colmado Mi Negocio)` },
-        { content: "search the directory by name", trigger: nameInput, run: "edit sun labs" },
+        { content: "search the directory by name", trigger: nameInput, run: "edit indexa" },
         {
             content: "the directory suggests the business with its RNC",
-            trigger: ".o-autocomplete--dropdown-item.o_l10n_do_taxpayer_option:contains('SUN LABS SRL'):contains('RNC 133662574')",
+            trigger: ".o-autocomplete--dropdown-item.o_l10n_do_taxpayer_option:contains('INDEXA SRL'):contains('RNC 131793916')",
             run: "click",
         },
-        { content: "choosing it fills the legal name", trigger: `${nameInput}:value(SUN LABS SRL)` },
-        ...saveCompany("SUN LABS SRL"),
+        { content: "choosing it fills the legal name", trigger: `${nameInput}:value(INDEXA SRL)` },
+        ...saveCompany("INDEXA SRL"),
     ],
 });
 

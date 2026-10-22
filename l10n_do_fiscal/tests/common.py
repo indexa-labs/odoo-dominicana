@@ -8,12 +8,13 @@ import requests
 
 from ..tools import taxpayer_directory
 
-# Verbatim answers of the live directory, GET https://api.indexa.do/v1/taxpayers/<RNC>, on 2026-10-06.
-SUN LABS_PAYLOAD = (
+# Verbatim answers of the live directory, GET https://api.indexa.do/v1/taxpayers/<RNC>: SUN LABS SRL on 2026-10-22,
+# INDEXA SRL on 2026-10-06.
+SUN_LABS_PAYLOAD = (
     '{"taxpayer":{"taxId":"133662574","kind":"rnc","registeredName":"SUN LABS SRL","commercialName":"SUN LABS",'
-    '"registrationStatus":"active","checksumStatus":"checksum_valid","category":null,"isElectronicInvoicer":true,'
-    '"economicActivity":"SERVICIOS DE CONSULTORES EN INFORMÁTICA Y SUMINISTROS DE PROGRAMAS DE INFORMÁTICA",'
-    '"operationsStartedOn":"2017-03-27","paymentRegime":"NORMAL","dgiiStatus":"ACTIVO","classification":null}}'
+    '"registrationStatus":"active","checksumStatus":"checksum_valid","category":null,"isElectronicInvoicer":false,'
+    '"economicActivity":"DISEÑO Y DESARROLLO DE SOFTWARE","operationsStartedOn":"2026-03-20",'
+    '"paymentRegime":"RST","dgiiStatus":"ACTIVO","classification":null}}'
 )
 INDEXA_PAYLOAD = (
     '{"taxpayer":{"taxId":"131793916","kind":"rnc","registeredName":"INDEXA SRL","commercialName":"INDEXA",'
@@ -21,7 +22,7 @@ INDEXA_PAYLOAD = (
     '"economicActivity":"VENTA AL POR MAYOR DE SOFTWARE","operationsStartedOn":"2018-07-20",'
     '"paymentRegime":"NORMAL","dgiiStatus":"ACTIVO","classification":null}}'
 )
-SUN LABS = json.loads(SUN LABS_PAYLOAD)["taxpayer"]
+SUN_LABS = json.loads(SUN_LABS_PAYLOAD)["taxpayer"]
 INDEXA = json.loads(INDEXA_PAYLOAD)["taxpayer"]
 
 
