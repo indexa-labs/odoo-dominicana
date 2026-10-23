@@ -4,6 +4,7 @@
 # Shared POS routing registers before the B-series order behavior that extends it.
 from . import pos_order_series
 from . import (
+    account_fiscal_position,
     account_journal,
     account_move,
     module_lifecycle,
