@@ -29,6 +29,51 @@ msgid ""
 "data](#installing-on-a-database-with-data). There is no migration from "
 "earlier builds of these add-ons.\n"
 "\n"
+"## Default payment journals\n"
+"\n"
+"The Dominican chart keeps Odoo's sales, purchase, and bank journals and adds "
+"missing cash and card-receipt journals. Each company uses its own journals "
+"and accounts; branches share their parent's accounting setup.\n"
+"\n"
+"| Payment | Journal type | DGII payment form | Manual payment account |\n"
+"| --- | --- | --- | --- |\n"
+"| Cash | Cash | Cash | The journal's cash account |\n"
+"| Transfer, cheque, or deposit | Bank | Cheque, transfer, or deposit | "
+"Odoo's outstanding receipts or outstanding payments account |\n"
+"| Card receipt | Bank | Debit or credit card | Odoo's outstanding receipts "
+"or outstanding payments account |\n"
+"\n"
+"Odoo creates the liquidity accounts, suspense account, manual payment "
+"methods, and outstanding accounts. Cash surplus and shortage use the "
+"Dominican chart's `42040300` and `61080100`. Setup reuses compatible company-"
+"currency journals, keeps archived journals archived, and fills blank manual "
+"payment accounts only on journals with no entries or payments. It preserves "
+"account choices and journal names already configured.\n"
+"\n"
+"A card receipt stays in outstanding receipts until the bank deposit is "
+"reconciled. Record the actual settlement and any card fee in Odoo, using "
+"`61070500` for credit-card fees. No fee rate, settlement amount, bank "
+"account number, or automatic payout is configured. The bank and acquirer "
+"details still belong to the business.\n"
+"\n"
+"## Dominican accounting setup\n"
+"\n"
+"Accounting managers can open the native setup form from **Invoicing → "
+"Configuration → Dominican Republic (DGII) → Dominican Accounting Setup**, or "
+"from the Dominican Republic (DGII) settings block. It shows the company name "
+"and RNC, with actions to review payment journals and register NCF "
+"authorizations. Each action opens the relevant Odoo form. On a new sales "
+"journal, Odoo's own setup card also offers **Set Up NCF Invoicing**; an "
+"installed e-CF add-on retains its electronic-invoicing action.\n"
+"\n"
+"When registering an NCF authorization, enter the range and dates granted by "
+"the DGII, plus the first number in that range that has not already been "
+"used. Odoo previews the next NCF. The PDF and DGII reference are optional; "
+"the B01 expiry date applies only to B01. Activating an authorization saves "
+"the sequence and does not create or post an invoice. This setup screen "
+"reports saved configuration; it does not certify DGII eligibility or by "
+"itself establish that live invoicing is ready.\n"
+"\n"
 "## Installing on a database with data\n"
 "\n"
 "Odoo does not allow documents in a journal with posted entries, so the "
@@ -164,6 +209,58 @@ msgstr ""
 "como clientes, impuestos y facturas registradas; consulta [Instalación en "
 "una base de datos con datos](#instalación-en-una-base-de-datos-con-datos). "
 "No hay migración desde versiones anteriores de estos módulos.\n"
+"\n"
+"## Diarios de cobro y pago por defecto\n"
+"\n"
+"El plan contable dominicano conserva los diarios de ventas, compras y banco "
+"de Odoo, y agrega los diarios de efectivo y de pagos con tarjeta que falten. "
+"Cada empresa usa sus propios diarios y cuentas; las sucursales comparten la "
+"configuración contable de su empresa matriz.\n"
+"\n"
+"| Pago | Tipo de diario | Forma de pago DGII | Cuenta del pago manual |\n"
+"| --- | --- | --- | --- |\n"
+"| Efectivo | Efectivo | Efectivo | La cuenta de efectivo del diario |\n"
+"| Transferencia, cheque o depósito | Banco | Cheque, transferencia o "
+"depósito | La cuenta de recibos pendientes o de pagos pendientes de Odoo |\n"
+"| Pago con tarjeta | Banco | Tarjeta de débito o crédito | La cuenta de "
+"recibos pendientes o de pagos pendientes de Odoo |\n"
+"\n"
+"Odoo crea las cuentas de liquidez, la cuenta transitoria, los métodos de "
+"pago manual y las cuentas de recibos y pagos pendientes. El sobrante y el "
+"faltante de caja usan las cuentas `42040300` y `61080100` del plan contable "
+"dominicano. La configuración reutiliza los diarios compatibles en la moneda "
+"de la empresa, mantiene archivados los diarios archivados y llena las "
+"cuentas de pago manual vacías solo en los diarios que no tienen asientos ni "
+"pagos. Conserva las cuentas elegidas y los nombres de diario que ya estén "
+"configurados.\n"
+"\n"
+"Un pago con tarjeta se queda en recibos pendientes hasta que se concilia el "
+"depósito del banco. Registra en Odoo la liquidación real y la comisión de la "
+"tarjeta, si la hay, con la cuenta `61070500` para las comisiones de tarjetas "
+"de crédito. No se configura ninguna tasa de comisión, monto de liquidación, "
+"número de cuenta bancaria ni liquidación automática. Los datos del banco y "
+"de la afiliación siguen a cargo del negocio.\n"
+"\n"
+"## Configuración contable dominicana\n"
+"\n"
+"Los usuarios administradores de contabilidad pueden abrir el formulario de "
+"configuración nativo de Odoo desde **Facturación → Configuración → República "
+"Dominicana (DGII) → Configurar la contabilidad dominicana**, o desde el "
+"bloque República Dominicana (DGII) de los ajustes. Muestra el nombre y el "
+"RNC de la empresa, con acciones para revisar los diarios de cobro y pago y "
+"para registrar autorizaciones de NCF. Cada acción abre el formulario de Odoo "
+"que corresponde. En un diario de ventas nuevo, la tarjeta de configuración "
+"propia de Odoo también ofrece **Configurar facturación con NCF**; un módulo "
+"de e-CF instalado conserva su acción de facturación electrónica.\n"
+"\n"
+"Al registrar una autorización de NCF, escribe el rango y las fechas que "
+"otorgó la DGII, y el primer número de ese rango que todavía no se ha usado. "
+"Odoo muestra cuál será el siguiente NCF. El PDF y la referencia de la DGII "
+"son opcionales; la fecha de vencimiento solo aplica a la Factura de Crédito "
+"Fiscal (B01). Activar una autorización guarda la secuencia, y no crea ni "
+"registra ninguna factura. Esta pantalla de configuración muestra lo que está "
+"guardado; no certifica que la empresa esté habilitada ante la DGII ni "
+"demuestra por sí sola que la facturación en vivo esté lista.\n"
 "\n"
 "## Instalación en una base de datos con datos\n"
 "\n"
@@ -457,6 +554,12 @@ msgstr ""
 "siguiente autorización de la DGII."
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Accounting defaults configured"
+msgstr "Valores contables configurados"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction
 msgid "Action Needed"
 msgstr "Se requiere una acción"
@@ -466,12 +569,6 @@ msgstr "Se requiere una acción"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
 msgid "Activate"
 msgstr "Activar"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_journal.py:0
-msgid "Activate E-Invoicing"
-msgstr "Activar la facturación electrónica"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__owner_database_uuid
@@ -529,6 +626,11 @@ msgstr "Agregar RNC"
 msgid "Add your company's RNC. The DGII issues fiscal numbers to it."
 msgstr ""
 "Agrega el RNC de tu empresa. La DGII autoriza tus comprobantes con ese RNC."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Already used part of this range? Enter the first unused number."
+msgstr "Si ya usaste parte de este rango, indica el primer número sin usar."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -629,16 +731,6 @@ msgid "Assigned to a posted invoice"
 msgstr "Asignado a una factura registrada"
 
 #. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid ""
-"Attach the DGII evidence and enter its reference before activating this "
-"authorization."
-msgstr ""
-"Adjunta la evidencia de la DGII y escribe su referencia antes de activar "
-"esta autorización."
-
-#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_ir_attachment
 msgid "Attachment"
 msgstr "Archivo adjunto"
@@ -664,6 +756,17 @@ msgstr "Autorización"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authorized_on
 msgid "Authorization Date"
 msgstr "Fecha de autorización"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Authorization available"
+msgstr "Autorización disponible"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Authorized Numbers"
+msgstr "Rango autorizado"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__automatic
@@ -737,6 +840,26 @@ msgid "B01 Expiry Alert Days"
 msgstr "Días de aviso antes del vencimiento de la B01"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__b01_status
+msgid "B01 Status"
+msgstr "Estado de la Factura de Crédito Fiscal"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__b02_status
+msgid "B02 Status"
+msgstr "Estado de la Factura de Consumo"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__bank_status
+msgid "Bank Status"
+msgstr "Estado de las transferencias bancarias"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Bank transfers"
+msgstr "Transferencias bancarias"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
 msgid "Billed ITBIS"
 msgstr "ITBIS facturado"
@@ -758,16 +881,36 @@ msgid "Buyer Identity"
 msgstr "Identidad del comprador"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
+msgid "Cancel"
+msgstr "Descartar"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_cancellation_type
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_cancellation_type
 msgid "Cancellation Reason"
 msgstr "Motivo de anulación"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__card_status
+msgid "Card Status"
+msgstr "Estado de los pagos con tarjeta"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Card receipts"
+msgstr "Pagos con tarjeta"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__cash
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Cash"
 msgstr "Efectivo"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__cash_status
+msgid "Cash Status"
+msgstr "Estado del efectivo"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__09
@@ -778,6 +921,26 @@ msgstr "Cese de operaciones"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__bank
 msgid "Cheque, transfer, or deposit"
 msgstr "Cheque, transferencia o depósito"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Choose a company with Dominican Republic as its fiscal country."
+msgstr "Elige una empresa con República Dominicana como país fiscal."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Choose the default purchase tax in Accounting settings."
+msgstr ""
+"Elige el impuesto de compra predeterminado en los ajustes de Contabilidad."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Choose the default sales tax in Accounting settings."
+msgstr ""
+"Elige el impuesto de venta predeterminado en los ajustes de Contabilidad."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
@@ -823,6 +986,34 @@ msgid "Company"
 msgstr "Empresa"
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Company Details"
+msgstr "Datos de la empresa"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_name
+msgid "Company Name"
+msgstr "Nombre de la empresa"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_rnc
+msgid "Company Rnc"
+msgstr "RNC de la empresa"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_status
+msgid "Company Status"
+msgstr "Estado de los datos de la empresa"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Company identity configured"
+msgstr "Datos de la empresa configurados"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__government
 msgid "Comprobante Gubernamental"
 msgstr ""
@@ -841,6 +1032,44 @@ msgstr ""
 #: model:ir.model,name:l10n_do_fiscal.model_res_config_settings
 msgid "Config Settings"
 msgstr "Ajustes de configuración"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure a fiscal purchase journal."
+msgstr "Configura un diario fiscal de compras."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure a fiscal sales journal."
+msgstr "Configura un diario fiscal de ventas."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure a journal and its payment account."
+msgstr "Configura un diario y su cuenta de pago."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure the default product income and expense accounts."
+msgstr ""
+"Configura las cuentas de ingresos y gastos predeterminadas para los "
+"productos."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Configure the default receivable and payable accounts."
+msgstr "Configura las cuentas por cobrar y por pagar predeterminadas."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Confirm the Dominican tax regime."
+msgstr "Confirma el régimen tributario dominicano."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime
@@ -965,6 +1194,11 @@ msgid "Date To"
 msgstr "Hasta"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Dates"
+msgstr "Fechas"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__card
 msgid "Debit or credit card"
 msgstr "Tarjeta de débito o crédito"
@@ -998,6 +1232,7 @@ msgid "Deterioration of a pre-printed invoice"
 msgstr "Deterioro de factura preimpresa"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_payment_regime_differs
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_payment_regime_differs
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_payment_regime_differs
 msgid "Directory Lists Another Regime"
@@ -1028,6 +1263,11 @@ msgid "Display Name"
 msgstr "Nombre para mostrar"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_prefix
+msgid "Document Code Prefix"
+msgstr "Prefijo del comprobante"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_latam_document_type_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_latam_document_type_id
 msgid "Document Type"
@@ -1052,6 +1292,15 @@ msgstr "Tipo de documento"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__domestic
 msgid "Dominican"
 msgstr "Dominicano"
+
+#. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_l10n_do_fiscal_setup
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_setup
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_setup
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Dominican Accounting Setup"
+msgstr "Configurar la contabilidad dominicana"
 
 #. module: l10n_do_fiscal
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_reports
@@ -1096,6 +1345,11 @@ msgid "Draft"
 msgstr "Borrador"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Edit Company Details"
+msgstr "Editar datos de la empresa"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_electronic_issuer
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_electronic_issuer
@@ -1114,6 +1368,18 @@ msgstr "Comprobantes disponibles"
 msgid "Enable LATAM documents on this journal before posting the invoice."
 msgstr ""
 "Activa los documentos LATAM en este diario antes de registrar la factura."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Enter the company RNC."
+msgstr "Escribe el RNC de la empresa."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Enter the company legal name."
+msgstr "Escribe la razón social de la empresa."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1207,14 +1473,12 @@ msgstr "Ingresos extraordinarios"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__consumer
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.b02_ncf
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Factura de Consumo"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__fiscal_credit
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.b01_ncf
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Factura de Crédito Fiscal"
 msgstr ""
@@ -1264,6 +1528,11 @@ msgstr "Ingresos financieros"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__sequence_start
 msgid "First Number"
 msgstr "Número inicial"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
+msgid "First Number to Issue"
+msgstr "Primer número que usarás"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1424,6 +1693,11 @@ msgid "Icon to indicate an exception activity."
 msgstr "Icono que indica una actividad de excepción."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Identity"
+msgstr "Datos de la empresa"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr "Si está seleccionado, hay nuevos mensajes que requieren tu atención."
@@ -1433,6 +1707,15 @@ msgstr "Si está seleccionado, hay nuevos mensajes que requieren tu atención."
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
 msgstr "Si está seleccionado, algunos mensajes tienen error de envío."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
+msgid ""
+"If you already used part of this range in another system, enter the first "
+"unused number."
+msgstr ""
+"Si ya usaste parte de este rango en otro sistema, indica el primer número "
+"sin usar."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__include_electronic
@@ -1493,6 +1776,12 @@ msgstr "Asiento contable"
 #: model:ir.model,name:l10n_do_fiscal.model_account_move_line
 msgid "Journal Item"
 msgstr "Apunte contable"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Journal configured"
+msgstr "Diario configurado"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__7
@@ -1625,9 +1914,18 @@ msgstr "Fecha límite de mi actividad"
 
 #. module: l10n_do_fiscal
 #. odoo-javascript
+#. odoo-python
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_lookup_field.js:0
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
 msgid "My Company"
 msgstr "Mi empresa"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "NCF Authorizations"
+msgstr "Autorizaciones de NCF"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__l10n_do_fiscal_ncf_alert_numbers_left
@@ -1676,6 +1974,11 @@ msgstr "Resumen de la siguiente actividad"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_id
 msgid "Next Activity Type"
 msgstr "Siguiente tipo de actividad"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__next_ncf
+msgid "Next NCF"
+msgstr "Próximo NCF"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
@@ -1739,6 +2042,11 @@ msgid "Numbers Left"
 msgstr "Números disponibles"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Numbers to Issue"
+msgstr "Numeración en Odoo"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__10
 msgid "October"
 msgstr "Octubre"
@@ -1790,6 +2098,11 @@ msgid "Only draft authorizations can be activated."
 msgstr "Solo se pueden activar autorizaciones en borrador."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
+msgid "Open Setup"
+msgstr "Iniciar configuración"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__01
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__01
 msgid "Operating income (non-financial)"
@@ -1825,6 +2138,14 @@ msgstr "Pagar"
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment
 msgid "Payment"
 msgstr "Pago"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_journal_list
+msgid "Payment Journals"
+msgstr "Diarios de cobro y pago"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_payment_regime
@@ -1876,6 +2197,15 @@ msgstr ""
 "corrección con tu contador."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_prefix
+msgid ""
+"Prefix for Documents Codes on Invoices and Journal Entries. For eg. 'FA ' "
+"will build 'FA 0001-0000001' Document Number"
+msgstr ""
+"Prefijo de los números de documento en facturas y asientos contables. Por "
+"ejemplo, «FA » forma el número de documento «FA 0001-0000001»."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__02
 msgid "Printing errors (pre-printed invoice)"
 msgstr "Errores de impresión (factura preimpresa)"
@@ -1908,6 +2238,16 @@ msgstr ""
 "Consumo."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__purchase_status
+msgid "Purchase Status"
+msgstr "Estado de la contabilidad de compras"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Purchase accounting"
+msgstr "Contabilidad de compras"
+
+#. module: l10n_do_fiscal
 #. odoo-javascript
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
@@ -1924,9 +2264,26 @@ msgstr ""
 "Concilia el pago existente con esta factura antes de registrar otro pago."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Register Authorization"
+msgstr "Registrar autorización"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Register NCF Authorization"
+msgstr "Registrar autorización de NCF"
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
 msgid "Register a DGII authorization"
 msgstr "Registra una autorización de la DGII"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "Register a valid authorization."
+msgstr "Registra una autorización vigente."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2001,6 +2358,28 @@ msgid "Return of products"
 msgstr "Devolución de productos"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review Accounting Settings"
+msgstr "Revisar ajustes contables"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review Authorizations"
+msgstr "Revisar autorizaciones"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review Journals"
+msgstr "Revisar diarios"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
+msgid "Review company details, payment journals, and NCF authorizations."
+msgstr ""
+"Revisa los datos de la empresa, los diarios de cobro y pago y las "
+"autorizaciones de NCF."
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
@@ -2016,6 +2395,11 @@ msgid "SMS Delivery error"
 msgstr "Error en el envío del SMS"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__sales_status
+msgid "Sales Status"
+msgstr "Estado de la contabilidad de ventas"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_unclassified_tax_count
@@ -2023,6 +2407,21 @@ msgstr "Error en el envío del SMS"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "Sales Taxes to Classify"
 msgstr "Impuestos de ventas por clasificar"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Sales accounting"
+msgstr "Contabilidad de ventas"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Sales and Purchases"
+msgstr "Ventas y compras"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
+msgid "Save Draft"
+msgstr "Guardar borrador"
 
 #. module: l10n_do_fiscal
 #. odoo-javascript
@@ -2054,6 +2453,12 @@ msgstr "Septiembre"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__sequence_number
 msgid "Sequence number"
 msgstr "Número de secuencia"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_journal.py:0
+msgid "Set Up NCF Invoicing"
+msgstr "Configurar facturación con NCF"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__rst
@@ -2096,6 +2501,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification_suggestion
 msgid "Suggested Classification"
 msgstr "Clasificación sugerida"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Supporting Document (Optional)"
+msgstr "Documento de soporte (opcional)"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__suspended
@@ -2330,6 +2740,12 @@ msgid ""
 msgstr ""
 "Los datos financieros de un pago con retención registrado no se pueden "
 "modificar. Revisa cualquier corrección con tu contador."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The first number to issue must be inside the authorized range."
+msgstr "El primer número que usarás debe estar dentro del rango autorizado."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2677,11 +3093,6 @@ msgid "Valid Through"
 msgstr "Válida hasta"
 
 #. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Valid Through (Factura de Crédito Fiscal Only)"
-msgstr "Válida hasta (solo Factura de Crédito Fiscal)"
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_checked_on
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_checked_on
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_checked_on
@@ -2800,328 +3211,3 @@ msgstr "o cuando una autorización de Factura de Crédito Fiscal (B01) venza en"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "sales taxes have no DGII classification."
 msgstr "impuestos de ventas no tienen clasificación DGII."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Already used part of this range? Enter the first unused number."
-msgstr "Si ya usaste parte de este rango, indica el primer número sin usar."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Authorized Numbers"
-msgstr "Rango autorizado"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Choose a company with Dominican Republic as its fiscal country."
-msgstr "Elige una empresa con República Dominicana como país fiscal."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Company Details"
-msgstr "Datos de la empresa"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_name
-msgid "Company Name"
-msgstr "Nombre de la empresa"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_rnc
-msgid "Company Rnc"
-msgstr "RNC de la empresa"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Dates"
-msgstr "Fechas"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_prefix
-msgid "Document Code Prefix"
-msgstr "Prefijo del comprobante"
-
-#. module: l10n_do_fiscal
-#: model:ir.actions.act_window,name:l10n_do_fiscal.action_l10n_do_fiscal_setup
-#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_setup
-#: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_setup
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Dominican Accounting Setup"
-msgstr "Configurar la contabilidad dominicana"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Edit Company Details"
-msgstr "Editar datos de la empresa"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
-msgid "First Number to Issue"
-msgstr "Primer número que usarás"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
-msgid ""
-"If you already used part of this range in another system, enter the first "
-"unused number."
-msgstr ""
-"Si ya usaste parte de este rango en otro sistema, indica el primer número "
-"sin usar."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "NCF Authorizations"
-msgstr "Autorizaciones de NCF"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__next_ncf
-msgid "Next NCF"
-msgstr "Próximo NCF"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Numbers to Issue"
-msgstr "Numeración en Odoo"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
-msgid "Open Setup"
-msgstr "Iniciar configuración"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_journal_list
-msgid "Payment Journals"
-msgstr "Diarios de cobro y pago"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Register Authorization"
-msgstr "Registrar autorización"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Register NCF Authorization"
-msgstr "Registrar autorización de NCF"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Review Authorizations"
-msgstr "Revisar autorizaciones"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
-msgid "Review company details, payment journals, and NCF authorizations."
-msgstr ""
-"Revisa los datos de la empresa, los diarios de cobro y pago y las "
-"autorizaciones de NCF."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Supporting Document (Optional)"
-msgstr "Documento de soporte (opcional)"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "The first number to issue must be inside the authorized range."
-msgstr "El primer número que usarás debe estar dentro del rango autorizado."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Cash, bank, and card journals use Dominican payment form defaults."
-msgstr ""
-"Los diarios de efectivo, banco y tarjeta ya tienen sus formas de pago para "
-"la DGII."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Review Journals"
-msgstr "Revisar diarios"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_journal.py:0
-msgid "Set Up NCF Invoicing"
-msgstr "Configurar facturación con NCF"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
-msgid "Save Draft"
-msgstr "Guardar borrador"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
-msgid "Cancel"
-msgstr "Descartar"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Enter the company RNC."
-msgstr "Escribe el RNC de la empresa."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Confirm the Dominican tax regime."
-msgstr "Confirma el régimen tributario dominicano."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Company identity configured"
-msgstr "Datos de la empresa configurados"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Configure a fiscal purchase journal."
-msgstr "Configura un diario fiscal de compras."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Configure a fiscal sales journal."
-msgstr "Configura un diario fiscal de ventas."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Choose the default purchase tax in Accounting settings."
-msgstr ""
-"Elige el impuesto de compra predeterminado en los ajustes de Contabilidad."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Choose the default sales tax in Accounting settings."
-msgstr ""
-"Elige el impuesto de venta predeterminado en los ajustes de Contabilidad."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Configure the default receivable and payable accounts."
-msgstr "Configura las cuentas por cobrar y por pagar predeterminadas."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Accounting defaults configured"
-msgstr "Valores contables configurados"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Journal configured"
-msgstr "Diario configurado"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Configure a journal and its payment account."
-msgstr "Configura un diario y su cuenta de pago."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Register a valid authorization."
-msgstr "Registra una autorización vigente."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Authorization available"
-msgstr "Autorización disponible"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Identity"
-msgstr "Datos de la empresa"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Sales and Purchases"
-msgstr "Ventas y compras"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Sales accounting"
-msgstr "Contabilidad de ventas"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Purchase accounting"
-msgstr "Contabilidad de compras"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Review Accounting Settings"
-msgstr "Revisar ajustes contables"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Bank transfers"
-msgstr "Transferencias bancarias"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
-msgid "Card receipts"
-msgstr "Pagos con tarjeta"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Enter the company legal name."
-msgstr "Escribe la razón social de la empresa."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/setup.py:0
-msgid "Configure the default product income and expense accounts."
-msgstr "Configura las cuentas de ingresos y gastos predeterminadas para los productos."
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e45
-msgid "Comprobante Electrónico Gubernamental"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e41
-msgid "Comprobante Electrónico de Compras"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e46
-msgid "Comprobante Electrónico para Exportaciones"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e43
-msgid "Comprobante Electrónico para Gastos Menores"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e47
-msgid "Comprobante Electrónico para Pagos al Exterior"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.l10n_do_document_type_e44
-msgid "Comprobante Electrónico para Regímenes Especiales"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:l10n_latam.document.type,name:l10n_do_fiscal.b04_ncf
-msgid "Nota de Crédito"
-msgstr ""
