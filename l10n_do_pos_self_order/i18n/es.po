@@ -1,0 +1,139 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_do_pos_self_order
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_do_pos_self_order
+#: model:ir.module.module,description:base.module_l10n_do_pos_self_order
+msgid ""
+"# Dominican POS Kiosk\n"
+"\n"
+"`l10n_do_pos_self_order` lets a Dominican business sell at Odoo's self-"
+"order\n"
+"kiosk with the fiscal documents of its register. It installs by itself when\n"
+"`l10n_do_pos` and `pos_self_order` are both installed, and it has no "
+"settings.\n"
+"\n"
+"A kiosk sale is a Factura de Consumo: a B02 on a B-series register and an "
+"E32\n"
+"on an E-series register. The kiosk does not ask for an RNC, so a customer "
+"who\n"
+"needs a Factura de Crédito Fiscal buys at the register.\n"
+"\n"
+"Once the kiosk's payment provider confirms the payment, Odoo invoices the "
+"sale\n"
+"as it invoices a register sale, and the invoice takes its NCF. The kiosk's\n"
+"ticket prints that NCF.\n"
+"\n"
+"Before the customer pays, the kiosk refuses an order in two cases:\n"
+"\n"
+"- The order totals RD$ 250,000.00 or more, and the DGII then asks for the "
+"buyer's\n"
+"  RNC or cédula.\n"
+"- A B-series register cannot number a B02 today, because no authorization "
+"is\n"
+"  left or because the company issues only e-CF outside a declared "
+"contingency.\n"
+"\n"
+"The kiosk then tells the customer to order and pay at the counter, where "
+"the\n"
+"cashier can ask for the RNC or cédula.\n"
+"\n"
+"Mobile self-ordering keeps its behavior: an order paid at the register "
+"follows\n"
+"the register's rules.\n"
+"\n"
+"Odoo Community 20.0 only.\n"
+msgstr ""
+"# Quiosco dominicano del punto de venta\n"
+"\n"
+"`l10n_do_pos_self_order` permite que un negocio dominicano venda en el "
+"quiosco\n"
+"de autopedido de Odoo con los comprobantes de su caja. Se instala solo "
+"cuando\n"
+"`l10n_do_pos` y `pos_self_order` están instalados, y no tiene ajustes.\n"
+"\n"
+"Cada venta del quiosco es una Factura de Consumo: una B02 en una caja de la\n"
+"serie B y una E32 en una caja de la serie E. El quiosco no pide RNC, así que "
+"el\n"
+"cliente que necesita una Factura de Crédito Fiscal compra en la caja.\n"
+"\n"
+"Cuando el proveedor de pago del quiosco confirma el pago, Odoo factura la "
+"venta\n"
+"como factura una venta de la caja, y la factura recibe su NCF. El ticket "
+"del\n"
+"quiosco imprime ese NCF.\n"
+"\n"
+"Antes de que el cliente pague, el quiosco rechaza un pedido en dos casos:\n"
+"\n"
+"- El pedido suma RD$ 250,000.00 o más, y la DGII pide entonces el RNC o la\n"
+"  cédula del comprador.\n"
+"- Una caja de la serie B no puede numerar una B02 hoy, porque no le quedan\n"
+"  autorizaciones o porque la empresa solo emite e-CF fuera de una "
+"contingencia\n"
+"  declarada.\n"
+"\n"
+"El quiosco le dice entonces al cliente que puede pedir y pagar en caja, "
+"donde\n"
+"el cajero puede pedirle el RNC o la cédula.\n"
+"\n"
+"El autopedido desde el celular no cambia: un pedido que se paga en la caja\n"
+"sigue las reglas de la caja.\n"
+"\n"
+"Solo para Odoo Community 20.0.\n"
+
+#. module: l10n_do_pos_self_order
+#: model:ir.model.fields,field_description:l10n_do_pos_self_order.field_pos_order__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: l10n_do_pos_self_order
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos_self_order
+msgid "Dominican POS Kiosk"
+msgstr "Quiosco dominicano del punto de venta"
+
+#. module: l10n_do_pos_self_order
+#. odoo-python
+#: code:addons/l10n_do_pos_self_order/models/pos_order.py:0
+msgid ""
+"For orders of RD$ 250,000.00 or more, we need your RNC or cédula. You can "
+"order and pay at the counter."
+msgstr ""
+"Para pedidos de RD$ 250,000.00 o más necesitamos tu RNC o tu cédula. Puedes "
+"pedir y pagar en caja."
+
+#. module: l10n_do_pos_self_order
+#: model:ir.model.fields,field_description:l10n_do_pos_self_order.field_pos_order__id
+msgid "ID"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#: model:ir.module.module,summary:base.module_l10n_do_pos_self_order
+msgid "Invoice self-order kiosk sales like register sales"
+msgstr "Factura las ventas del quiosco de autopedido como las de la caja"
+
+#. module: l10n_do_pos_self_order
+#: model:ir.model,name:l10n_do_pos_self_order.model_pos_order
+msgid "Point of Sale Order"
+msgstr "Pedido del punto de venta"
+
+#. module: l10n_do_pos_self_order
+#. odoo-python
+#: code:addons/l10n_do_pos_self_order/models/pos_order.py:0
+msgid ""
+"We cannot take orders at this kiosk right now. You can order and pay at the "
+"counter."
+msgstr ""
+"En este momento no podemos recibir pedidos en este quiosco. Puedes pedir y "
+"pagar en caja."
