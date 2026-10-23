@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- l10n_do's demo company invoices and sells with B-series NCFs from these ranges. -->
+    <record id="demo_b01_authorization" model="l10n_do_fiscal.ncf.authorization">
+        <field name="company_id" ref="base.demo_company_do"/>
+        <field name="document_type_id" ref="l10n_do_fiscal.b01_ncf"/>
+        <field name="sequence_start">1</field>
+        <field name="sequence_end">1000</field>
+        <field name="authorized_on" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+        <field name="valid_through" eval="(DateTime.today() + relativedelta(years=1, month=12, day=31)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="demo_b02_authorization" model="l10n_do_fiscal.ncf.authorization">
+        <field name="company_id" ref="base.demo_company_do"/>
+        <field name="document_type_id" ref="l10n_do_fiscal.b02_ncf"/>
+        <field name="sequence_start">1</field>
+        <field name="sequence_end">1000</field>
+        <field name="authorized_on" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="demo_b04_authorization" model="l10n_do_fiscal.ncf.authorization">
+        <field name="company_id" ref="base.demo_company_do"/>
+        <field name="document_type_id" ref="l10n_do_fiscal.b04_ncf"/>
+        <field name="sequence_start">1</field>
+        <field name="sequence_end">1000</field>
+        <field name="authorized_on" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+    </record>
+    <function model="l10n_do_fiscal.ncf.authorization" name="action_activate"
+              eval="[[ref('demo_b01_authorization'), ref('demo_b02_authorization'), ref('demo_b04_authorization')]]"/>
+</odoo>

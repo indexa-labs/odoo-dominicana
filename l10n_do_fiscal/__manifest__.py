@@ -38,6 +38,7 @@
             "l10n_do_fiscal/static/tests/tours/*",
         ],
     },
+    "demo": ["demo/ncf_authorization_demo.xml"],
     "uninstall_hook": "uninstall_hook",
     "pre_init_hook": "pre_init_hook",
     "post_init_hook": "post_init_hook",
