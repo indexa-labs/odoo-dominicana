@@ -391,7 +391,7 @@ msgstr "<strong>NCF modificado: </strong>"
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
 msgid "<strong>NCF: </strong>"
-msgstr ""
+msgstr "<strong>NCF: </strong>"
 
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
@@ -586,19 +586,19 @@ msgstr "Empresa"
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Comprobante Gubernamental"
-msgstr ""
+msgstr "Comprobante Gubernamental"
 
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Comprobante para Exportaciones"
-msgstr ""
+msgstr "Comprobante para Exportaciones"
 
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Comprobante para Regímenes Especiales"
-msgstr ""
+msgstr "Comprobante para Regímenes Especiales"
 
 #. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_res_config_settings
@@ -668,13 +668,13 @@ msgstr "República Dominicana (DGII)"
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Factura de Consumo"
-msgstr ""
+msgstr "Factura de Consumo"
 
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Factura de Crédito Fiscal"
-msgstr ""
+msgstr "Factura de Crédito Fiscal"
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_document_type_id
@@ -767,7 +767,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_partner__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_users__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_reference
@@ -839,7 +839,7 @@ msgstr "Módulo"
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_fiscal_number
 msgid "NCF"
-msgstr ""
+msgstr "NCF"
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_pos_ncf_valid_through
@@ -886,7 +886,7 @@ msgstr "No hay coincidencias en el directorio de contribuyentes."
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Nota de Crédito"
-msgstr ""
+msgstr "Nota de Crédito"
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_do_pos_ecf_contingency__contingency_reference

@@ -116,7 +116,7 @@ msgstr ""
 #. module: l10n_do_pos_self_order
 #: model:ir.model.fields,field_description:l10n_do_pos_self_order.field_pos_order__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: l10n_do_pos_self_order
 #: model:ir.module.module,summary:base.module_l10n_do_pos_self_order

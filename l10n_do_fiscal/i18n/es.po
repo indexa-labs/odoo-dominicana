@@ -1016,17 +1016,17 @@ msgstr "Datos de la empresa configurados"
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__government
 msgid "Comprobante Gubernamental"
-msgstr ""
+msgstr "Comprobante Gubernamental"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__export
 msgid "Comprobante para Exportaciones"
-msgstr ""
+msgstr "Comprobante para Exportaciones"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__special_regime
 msgid "Comprobante para Regímenes Especiales"
-msgstr ""
+msgstr "Comprobante para Regímenes Especiales"
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_res_config_settings
@@ -1134,7 +1134,7 @@ msgstr "Moneda"
 #. odoo-javascript
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
 msgid "Cédula"
-msgstr ""
+msgstr "Cédula"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
@@ -1475,18 +1475,18 @@ msgstr "Ingresos extraordinarios"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__consumer
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Factura de Consumo"
-msgstr ""
+msgstr "Factura de Consumo"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_document__fiscal_credit
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Factura de Crédito Fiscal"
-msgstr ""
+msgstr "Factura de Crédito Fiscal"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__consumer_count
 msgid "Facturas de Consumo"
-msgstr ""
+msgstr "Facturas de Consumo"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__consumer_amount
@@ -1638,7 +1638,7 @@ msgstr "ID"
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
 msgid "INDEXA SRL"
-msgstr ""
+msgstr "INDEXA SRL"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__isr_withholding
@@ -1654,13 +1654,13 @@ msgstr "Retención de ISR (servicios profesionales)"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_16
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification_suggestion__itbis_16
 msgid "ITBIS 16%"
-msgstr ""
+msgstr "ITBIS 16%"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_18
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification_suggestion__itbis_18
 msgid "ITBIS 18%"
-msgstr ""
+msgstr "ITBIS 18%"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_withholding
@@ -2252,7 +2252,7 @@ msgstr "Contabilidad de compras"
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "RNC"
-msgstr ""
+msgstr "RNC"
 
 #. module: l10n_do_fiscal
 #. odoo-python
