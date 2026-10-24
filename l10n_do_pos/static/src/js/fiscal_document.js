@@ -11,7 +11,6 @@ import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_sc
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_validation";
-import { GeneratePrinterData } from "@point_of_sale/app/utils/printer/generate_printer_data";
 import { compactTaxId, isTaxId } from "@l10n_do_fiscal/taxpayer_lookup/taxpayer_directory";
 
 // Every document of each series, in the order the cashier sees them.
@@ -318,23 +317,6 @@ patch(OrderPaymentValidation.prototype, {
             error.data.message = `${error.data.message}\n\n${notRecorded}`;
         }
         return super.handleValidationError(...arguments);
-    },
-});
-
-patch(GeneratePrinterData.prototype, {
-    generateReceiptData() {
-        const data = super.generateReceiptData(...arguments);
-        if (this.order.l10n_do_pos_fiscal_family === "b" && this.order.finalized) {
-            data.extra_data.l10n_do_pos_fiscal_number =
-                this.order.l10n_do_pos_fiscal_number || false;
-            // The server reads both from the invoice or the return's credit note.
-            data.extra_data.l10n_do_pos_fiscal_status_message = this.order.l10n_do_pos_fiscal_status_message || false;
-            data.extra_data.l10n_do_pos_modified_ncf = this.order.l10n_do_pos_modified_ncf || false;
-            data.extra_data.l10n_do_pos_ncf_valid_through =
-                this.order.l10n_do_pos_ncf_valid_through &&
-                this.order.formatDateOrTime("l10n_do_pos_ncf_valid_through", "date");
-        }
-        return data;
     },
 });
 

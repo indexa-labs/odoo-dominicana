@@ -1,0 +1,88 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_do_pos_self_order
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_do_pos_self_order
+#: model:ir.module.module,description:base.module_l10n_do_pos_self_order
+msgid ""
+"# Dominican POS Kiosk\n"
+"\n"
+"`l10n_do_pos_self_order` lets a Dominican business sell at Odoo's self-order\n"
+"kiosk with the fiscal documents of its register. It installs by itself when\n"
+"`l10n_do_pos` and `pos_self_order` are both installed, and it has no settings.\n"
+"\n"
+"A kiosk sale is a Factura de Consumo: a B02 on a B-series register and an E32\n"
+"on an E-series register. The kiosk does not ask for an RNC, so a customer who\n"
+"needs a Factura de Crédito Fiscal buys at the register.\n"
+"\n"
+"Once the kiosk's payment provider confirms the payment, Odoo invoices the sale\n"
+"as it invoices a register sale, and the invoice takes its NCF. The kiosk's\n"
+"ticket prints that NCF.\n"
+"\n"
+"Before the customer pays, the kiosk refuses an order in two cases:\n"
+"\n"
+"- The order totals RD$ 250,000.00 or more, and the DGII then asks for the buyer's\n"
+"  RNC or cédula.\n"
+"- A B-series register cannot number a B02 today, because no authorization is\n"
+"  left or because the company issues only e-CF outside a declared contingency.\n"
+"\n"
+"The kiosk then tells the customer to order and pay at the counter, where the\n"
+"cashier can ask for the RNC or cédula.\n"
+"\n"
+"Mobile self-ordering keeps its behavior: an order paid at the register follows\n"
+"the register's rules.\n"
+"\n"
+"Odoo Community 20.0 only.\n"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#: model:ir.model.fields,field_description:l10n_do_pos_self_order.field_pos_order__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#: model:ir.module.module,shortdesc:base.module_l10n_do_pos_self_order
+msgid "Dominican POS Kiosk"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#. odoo-python
+#: code:addons/l10n_do_pos_self_order/models/pos_order.py:0
+msgid ""
+"For orders of RD$ 250,000.00 or more, we need your RNC or cédula. You can "
+"order and pay at the counter."
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#: model:ir.model.fields,field_description:l10n_do_pos_self_order.field_pos_order__id
+msgid "ID"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#: model:ir.module.module,summary:base.module_l10n_do_pos_self_order
+msgid "Invoice self-order kiosk sales like register sales"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#: model:ir.model,name:l10n_do_pos_self_order.model_pos_order
+msgid "Point of Sale Order"
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#. odoo-python
+#: code:addons/l10n_do_pos_self_order/models/pos_order.py:0
+msgid ""
+"We cannot take orders at this kiosk right now. You can order and pay at the "
+"counter."
+msgstr ""

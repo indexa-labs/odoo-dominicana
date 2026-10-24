@@ -4,6 +4,7 @@ from datetime import timedelta
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tools.misc import format_date
+from odoo.tools.sql import table_exists
 
 _RNC_PATTERN = re.compile(r"\d{9}")
 # The B documents this add-on issues: their DGII code and internal type.
@@ -493,8 +494,10 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 self._namespace_conflicts(*namespace_facts),
             ]
             with self.env.registry.cursor() as cr:
-                fresh_env = api.Environment(cr, SUPERUSER_ID, dict(self.env.context))
-                conflicts.append(fresh_env[authorization._name]._namespace_conflicts(*namespace_facts))
+                # While this add-on installs, as its demo data activates, no committed authorization can exist yet.
+                if table_exists(cr, self._table):
+                    fresh_env = api.Environment(cr, SUPERUSER_ID, dict(self.env.context))
+                    conflicts.append(fresh_env[authorization._name]._namespace_conflicts(*namespace_facts))
             other_company = any(conflict["other_company"] for conflict in conflicts)
             overlaps = any(conflict["overlapping_range"] for conflict in conflicts)
             if other_company:
