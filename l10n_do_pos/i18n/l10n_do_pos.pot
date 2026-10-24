@@ -318,6 +318,7 @@ msgid "Discard"
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__display_name
@@ -355,6 +356,11 @@ msgstr ""
 msgid ""
 "Factura de Crédito Fiscal (B01) or Factura de Consumo (B02) for the sale's "
 "invoice."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_account_fiscal_position
+msgid "Fiscal Position"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -411,6 +417,7 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__id

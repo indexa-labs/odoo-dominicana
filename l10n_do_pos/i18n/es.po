@@ -643,6 +643,7 @@ msgid "Discard"
 msgstr "Descartar"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__display_name
@@ -683,6 +684,11 @@ msgid ""
 msgstr ""
 "Factura de Crédito Fiscal (B01) o Factura de Consumo (B02) para la factura "
 "de la venta."
+
+#. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_account_fiscal_position
+msgid "Fiscal Position"
+msgstr "Posición fiscal"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -747,6 +753,7 @@ msgstr ""
 "contingencia ante la DGII registrada aquí."
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_ir_module_module__id
