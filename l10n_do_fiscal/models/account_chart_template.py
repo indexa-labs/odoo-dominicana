@@ -1,4 +1,5 @@
 import logging
+from copy import deepcopy
 
 from odoo import Command, api, models
 from odoo.addons.account.models.chart_template import template
@@ -27,6 +28,9 @@ DO_ITBIS_TAX_XMLIDS = (
     "tax_18_serv_cost",
     "tax_18_10_total_mount",
 )
+
+# The exempt sales tax under To Take Away, which leaves the legal tip off takeaway and delivery sales.
+DO_TAKEAWAY_EXEMPT_TAX = "l10n_do_fiscal_tax_0_sale_takeout"
 
 # Odoo's records for professional services from a resident individual, which carry the payment-stage withholding.
 DO_PROFESSIONAL_SERVICES_GROUP = "tax_group_person_services_15"
@@ -176,6 +180,29 @@ class AccountChartTemplate(models.AbstractModel):
         """
         taxes = self._parse_csv("do", "account.tax", module="l10n_do")
         return {xmlid: {"invoice_label@es": taxes[xmlid]["description@es"]} for xmlid in DO_ITBIS_TAX_XMLIDS}
+
+    @template("do", "account.tax")
+    def _get_do_fiscal_takeaway_exempt_tax(self):
+        """Keep an exempt sale exempt under To Take Away, the position that leaves the legal tip off.
+
+        A fiscal position removes a tax that lists only other positions. The template's exempt sales tax lists only
+        Regímenes Especiales, where it replaces ITBIS 18%, so it cannot list To Take Away too: there it would replace
+        ITBIS 18% as well. This copy replaces it under To Take Away instead.
+        """
+        exempt = deepcopy(self._parse_csv("do", "account.tax", module="l10n_do")["tax_0_sale"])
+        taxes = {
+            DO_TAKEAWAY_EXEMPT_TAX: {
+                **exempt,
+                "name": "ITBIS Exempt (To Take Away)",
+                "name@es": "Exento ITBIS (Para Llevar)",
+                "invoice_label@es": exempt["description@es"],
+                "fiscal_position_ids": "position_restaurant_takeout",
+                "original_tax_ids": "tax_0_sale",
+                "l10n_do_tax_classification": "exempt",
+            }
+        }
+        self._deref_account_tags("do", taxes)
+        return taxes
 
     @template("do", "account.tax")
     def _get_do_fiscal_cost_itbis_taxes(self):

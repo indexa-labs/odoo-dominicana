@@ -1,7 +1,7 @@
 {
     "name": "DGII Taxes and NCF",
     "summary": "B-series NCF authorizations, NCF assignment to each invoice, and the 607 and 608 reports",
-    "version": "20.0.3.15.0",
+    "version": "20.0.3.16.0",
     "category": "Accounting/Localizations",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
@@ -38,6 +38,7 @@
             "l10n_do_fiscal/static/tests/tours/*",
         ],
     },
+    "demo": ["demo/ncf_authorization_demo.xml"],
     "uninstall_hook": "uninstall_hook",
     "pre_init_hook": "pre_init_hook",
     "post_init_hook": "post_init_hook",
