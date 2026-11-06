@@ -7,6 +7,7 @@ from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import BinaryBytes
 
 from ..models import account_journal
+from .common import record_ecf_only_date
 
 RNC = "131793916"
 BUYER_RNC = "101850043"
@@ -29,6 +30,7 @@ class FirstInvoiceTests(TransactionCase):
         cls.env["account.chart.template"].try_loading("do", company, install_demo=False)
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=company.ids))
         cls.company = company.with_env(cls.env)
+        record_ecf_only_date(cls.company)
         cls.chart = cls.env["account.chart.template"].with_company(cls.company)
         cls.service = cls.env["product.product"].create({"name": "Consultoría", "type": "service"})
 

@@ -2,6 +2,8 @@ from odoo import Command
 from odoo.tests.common import HttpCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
 
+from .common import record_ecf_only_date
+
 RNC = "131793916"
 BUYER_RNC = "101850043"
 BUYER_CEDULA = "00113918205"
@@ -32,6 +34,7 @@ class DgiiReportTests(HttpCase):
             {"name": "Ferretería Reportada", "country_id": cls.env.ref("base.do").id, "currency_id": dop.id}
         )
         company.vat = RNC
+        record_ecf_only_date(company)
         cls.manager = new_test_user(
             cls.env,
             login="dgii_manager",

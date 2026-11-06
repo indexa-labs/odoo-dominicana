@@ -8,6 +8,7 @@ import threading
 import time
 from unittest.mock import patch
 
+from odoo.addons.l10n_do_fiscal.tests.common import record_ecf_only_date
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
 from odoo.tests import tagged
 from odoo.tests.common import ChromeBrowser
@@ -25,6 +26,7 @@ class FiscalFamilyKeyboardTourTests(TestPointOfSaleHttpCommon):
         super().setUpClass()
         do = cls.env.ref("base.do")
         cls.main_pos_config.company_id.write({"country_id": do.id, "account_fiscal_country_id": do.id})
+        record_ecf_only_date(cls.main_pos_config.company_id)
         cls.main_pos_config.l10n_do_pos_fiscal_family = "b"
         cls.pos_user.group_ids += cls.env.ref("point_of_sale.group_pos_manager")
 

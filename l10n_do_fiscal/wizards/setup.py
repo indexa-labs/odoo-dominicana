@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
+from odoo.tools import format_date
 
 
 class L10nDoFiscalSetup(models.TransientModel):
@@ -24,6 +25,7 @@ class L10nDoFiscalSetup(models.TransientModel):
     card_status = fields.Char(compute="_compute_readiness")
     b01_status = fields.Char(compute="_compute_readiness")
     b02_status = fields.Char(compute="_compute_readiness")
+    ecf_only_status = fields.Char(compute="_compute_readiness")
 
     @api.depends(
         "company_id",
@@ -33,6 +35,9 @@ class L10nDoFiscalSetup(models.TransientModel):
         "company_id.partner_id.l10n_do_fiscal_tax_regime",
         "company_id.account_sale_tax_id",
         "company_id.account_purchase_tax_id",
+        "company_id.l10n_do_fiscal_ecf_only_from",
+        "company_id.l10n_do_fiscal_contingency_start",
+        "company_id.l10n_do_fiscal_contingency_reference",
     )
     def _compute_readiness(self):
         for setup in self:
@@ -108,6 +113,23 @@ class L10nDoFiscalSetup(models.TransientModel):
                     setup[f"{prefix}_status"] = self.env._("Register a valid authorization.")
                 else:
                     setup[f"{prefix}_status"] = self.env._("Authorization available")
+            ecf_only_from = format_date(self.env, company._l10n_do_fiscal_ecf_only_date())
+            if company._l10n_do_fiscal_b_series_refusal():
+                setup.ecf_only_status = self.env._(
+                    "e-CF only since %(date)s. B-series only during a recorded DGII contingency.", date=ecf_only_from
+                )
+            elif company._l10n_do_fiscal_today() >= company._l10n_do_fiscal_ecf_only_date():
+                setup.ecf_only_status = self.env._(
+                    "e-CF only since %(date)s. DGII contingency through %(end)s.",
+                    date=ecf_only_from,
+                    end=format_date(self.env, company._l10n_do_fiscal_contingency_days()[1]),
+                )
+            elif company.l10n_do_fiscal_ecf_only_from:
+                setup.ecf_only_status = self.env._("e-CF only from %(date)s", date=ecf_only_from)
+            else:
+                setup.ecf_only_status = self.env._(
+                    "e-CF only from %(date)s, the DGII's general date", date=ecf_only_from
+                )
 
     def action_open_accounting_settings(self):
         self.ensure_one()
@@ -174,6 +196,12 @@ class L10nDoFiscalSetup(models.TransientModel):
             "context": {"default_company_id": self.company_id.id},
             "target": "current",
         }
+
+    def action_open_ecf_contingency(self):
+        self.ensure_one()
+        action = self.env.ref("l10n_do_fiscal.action_ecf_contingency")._get_action_dict()
+        action["context"] = {"default_company_id": self.company_id.id}
+        return action
 
     def action_register_authorization(self):
         self.ensure_one()

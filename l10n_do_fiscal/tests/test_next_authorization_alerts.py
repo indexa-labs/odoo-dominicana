@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 from freezegun import freeze_time
 from odoo import Command
@@ -8,10 +8,12 @@ from odoo.tools import BinaryBytes
 RNC = "131793916"
 BUYER_RNC = "101850043"
 TODAY = date(2026, 10, 19)
+# Noon in Santo Domingo: authorization dates count Dominican days.
+NOON = timedelta(hours=16)
 
 
 @tagged("post_install", "-at_install")
-@freeze_time(TODAY)
+@freeze_time(datetime.combine(TODAY, time()) + NOON)
 class NextAuthorizationAlertTests(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -134,14 +136,14 @@ class NextAuthorizationAlertTests(TransactionCase):
         authorization = self._activate(self.b01, 1, 1000, valid_through=TODAY + timedelta(days=31))
         self.assertFalse(self._due(self.b01))
 
-        with freeze_time(TODAY + timedelta(days=1)):
+        with freeze_time(datetime.combine(TODAY, time()) + NOON + timedelta(days=1)):
             self.assertEqual(self._due(self.b01), authorization)
             self.assertEqual(
                 self._draft_invoice(self.b01).alerts["l10n_do_fiscal_next_authorization"]["message"],
                 self._expiry_notice("11/19/2026"),
             )
 
-        with freeze_time(TODAY + timedelta(days=32)):
+        with freeze_time(datetime.combine(TODAY, time()) + NOON + timedelta(days=32)):
             self.assertEqual(self._due(self.b01), authorization)
             self.assertEqual(
                 authorization._l10n_do_fiscal_renewal_notice(),
@@ -151,7 +153,7 @@ class NextAuthorizationAlertTests(TransactionCase):
 
         # A Factura de Consumo (B02) never expires, so only its numbers count.
         self._activate(self.b02, 1, 51)
-        with freeze_time(TODAY + timedelta(days=3650)):
+        with freeze_time(datetime.combine(TODAY, time()) + NOON + timedelta(days=3650)):
             self.assertFalse(self._due(self.b02))
 
     def test_an_authorization_registered_ahead_takes_over_without_an_alert(self):
@@ -203,3 +205,13 @@ class NextAuthorizationAlertTests(TransactionCase):
         self.assertFalse(manager_reminder.active)
         self.authorizations._cron_schedule_next_authorization_activities()
         self.assertEqual(self._reminders(authorization), reminders)
+
+    def test_from_the_e_cf_only_date_a_refused_draft_and_the_reminders_leave_out_the_next_authorization(self):
+        authorization = self._activate(self.b02, 1, 50)
+        self.company.l10n_do_fiscal_ecf_only_from = TODAY
+        draft = self._draft_invoice(self.b02)
+
+        self.assertTrue(self.company._l10n_do_fiscal_b_series_refusal(TODAY))
+        self.assertNotIn("l10n_do_fiscal_next_authorization", draft.alerts)
+        self.authorizations._cron_schedule_next_authorization_activities()
+        self.assertFalse(self._reminders(authorization))

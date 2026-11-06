@@ -67,11 +67,14 @@
                             <field name="authorization_ids" invisible="1"/>
                             <field name="b01_status" string="Factura de Crédito Fiscal"/>
                             <field name="b02_status" string="Factura de Consumo"/>
+                            <field name="ecf_only_status" string="e-CF only date"/>
                             <div colspan="2" class="d-flex flex-wrap gap-2">
                                 <button name="action_register_authorization" type="object" string="Register Authorization"
                                         class="btn-primary"/>
                                 <button name="action_open_authorizations" type="object" string="Review Authorizations"
                                         class="btn-link" invisible="not authorization_ids"/>
+                                <button name="action_open_ecf_contingency" type="object" string="Review e-CF Only Date"
+                                        class="btn-link"/>
                             </div>
                         </group>
                     </group>

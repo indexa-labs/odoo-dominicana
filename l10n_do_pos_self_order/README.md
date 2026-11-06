@@ -17,12 +17,13 @@ Before the customer pays, the kiosk refuses an order in two cases:
 - The order totals RD$ 250,000.00 or more, and the DGII then asks for the buyer's
   RNC or cédula.
 - A B-series register cannot number a B02 today, because no authorization is
-  left or because the company issues only e-CF outside a declared contingency.
+  left, or because the company issues only e-CF outside a declared contingency.
 
 The kiosk then tells the customer to order and pay at the counter, where the
 cashier can ask for the RNC or cédula.
 
 Mobile self-ordering keeps its behavior: an order paid at the register follows
-the register's rules.
+the register's rules. When a B-series register's session cannot open for one of
+these reasons, the customer gets the same message.
 
 Odoo Community 20.0 only.

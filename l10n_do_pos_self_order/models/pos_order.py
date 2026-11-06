@@ -3,7 +3,7 @@
 
 import logging
 
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import RedirectWarning, UserError
 
 _logger = logging.getLogger(__name__)
@@ -44,15 +44,25 @@ class PosOrder(models.Model):
                 )
             )
         if self.l10n_do_pos_fiscal_family == "b":
-            try:
-                self.config_id._l10n_do_pos_check_b_numbering()
-            except (RedirectWarning, UserError) as refusal:
-                _logger.warning(
-                    "Self-order kiosk %s refused an order: %s", self.config_id.display_name, refusal.args[0]
-                )
-                raise UserError(
-                    self.env._("We cannot take orders at this kiosk right now. You can order and pay at the counter.")
-                ) from refusal
+            self._l10n_do_pos_check_self_order_numbering(self.config_id)
+
+    @api.model
+    def _check_pos_order(self, pos_config, order, device_type, table=None):
+        # Odoo opens a closed register's session here and shows the customer its refusal as it stands.
+        if pos_config.l10n_do_pos_fiscal_family == "b" and not pos_config.current_session_id:
+            self._l10n_do_pos_check_self_order_numbering(pos_config)
+        return super()._check_pos_order(pos_config, order, device_type, table)
+
+    @api.model
+    def _l10n_do_pos_check_self_order_numbering(self, config):
+        """Refuse a self-order sale the register could not number, without showing the customer why."""
+        try:
+            config._l10n_do_pos_check_b_numbering()
+        except (RedirectWarning, UserError) as refusal:
+            _logger.warning("Self-order on %s refused an order: %s", config.display_name, refusal.args[0])
+            raise UserError(
+                self.env._("We cannot take orders here right now. You can order and pay at the counter.")
+            ) from refusal
 
     def _send_payment_result(self, payment_result):
         if (

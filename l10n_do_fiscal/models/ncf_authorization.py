@@ -267,7 +267,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         except (RedirectWarning, UserError):
             # Without a valid company RNC nothing numbers, and posting already says why.
             authorizations = self.browse()
-        today = fields.Date.context_today(self)
+        today = company._l10n_do_fiscal_today()
         days_alert = self.env["ir.config_parameter"].sudo().get_int(DAYS_LEFT_ALERT_PARAMETER, DEFAULT_DAYS_LEFT_ALERT)
         alert_date = today + timedelta(days=days_alert)
         usable = authorizations.filtered(lambda authorization: (authorization.valid_through or today) >= today)
@@ -326,6 +326,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         for company, document_type in {
             (authorization.company_id, authorization.document_type_id) for authorization in active
         }:
+            # From the e-CF only date, outside a contingency, the company needs no further B-series numbers.
+            if company._l10n_do_fiscal_b_series_refusal():
+                continue
             authorization = self._l10n_do_fiscal_due_authorization(company, document_type)
             # Like Fleet's contract renewal, an authorization is reminded once, even after the activity is done.
             if (
@@ -586,7 +589,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
         if self.next_number > self.sequence_end:
             return False
-        assignment_date = fields.Date.context_today(self)
+        # The DGII's days, like the e-CF only date's: a user behind Santo Domingo is still on the day before.
+        assignment_date = self.company_id._l10n_do_fiscal_today()
         if self.valid_through and max(invoice_date, assignment_date) > self.valid_through:
             return None
         return self.next_number

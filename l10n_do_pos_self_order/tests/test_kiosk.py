@@ -1,9 +1,12 @@
 """A self-order kiosk on a B-series register."""
 
+from freezegun import freeze_time
 from odoo.addons.l10n_do_pos.tests.common import BSeriesPosCommon
 from odoo.tests import tagged
 
 from .common import KioskCommon
+
+MASKED_REFUSAL = "We cannot take orders here right now. You can order and pay at the counter."
 
 
 @tagged("post_install", "-at_install")
@@ -69,10 +72,46 @@ class BSeriesKioskTests(KioskCommon, BSeriesPosCommon):
     def test_the_kiosk_refuses_an_order_it_could_not_number(self):
         self.authorizations["l10n_do_fiscal.b02_ncf"].action_suspend()
         response = self.kiosk_order(self.main_pos_config, self.good)
-        self.assertEqual(
-            response["error"]["data"]["message"],
-            "We cannot take orders at this kiosk right now. You can order and pay at the counter.",
+        self.assertEqual(response["error"]["data"]["message"], MASKED_REFUSAL)
+
+    def _assert_masked(self, reason):
+        """An order is refused with the masked message, and the log keeps the real `reason`."""
+        with self.assertLogs("odoo.addons.l10n_do_pos_self_order.models.pos_order", "WARNING") as logs:
+            response = self.kiosk_order(self.main_pos_config, self.good)
+        self.assertEqual(response["error"]["data"]["message"], MASKED_REFUSAL)
+        self.assertIn(reason, logs.output[0])
+        self.assertFalse(self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id)]))
+
+    def test_an_open_kiosk_masks_a_passed_ecf_only_date(self):
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = "2020-01-01"
+        self._assert_masked("this company issues only electronic invoices")
+
+    def test_a_kiosk_behind_dominican_time_passes_its_numbering_check_on_a_contingencys_first_day(self):
+        # The kiosk works as its default user.
+        self.pos_user.tz = "America/Los_Angeles"
+        self.main_pos_config.company_id.write(
+            {
+                "l10n_do_fiscal_ecf_only_from": "2026-10-01",
+                "l10n_do_fiscal_contingency_start": "2026-11-20",
+                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+            }
         )
+        # 00:30 on the 20th in Santo Domingo, the contingency's first day, and 20:30 on the 19th in Los Angeles:
+        # the sale's invoice takes the Dominican date, so the kiosk's check lets the order through.
+        with freeze_time("2026-11-20 04:30:00"):
+            self.env["pos.order"].with_user(self.pos_user)._l10n_do_pos_check_self_order_numbering(
+                self.main_pos_config.with_user(self.pos_user)
+            )
+
+    def test_a_kiosk_opening_its_session_masks_a_passed_ecf_only_date(self):
+        self.main_pos_config.current_session_id.state = "closed"
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = "2020-01-01"
+        self._assert_masked("this company issues only electronic invoices")
+
+    def test_a_kiosk_opens_its_session_once_the_date_allows_it(self):
+        self.main_pos_config.current_session_id.state = "closed"
+        self._ordered(self.kiosk_order(self.main_pos_config, self.good))
+        self.assertTrue(self.main_pos_config.current_session_id)
 
     def test_a_kiosk_customer_is_sent_to_the_counter_for_an_order_that_needs_their_identity(self):
         self.start_tour(self.main_pos_config._get_self_order_route(), "l10n_do_pos_self_order_identity_threshold")

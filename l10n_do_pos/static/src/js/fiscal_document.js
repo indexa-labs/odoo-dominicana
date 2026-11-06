@@ -1,4 +1,5 @@
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { deserializeDate, formatDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { RPCError } from "@web/core/network/rpc";
 import { patch } from "@web/core/utils/patch";
@@ -59,8 +60,9 @@ patch(PosStore.prototype, {
     checkL10nDoSale(order) {
         if (
             order.l10n_do_pos_fiscal_family === "b" &&
-            // The server credits every B-series return with a B04.
-            !this.checkL10nDoNumbering(order.isRefund ? "B04" : order.getL10nDoDocumentPrefix())
+            (!this.checkL10nDoBSeriesDate(order.isRefund) ||
+                // The server credits every B-series return with a B04.
+                !this.checkL10nDoNumbering(order.isRefund ? "B04" : order.getL10nDoDocumentPrefix()))
         ) {
             return false;
         }
@@ -83,6 +85,43 @@ patch(PosStore.prototype, {
             AlertDialog,
             { title: _t("Customer details needed"), body: issue },
             { onClose: () => (finalConsumer ? this.selectPartner(order) : this.editPartner(order.getPartner())) }
+        );
+        return false;
+    },
+    /** Stop a B-series sale or return before payment once the session outlives the company's last B-series day. */
+    checkL10nDoBSeriesDate(isRefund) {
+        const through = this.config._l10n_do_pos_b_series_through;
+        // The company's days are Dominican days, whatever time zone the register's device uses; en-CA writes ISO dates.
+        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(new Date());
+        if (through && today <= through) {
+            return true;
+        }
+        const date = through && formatDate(deserializeDate(through));
+        this.dialog.add(
+            AlertDialog,
+            isRefund
+                ? {
+                      title: _t("This return cannot be recorded"),
+                      body: date
+                          ? _t(
+                                "This register could return B-series sales only through %(date)s. Do not take back the goods or give back the money. Issue the credit note from the sale's invoice in Invoicing.",
+                                { date }
+                            )
+                          : _t(
+                                "This register cannot return B-series sales today. Do not take back the goods or give back the money. Issue the credit note from the sale's invoice in Invoicing."
+                            ),
+                  }
+                : {
+                      title: _t("This sale cannot be recorded"),
+                      body: date
+                          ? _t(
+                                "This register could make B-series sales only through %(date)s. Do not hand over the goods or take the payment. Close the session. Opening it again says what the company needs.",
+                                { date }
+                            )
+                          : _t(
+                                "This register cannot make B-series sales today. Do not hand over the goods or take the payment. Close the session. Opening it again says what the company needs."
+                            ),
+                  }
         );
         return false;
     },
@@ -351,7 +390,10 @@ patch(TicketScreen.prototype, {
             });
             return;
         }
-        if (sale?.l10n_do_pos_fiscal_family === "b" && !this.pos.checkL10nDoNumbering("B04")) {
+        if (
+            sale?.l10n_do_pos_fiscal_family === "b" &&
+            (!this.pos.checkL10nDoBSeriesDate(true) || !this.pos.checkL10nDoNumbering("B04"))
+        ) {
             return;
         }
         await super.onDoRefund(...arguments);

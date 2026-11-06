@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ecf_contingency_view_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ecf.contingency.view.form</field>
+        <field name="model">l10n_do_fiscal.ecf.contingency</field>
+        <field name="arch" type="xml">
+            <form string="e-CF Only Date and Contingency">
+                <div class="text-muted mb-3">
+                    You can number B-series invoices, in Invoicing and at registers, before your company's e-CF only date. Without a date of its own, your company uses the DGII's general date. Taxpayers classified as Grandes Locales and Medianos issue only e-CF from 1 November 2026, so record that date if your company is one of them. Confirm your company's date with the DGII or your accountant.
+                </div>
+                <group>
+                    <field name="company_id" groups="base.group_multi_company"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <field name="ecf_only_from"/>
+                    <field name="general_ecf_only_from" invisible="ecf_only_from" options="{'numeric': true}"/>
+                </group>
+                <group string="DGII contingency">
+                    <div class="text-muted" colspan="2">
+                        Record the contingency you declared in the Oficina Virtual. You can number B-series invoices, in Invoicing and at registers, for 15 calendar days from its start.
+                    </div>
+                    <field name="contingency_start" required="contingency_reference"/>
+                    <field name="contingency_reference" required="contingency_start"/>
+                </group>
+                <footer>
+                    <button name="action_save" type="object" string="Save" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Discard" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ecf_contingency" model="ir.actions.act_window">
+        <field name="name">e-CF Only Date and Contingency</field>
+        <field name="res_model">l10n_do_fiscal.ecf.contingency</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_ecf_contingency" action="action_ecf_contingency" parent="menu_l10n_do_fiscal_root"
+              groups="account.group_account_manager" sequence="20"/>
+</odoo>

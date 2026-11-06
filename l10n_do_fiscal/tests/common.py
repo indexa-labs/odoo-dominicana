@@ -26,6 +26,11 @@ SUN_LABS = json.loads(SUN_LABS_PAYLOAD)["taxpayer"]
 INDEXA = json.loads(INDEXA_PAYLOAD)["taxpayer"]
 
 
+def record_ecf_only_date(company):
+    """Let `company` number B-series documents, as a company does once it records a date still to come."""
+    company.l10n_do_fiscal_ecf_only_from = "2099-12-31"
+
+
 def directory_response(status, body=None, headers=None):
     response = requests.Response()
     response.status_code = status

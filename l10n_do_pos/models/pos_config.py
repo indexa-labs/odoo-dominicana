@@ -140,12 +140,18 @@ class PosConfig(models.Model):
             result[0]["_l10n_do_consumer_identity_threshold"] = config._l10n_do_consumer_identity_threshold()
             if config.l10n_do_pos_fiscal_family == "b":
                 result[0]["_l10n_do_pos_unnumbered_documents"] = config._l10n_do_pos_unnumbered_documents()
+        if result and config.company_id.account_fiscal_country_id.code == "DO":
+            # The register stops a B-series sale or return before payment once the session outlives this Dominican
+            # day. Any Dominican register, with or without a fiscal series, can return an earlier B-series sale.
+            allowed_through = config.company_id._l10n_do_fiscal_b_series_allowed_through()
+            result[0]["_l10n_do_pos_b_series_through"] = allowed_through and fields.Date.to_string(allowed_through)
         return result
 
     def _l10n_do_pos_unnumbered_documents(self):
-        """The B-series documents the invoice allocator would refuse to number today, by DGII type."""
+        """The B-series documents without numbering capacity today, by DGII type; the e-CF only date is not checked."""
         self.ensure_one()
-        today = fields.Date.context_today(self)
+        # The sale's invoice is numbered on the Dominican day, whatever the cashier's time zone.
+        today = self.company_id._l10n_do_fiscal_today()
         unnumbered = []
         for document_type in self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_document_types(credit_note=True):
             try:
@@ -203,8 +209,8 @@ class PosConfig(models.Model):
         self.ensure_one()
         if self.l10n_do_pos_fiscal_family != "b":
             return
-        today = fields.Date.context_today(self)
-        refusal = self.company_id._l10n_do_pos_b_series_refusal(today)
+        today = self.company_id._l10n_do_fiscal_today()
+        refusal = self.company_id._l10n_do_pos_b_series_refusal()
         if refusal:
             raise UserError(refusal)
         authorizations = self.env["l10n_do_fiscal.ncf.authorization"]

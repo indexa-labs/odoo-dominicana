@@ -1,7 +1,7 @@
 {
     "name": "POS B-series NCF",
     "summary": "Assigns B-series NCFs online to sales in Odoo's point of sale",
-    "version": "20.0.2.6.2",
+    "version": "20.0.2.7.0",
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
@@ -9,13 +9,11 @@
     "countries": ["do"],
     "depends": ["point_of_sale", "l10n_do_fiscal"],
     "data": [
-        "security/ir.access.csv",
         "views/pos_config_views.xml",
         "views/pos_order_views.xml",
         "views/pos_receipt_templates.xml",
         "views/res_config_settings_views.xml",
         "views/res_partner_views.xml",
-        "wizards/ecf_contingency_views.xml",
     ],
     "pre_init_hook": "pre_init_hook",
     "post_init_hook": "post_init_hook",

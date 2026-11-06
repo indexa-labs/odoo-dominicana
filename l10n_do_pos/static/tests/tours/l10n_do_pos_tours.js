@@ -124,6 +124,23 @@ registry.category("web_tour.tours").add("l10n_do_pos_sale_without_numbers_is_sto
         ].flat(),
 });
 
+registry.category("web_tour.tours").add("l10n_do_pos_sale_after_the_last_b_series_day_is_stopped", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickDisplayedProduct("B-series good"),
+            ProductScreen.clickPayButton(false),
+            {
+                content: "the register stops the sale before payment",
+                trigger:
+                    ".modal:contains('This sale cannot be recorded') .modal-body:contains('This register could make B-series sales only through'):contains('Do not hand over the goods or take the payment.')",
+            },
+            Dialog.confirm(),
+            ProductScreen.isShown(),
+        ].flat(),
+});
+
 registry.category("web_tour.tours").add("l10n_do_pos_return_without_numbers_is_stopped", {
     steps: () =>
         [

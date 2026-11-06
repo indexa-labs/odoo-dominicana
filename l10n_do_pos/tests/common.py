@@ -1,5 +1,6 @@
 """A Dominican company with a B-series register, its final consumer, and B01, B02 and B04 authorizations."""
 
+from odoo.addons.l10n_do_fiscal.tests.common import record_ecf_only_date
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
 from odoo.tools import BinaryBytes
 
@@ -15,6 +16,7 @@ class BSeriesPosCommon(TestPointOfSaleHttpCommon):
             {"country_id": do.id, "account_fiscal_country_id": do.id, "currency_id": dop.id, "vat": "131793916"}
         )
         company._l10n_do_fiscal_enable_journal_documents()
+        record_ecf_only_date(company)
         company.l10n_do_final_consumer_partner_id = cls.env["res.partner"].create(
             {"name": "Consumidor final", "company_id": company.id}
         )

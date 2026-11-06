@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- l10n_do's demo company keeps numbering B-series documents, far from any real e-CF only date. -->
+    <record id="base.demo_company_do" model="res.company">
+        <field name="l10n_do_fiscal_ecf_only_from" eval="(DateTime.today() + relativedelta(years=10)).strftime('%Y-%m-%d')"/>
+    </record>
+</odoo>

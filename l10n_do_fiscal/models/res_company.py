@@ -1,7 +1,16 @@
+from datetime import date, timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import format_date
 
 from .res_partner import LOOKUP_FIELDS
+
+# A contingency without e-CF lasts at most 15 calendar days (Decreto 587-24, art. 40); its start day is the first.
+CONTINGENCY_CALENDAR_DAYS = 15
+# The DGII's extension for small, micro, and unclassified taxpayers ends on 15 November 2026 (DGII notice of
+# 26 August 2026), the latest date it has published. A company without a date of its own uses it.
+DGII_ECF_ONLY_FROM = date(2026, 11, 15)
 
 INCOME_TYPES = [
     ("01", "Operating income (non-financial)"),
@@ -62,6 +71,16 @@ class ResCompany(models.Model):
         readonly=True,
         copy=False,
         help="Contact without an RNC for Facturas de Consumo and point-of-sale sales.",
+    )
+
+    l10n_do_fiscal_ecf_only_from = fields.Date(string="e-CF only from")
+    l10n_do_fiscal_contingency_start = fields.Date(
+        string="Contingency start",
+        help="The day the company declared, in the Oficina Virtual, that it cannot issue e-CF.",
+    )
+    l10n_do_fiscal_contingency_reference = fields.Char(
+        string="Oficina Virtual reference",
+        help="Identifies the declaration in the Oficina Virtual's contingency history.",
     )
 
     l10n_do_fiscal_unclassified_tax_count = fields.Integer(
@@ -165,6 +184,97 @@ class ResCompany(models.Model):
             partner = company.l10n_do_final_consumer_partner_id
             if partner and (partner.vat or (partner.company_id and partner.company_id not in company.parent_ids)):
                 raise ValidationError(self.env._("The final consumer must belong to the company and have no tax ID."))
+
+    def _l10n_do_fiscal_today(self):
+        """Today in Dominican time: for a cron or a public user with no time zone, a date would start the evening before."""
+        return fields.Date.context_today(self.with_context(tz="America/Santo_Domingo"))
+
+    def _l10n_do_fiscal_b_series_default_date(self, soft=True):
+        """The date of a B-series document that has none, which is today in Dominican time.
+
+        In a soft post, a user behind Dominican time keeps their own today: Odoo would set a later date aside as a
+        future move.
+        """
+        today = self._l10n_do_fiscal_today()
+        return today if not soft else min(today, fields.Date.context_today(self))
+
+    def _l10n_do_fiscal_ecf_only_date(self):
+        """The date from which the company issues only e-CF: its own, or the DGII's general date."""
+        self.ensure_one()
+        return self.l10n_do_fiscal_ecf_only_from or DGII_ECF_ONLY_FROM
+
+    def _l10n_do_fiscal_contingency_days(self):
+        """The first and last day of the company's recorded contingency, or (False, False) without one.
+
+        A contingency counts only with the reference that identifies its declaration.
+        """
+        self.ensure_one()
+        start = (self.l10n_do_fiscal_contingency_reference or "").strip() and self.l10n_do_fiscal_contingency_start
+        if not start:
+            return False, False
+        return start, start + timedelta(days=CONTINGENCY_CALENDAR_DAYS - 1)
+
+    def _l10n_do_fiscal_b_series_refusal(self, document_date=None):
+        """Return why this company cannot number a B-series document today, or False when it can.
+
+        Every day the document touches counts: today and, when given, its date.
+        """
+        self.ensure_one()
+        ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
+        today = self._l10n_do_fiscal_today()
+        days = {today, document_date or today}
+        if max(days) < ecf_only_from:
+            return False
+        start, end = self._l10n_do_fiscal_contingency_days()
+        if start and all(start <= day <= end for day in days):
+            return False
+        if start and start <= today <= end:
+            return self.env._(
+                "This invoice is dated %(date)s, outside the DGII contingency recorded for %(start)s through %(end)s. "
+                "Change the invoice date to one of those days.",
+                date=format_date(self.env, document_date),
+                start=format_date(self.env, start),
+                end=format_date(self.env, end),
+            )
+        if today < ecf_only_from:
+            return self.env._(
+                "This invoice is dated %(date)s, and from %(ecf_only_from)s this company issues only electronic "
+                "invoices. Change the invoice date to a day before %(ecf_only_from)s.",
+                date=format_date(self.env, document_date),
+                ecf_only_from=format_date(self.env, ecf_only_from),
+            )
+        if start and today > end:
+            return self.env._(
+                "The DGII contingency declared on %(start)s covered documents through %(end)s, the 15 calendar days "
+                "the DGII allows, so this company issues only electronic invoices again. It numbers B-series documents "
+                "only during a new contingency that it declares in the DGII's Oficina Virtual because it technically "
+                "cannot issue e-CF, and that an accounting manager then records in Invoicing.",
+                start=format_date(self.env, start),
+                end=format_date(self.env, end),
+            )
+        return self.env._(
+            "From %(date)s this company issues only electronic invoices. It numbers B-series documents only during a "
+            "contingency that it declares in the DGII's Oficina Virtual because it technically cannot issue e-CF, "
+            "and that an accounting manager then records in Invoicing.",
+            date=format_date(self.env, ecf_only_from),
+        )
+
+    def _l10n_do_fiscal_b_series_allowed_through(self):
+        """The last Dominican day, from today on, on which the company numbers B-series documents dated that day.
+
+        Return False when it cannot today.
+        """
+        self.ensure_one()
+        if self._l10n_do_fiscal_b_series_refusal():
+            return False
+        ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
+        start, end = self._l10n_do_fiscal_contingency_days()
+        if self._l10n_do_fiscal_today() >= ecf_only_from:
+            return end
+        # Days before the date are allowed, and a contingency that starts by then carries on past it.
+        if start and start <= ecf_only_from <= end:
+            return end
+        return ecf_only_from - timedelta(days=1)
 
     def _l10n_do_fiscal_issues_ecf(self):
         """Whether the company issues e-CF, so its invoices propose an electronic type before a B series."""

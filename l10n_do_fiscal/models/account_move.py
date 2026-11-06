@@ -262,9 +262,37 @@ class AccountMove(models.Model):
             and self.l10n_latam_document_type_id in DocumentType._l10n_do_fiscal_b_document_types()
         )
 
+    @api.depends("invoice_date", "l10n_latam_document_type_id", "company_id")
+    def _compute_alerts(self):
+        return super()._compute_alerts()
+
     def _get_alerts(self):
         alerts = super()._get_alerts()
-        if self.state == "draft" and self._l10n_do_fiscal_is_b_invoice():
+        if (
+            self.state == "draft"
+            and self.move_type != "out_refund"
+            and self._l10n_do_fiscal_is_b_invoice()
+            and (
+                refusal := self.company_id._l10n_do_fiscal_b_series_refusal(
+                    # Confirming an undated invoice dates it today in Dominican time.
+                    self.invoice_date or self.company_id._l10n_do_fiscal_today()
+                )
+            )
+        ):
+            # The same refusal that confirming the invoice raises, shown before anyone tries.
+            alerts["l10n_do_fiscal_b_series_date"] = {"level": "danger", "message": refusal}
+            if action := self._l10n_do_fiscal_b_series_date_action():
+                alerts["l10n_do_fiscal_b_series_date"].update(
+                    action=action, action_text=self._l10n_do_fiscal_b_series_date_action_text()
+                )
+        # Asking a refused invoice for more B-series numbers would contradict its refusal.
+        if (
+            self.state == "draft"
+            and self._l10n_do_fiscal_is_b_invoice()
+            and not self.company_id._l10n_do_fiscal_b_series_refusal(
+                self.invoice_date or self.company_id._l10n_do_fiscal_today()
+            )
+        ):
             authorization = self.env["l10n_do_fiscal.ncf.authorization"]._l10n_do_fiscal_due_authorization(
                 self.company_id, self.l10n_latam_document_type_id
             )
@@ -318,7 +346,37 @@ class AccountMove(models.Model):
             raise ValidationError(self.env._("The NCF assigned to this invoice no longer matches it."))
         return number
 
-    def _l10n_do_fiscal_reserve_number(self):
+    def _l10n_do_fiscal_check_b_series_date(self, soft):
+        """Refuse a B-series invoice that the company's e-CF only date does not allow.
+
+        Odoo's auto-post cron and demo posting catch only UserError, so with `soft` a RedirectWarning would stop the
+        cron for every company.
+        """
+        refusal = self.company_id._l10n_do_fiscal_b_series_refusal(self.invoice_date)
+        if not refusal:
+            return
+        action = None if soft else self._l10n_do_fiscal_b_series_date_action()
+        if not action:
+            raise UserError(refusal)
+        raise RedirectWarning(refusal, action, self._l10n_do_fiscal_b_series_date_action_text())
+
+    def _l10n_do_fiscal_b_series_date_action(self):
+        """The window that records the company's date and contingency, when it can clear this invoice's refusal.
+
+        While today is allowed, the invoice's own date is at fault, and the window cannot change that.
+        """
+        if not self.env["l10n_do_fiscal.ecf.contingency"].has_access("create") or not (
+            self.company_id._l10n_do_fiscal_b_series_refusal()
+        ):
+            return None
+        action = self.env.ref("l10n_do_fiscal.action_ecf_contingency")._get_action_dict()
+        action["context"] = {"default_company_id": self.company_id.id, "l10n_do_fiscal_reload_on_save": True}
+        return action
+
+    def _l10n_do_fiscal_b_series_date_action_text(self):
+        return self.env._("Review the date and contingency")
+
+    def _l10n_do_fiscal_reserve_number(self, soft):
         """Reserve capacity and set the native LATAM number inside the posting transaction."""
         self.ensure_one()
         existing = self._l10n_do_fiscal_find_assigned_number()
@@ -335,14 +393,17 @@ class AccountMove(models.Model):
                 self.env._("Clear the manually entered document number before assigning an authorized B-series NCF.")
             )
         if not self.invoice_date:
-            self.invoice_date = fields.Date.context_today(self)
+            # Odoo refuses to post an auto-post move dated after the user's today even outside a soft post.
+            self.invoice_date = self.company_id._l10n_do_fiscal_b_series_default_date(soft or self.auto_post != "no")
 
         if self.move_type == "out_refund":
+            # The rule for a Nota de Crédito (B04) after the e-CF only date is unconfirmed, so the date does not gate it.
             if not self.reversed_entry_id.l10n_do_fiscal_ncf_number_id:
                 raise UserError(
                     self.env._("Post the original invoice with its B-series NCF before its Nota de Crédito (B04).")
                 )
         else:
+            self._l10n_do_fiscal_check_b_series_date(soft)
             self.partner_id._l10n_do_fiscal_check_buyer_policy(
                 self.l10n_latam_document_type_id,
                 self.currency_id,
@@ -490,7 +551,8 @@ class AccountMove(models.Model):
         candidates = b_invoices
         if soft:
             today = fields.Date.context_today(self)
-            candidates = candidates.filtered(lambda move: move.date <= today)
+            # Odoo dates an undated invoice today before it sets future moves aside, so that invoice always posts.
+            candidates = candidates.filtered(lambda move: not move.invoice_date or move.date <= today)
         reservations = {}
         for move in candidates:
             move._l10n_do_fiscal_check_post_permissions()
@@ -500,7 +562,7 @@ class AccountMove(models.Model):
             if not locked_move:
                 raise UserError(self.env._("This invoice is already being posted. Try again when it finishes."))
             locked_move.invalidate_recordset()
-            reservation = locked_move._l10n_do_fiscal_reserve_number()
+            reservation = locked_move._l10n_do_fiscal_reserve_number(soft)
             if reservation:
                 reservations[move.id] = reservation
 

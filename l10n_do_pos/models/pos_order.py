@@ -145,6 +145,13 @@ class PosOrder(models.Model):
             )
         return extra_data
 
+    def _generate_pos_order_invoice(self):
+        if not self.filtered(lambda order: order.l10n_do_pos_fiscal_family == "b"):
+            return super()._generate_pos_order_invoice()
+        # The company counts Dominican days. In Dominican time, a sale's invoice takes today in Santo Domingo, which
+        # the register checked, and Odoo posts it instead of setting it aside as dated after the user's today.
+        return super(PosOrder, self.with_context(tz="America/Santo_Domingo"))._generate_pos_order_invoice()
+
     def _prepare_invoice_vals(self):
         vals = super()._prepare_invoice_vals()
         b_orders = self.filtered(lambda order: order.l10n_do_pos_fiscal_family == "b")
@@ -152,17 +159,20 @@ class PosOrder(models.Model):
             return vals
         if len(self) != 1:
             raise UserError(self.env._("Invoice B-series POS sales one at a time."))
-        refusal = self.company_id._l10n_do_pos_b_series_refusal(fields.Date.context_today(self))
+        refusal = self.company_id._l10n_do_pos_b_series_refusal()
         if refusal and self._l10n_do_pos_is_return():
             raise UserError(
                 self.env._(
                     "From %(date)s this company issues only electronic invoices, so this register cannot issue a credit "
                     "note for a B-series sale. Issue it from the sale's invoice in Invoicing.",
-                    date=format_date(self.env, self.company_id.l10n_do_pos_ecf_only_from),
+                    date=format_date(self.env, self.company_id._l10n_do_fiscal_ecf_only_date()),
                 )
             )
         if refusal:
             raise UserError(refusal)
+        # The refusal above counts Dominican days. In the Dominican time zone that the invoice generator sets, this is
+        # today in Santo Domingo.
+        vals["invoice_date"] = self.company_id._l10n_do_fiscal_b_series_default_date()
         if self._l10n_do_pos_is_return():
             originals = self.lines.refunded_orderline_id.order_id
             # A cashier cannot read NCF assignments; the order's NCF field reads them as superuser.

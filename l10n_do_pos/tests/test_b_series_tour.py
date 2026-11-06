@@ -1,7 +1,9 @@
 """Browser tour for a B-series register on Odoo 20."""
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
+from freezegun import freeze_time
 from lxml import etree
 from odoo import Command, fields
 from odoo.addons.l10n_do_fiscal.tests.common import fake_taxpayer_directory
@@ -10,6 +12,9 @@ from odoo.tests import new_test_user, tagged
 from odoo.tools import BinaryBytes
 
 from .common import BSeriesPosCommon
+
+# Noon in Santo Domingo: an order's invoice takes the date of the user's time zone, which may be UTC.
+NOON = "2026-11-20 16:00:00"
 
 
 @tagged("post_install", "-at_install")
@@ -228,73 +233,217 @@ class BSeriesPosTourTests(BSeriesPosCommon):
     def _days_ago(self, days):
         return fields.Date.context_today(self.main_pos_config) - timedelta(days=days)
 
+    @freeze_time(NOON)
     def test_a_b_series_register_sells_until_the_ecf_only_date(self):
-        self.main_pos_config.company_id.l10n_do_pos_ecf_only_from = self._days_ago(-1)
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = self._days_ago(-1)
         self.main_pos_config.open_ui()
         self.assertEqual(self._sync("b-before-ecf").l10n_do_pos_fiscal_number, "B0200000001")
 
+    @freeze_time(NOON)
     def test_from_the_ecf_only_date_a_b_series_register_needs_a_declared_contingency(self):
         company = self.main_pos_config.company_id
-        company.l10n_do_pos_ecf_only_from = self._days_ago(0)
+        company.l10n_do_fiscal_ecf_only_from = self._days_ago(0)
         with self.assertRaisesRegex(UserError, "this company issues only electronic invoices") as refusal:
             self.main_pos_config.open_ui()
         self.assertNotIsInstance(refusal.exception, RedirectWarning)
-        # A cashier is refused too; a date a month back keeps the cashier's time zone away from the boundary.
-        company.l10n_do_pos_ecf_only_from = self._days_ago(30)
         with self.assertRaisesRegex(UserError, "this company issues only electronic invoices"):
             self.main_pos_config.with_user(self.pos_user).open_ui()
         self.assertFalse(self.main_pos_config.current_session_id)
         self.assertEqual(self.authorizations["l10n_do_fiscal.b02_ncf"].next_number, 1)
 
+    @freeze_time(NOON)
     def test_a_declared_contingency_lets_a_b_series_register_sell_for_15_calendar_days(self):
         company = self.main_pos_config.company_id
         company.write(
             {
-                "l10n_do_pos_ecf_only_from": self._days_ago(30),
-                "l10n_do_pos_contingency_start": self._days_ago(15),
-                "l10n_do_pos_contingency_reference": "OFV contingencia total",
+                "l10n_do_fiscal_ecf_only_from": self._days_ago(30),
+                "l10n_do_fiscal_contingency_start": self._days_ago(15),
+                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
             }
         )
         # Today is the 16th calendar day of the contingency.
-        with self.assertRaisesRegex(UserError, "covered sales through"):
+        with self.assertRaisesRegex(UserError, "covered documents through"):
             self.main_pos_config.open_ui()
 
         # Today is its 15th calendar day.
-        company.l10n_do_pos_contingency_start = self._days_ago(14)
+        company.l10n_do_fiscal_contingency_start = self._days_ago(14)
         self.main_pos_config.open_ui()
         self.assertEqual(self._sync("b-in-contingency").l10n_do_pos_fiscal_number, "B0200000001")
 
         # The session stays open after the contingency ends, and the next sale is refused.
-        company.l10n_do_pos_contingency_start = self._days_ago(15)
-        with self.assertRaisesRegex(UserError, "covered sales through"), self.env.cr.savepoint():
+        company.l10n_do_fiscal_contingency_start = self._days_ago(15)
+        with self.assertRaisesRegex(UserError, "covered documents through"), self.env.cr.savepoint():
             self._sync("b-after-contingency")
         self.assertFalse(self.env["pos.order"].search([("uuid", "=", "b-after-contingency")]))
         self.assertEqual(self.authorizations["l10n_do_fiscal.b02_ncf"].next_number, 2)
 
+    @freeze_time(NOON)
     def test_from_the_ecf_only_date_a_b_series_return_goes_to_the_back_office(self):
         self.main_pos_config.open_ui()
         sale = self._sync("b-sale-before-ecf")
-        self.main_pos_config.company_id.l10n_do_pos_ecf_only_from = self._days_ago(0)
-        final_consumer = self.main_pos_config.company_id.l10n_do_final_consumer_partner_id
-        with (
-            self.assertRaisesRegex(UserError, "Issue it from the sale's invoice in Invoicing"),
-            self.env.cr.savepoint(),
-        ):
-            self._sync("b-return-after-ecf", qty=-1, partner=final_consumer, refunded_line=sale.lines)
-        self.assertFalse(self.env["pos.order"].search([("uuid", "=", "b-return-after-ecf")]))
+        company = self.main_pos_config.company_id
+        final_consumer = company.l10n_do_final_consumer_partner_id
+        window_over = {
+            "l10n_do_fiscal_contingency_start": self._days_ago(15),
+            "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+        }
+        company.l10n_do_fiscal_ecf_only_from = self._days_ago(0)
+        for uuid, values in (("b-return-after-ecf", {}), ("b-return-after-window", window_over)):
+            company.write(values)
+            with (
+                self.assertRaisesRegex(UserError, "Issue it from the sale's invoice in Invoicing"),
+                self.env.cr.savepoint(),
+            ):
+                self._sync(uuid, qty=-1, partner=final_consumer, refunded_line=sale.lines)
+            self.assertFalse(self.env["pos.order"].search([("uuid", "=", uuid)]))
         self.assertEqual(self.authorizations["l10n_do_fiscal.b04_ncf"].next_number, 1)
+
+    @freeze_time(NOON)
+    def test_inside_a_contingency_a_b_series_register_returns_a_sale(self):
+        self.main_pos_config.open_ui()
+        sale = self._sync("b-sale-before-ecf")
+        company = self.main_pos_config.company_id
+        company.write(
+            {
+                "l10n_do_fiscal_ecf_only_from": self._days_ago(30),
+                "l10n_do_fiscal_contingency_start": self._days_ago(3),
+                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+            }
+        )
+        refund = self._sync(
+            "b-return-in-contingency",
+            qty=-1,
+            partner=company.l10n_do_final_consumer_partner_id,
+            refunded_line=sale.lines,
+        )
+        self.assertEqual(refund.l10n_do_pos_fiscal_number, "B0400000001")
+
+    @freeze_time(NOON)
+    def test_a_b_series_register_sells_on_the_day_a_contingency_starts(self):
+        self.main_pos_config.company_id.write(
+            {
+                "l10n_do_fiscal_ecf_only_from": self._days_ago(30),
+                "l10n_do_fiscal_contingency_start": self._days_ago(0),
+                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+            }
+        )
+        self.main_pos_config.open_ui()
+        self.assertEqual(self._sync("b-on-start-day").l10n_do_pos_fiscal_number, "B0200000001")
+
+    def test_with_no_time_zone_a_b_series_sale_takes_the_dominican_date(self):
+        self.env.user.tz = False
+        company = self.main_pos_config.company_id
+        company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 1)
+        # 21:00 on 31 October in Santo Domingo.
+        with freeze_time("2026-11-01 01:00:00"):
+            self.main_pos_config.open_ui()
+            order = self._sync("b-evening-before")
+        self.assertEqual(order.l10n_do_pos_fiscal_number, "B0200000001")
+        self.assertEqual(order.account_move.invoice_date, date(2026, 10, 31))
 
     def test_a_contingency_counts_only_with_its_oficina_virtual_reference(self):
         company = self.main_pos_config.company_id
         company.write(
-            {"l10n_do_pos_ecf_only_from": self._days_ago(30), "l10n_do_pos_contingency_start": self._days_ago(0)}
+            {"l10n_do_fiscal_ecf_only_from": self._days_ago(30), "l10n_do_fiscal_contingency_start": self._days_ago(0)}
         )
         for reference in (False, "  "):
-            company.l10n_do_pos_contingency_reference = reference
+            company.l10n_do_fiscal_contingency_reference = reference
             with self.assertRaisesRegex(UserError, "this company issues only electronic invoices"):
                 self.main_pos_config.open_ui()
 
-    def test_an_accountant_without_settings_rights_records_the_contingency(self):
+    def test_without_a_date_of_its_own_a_register_uses_the_dgii_general_date(self):
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = False
+        with freeze_time(NOON):
+            with self.assertRaisesRegex(UserError, "From 11/15/2026 this company issues only electronic invoices"):
+                self.main_pos_config.with_user(self.pos_user).open_ui()
+            self.assertFalse(self.main_pos_config.current_session_id)
+        # Noon on 14 November in Santo Domingo.
+        with freeze_time("2026-11-14 16:00:00"):
+            self.main_pos_config.open_ui()
+            self.assertEqual(self._sync("b-before-the-general-date").l10n_do_pos_fiscal_number, "B0200000001")
+
+    def test_a_company_without_e_cf_does_not_send_the_cashier_to_an_e_series_register(self):
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = date(2020, 1, 1)
+        with self.assertRaises(UserError) as refusal:
+            self.main_pos_config.open_ui()
+        self.assertNotIn("E-series register", refusal.exception.args[0])
+
+    def test_a_register_without_a_fiscal_series_still_loads_the_last_b_series_day(self):
+        # Its earlier B-series sales are returned as B-series, so it checks the same day before payment.
+        self.main_pos_config.l10n_do_pos_fiscal_family = False
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = date(2099, 1, 1)
+        self.main_pos_config.open_ui()
+        data = self.main_pos_config.current_session_id.load_data({"models": ["pos.config"], "only_records": True})
+        self.assertEqual(data["pos.config"][0]["_l10n_do_pos_b_series_through"], "2098-12-31")
+
+    def test_a_cashier_behind_dominican_time_is_stopped_on_a_b01_authorization_expired_in_santo_domingo(self):
+        self.authorizations["l10n_do_fiscal.b01_ncf"].action_suspend()
+        with freeze_time("2026-10-20 16:00:00"):
+            authorization = self.env["l10n_do_fiscal.ncf.authorization"].create(
+                {
+                    "company_id": self.main_pos_config.company_id.id,
+                    "document_type_id": self.env.ref("l10n_do_fiscal.b01_ncf").id,
+                    "sequence_start": 1001,
+                    "sequence_end": 1100,
+                    "authorized_on": "2020-01-01",
+                    "valid_through": "2026-10-31",
+                    "authority_reference": "DGII-TEST",
+                }
+            )
+            authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
+            authorization.action_activate()
+        self.pos_user.tz = "America/Los_Angeles"
+        # 00:30 on 1 November in Santo Domingo, 20:30 on 31 October in Los Angeles: the invoice takes 1 November.
+        with freeze_time("2026-11-01 04:30:00"):
+            self.assertIn("B01", self.main_pos_config.with_user(self.pos_user)._l10n_do_pos_unnumbered_documents())
+
+    def test_the_register_loads_the_last_day_it_can_number_b_series_sales(self):
+        company = self.main_pos_config.company_id
+
+        def through():
+            data = self.main_pos_config.current_session_id.load_data({"models": ["pos.config"], "only_records": True})
+            return data["pos.config"][0]["_l10n_do_pos_b_series_through"]
+
+        with freeze_time(NOON):
+            company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 25)
+            self.main_pos_config.open_ui()
+            self.assertEqual(through(), "2026-11-24")
+            # A session opened earlier loads False once today is refused, and the register stops every sale.
+            company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 20)
+            self.assertFalse(through())
+
+    def test_a_sale_after_the_last_b_series_day_is_stopped_before_payment(self):
+        self.main_pos_config.with_user(self.pos_user).open_ui()
+        # The session loaded a last B-series day that has passed in Santo Domingo, whatever the real date.
+        with patch.object(
+            type(self.env["res.company"]), "_l10n_do_fiscal_b_series_allowed_through", lambda company: date(2026, 1, 1)
+        ):
+            self.start_pos_tour(
+                "l10n_do_pos_sale_after_the_last_b_series_day_is_stopped", pos_config=self.main_pos_config
+            )
+        self.assertFalse(
+            self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id), ("state", "!=", "draft")])
+        )
+
+    def test_a_register_user_behind_dominican_time_sells_on_a_contingencys_first_day(self):
+        company = self.main_pos_config.company_id
+        self.env.user.tz = "America/Los_Angeles"
+        company.write(
+            {
+                "l10n_do_fiscal_ecf_only_from": date(2026, 10, 1),
+                "l10n_do_fiscal_contingency_start": date(2026, 11, 20),
+                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+            }
+        )
+        # 00:30 on the 20th in Santo Domingo, the contingency's first day, and 20:30 on the 19th in Los Angeles.
+        with freeze_time("2026-11-20 04:30:00"):
+            self.main_pos_config.open_ui()
+            order = self._sync("b-first-contingency-day")
+        self.assertEqual(order.l10n_do_pos_fiscal_number, "B0200000001")
+        self.assertEqual(order.account_move.invoice_date, date(2026, 11, 20))
+        self.assertEqual(order.account_move.state, "posted")
+
+    def test_the_date_the_accountant_records_opens_the_register_for_the_cashier(self):
         company = self.main_pos_config.company_id
         accountant = new_test_user(
             self.env,
@@ -303,14 +452,7 @@ class BSeriesPosTourTests(BSeriesPosCommon):
             company_id=company.id,
             company_ids=[Command.set(company.ids)],
         )
-        self.assertFalse(accountant.has_group("base.group_erp_manager"))
-        with self.assertRaises(AccessError):
-            company.with_user(accountant).l10n_do_pos_contingency_reference = "OFV contingencia total"
-        window = self.env["l10n_do_pos.ecf.contingency"]
-        menu = self.env.ref("l10n_do_pos.menu_ecf_contingency")
-        self.assertEqual(menu.with_user(accountant)._filter_visible_menus(), menu)
-        self.assertFalse(menu.with_user(self.pos_user)._filter_visible_menus())
-        # A week back keeps the cashier's time zone away from the contingency's first day.
+        window = self.env["l10n_do_fiscal.ecf.contingency"]
         values = {
             "ecf_only_from": self._days_ago(30),
             "contingency_start": self._days_ago(7),
@@ -319,11 +461,5 @@ class BSeriesPosTourTests(BSeriesPosCommon):
         with self.assertRaises(AccessError):
             window.with_user(self.pos_user).create(values)
         window.with_user(accountant).create(values).action_save()
-        self.assertEqual(company.l10n_do_pos_contingency_reference, "OFV contingencia total")
         self.main_pos_config.with_user(self.pos_user).open_ui()
         self.assertEqual(self.main_pos_config.current_session_id.l10n_do_pos_fiscal_family, "b")
-        # The window opens with what was recorded and asks for both values of the declaration.
-        self.assertEqual(window.with_user(accountant).create({}).contingency_start, self._days_ago(7))
-        arch = etree.fromstring(window.get_view()["arch"])
-        (reference,) = arch.xpath("//field[@name='contingency_reference']")
-        self.assertEqual(reference.get("required"), "contingency_start")

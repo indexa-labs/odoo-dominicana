@@ -61,8 +61,10 @@ msgid ""
 "Accounting managers can open the native setup form from **Invoicing → "
 "Configuration → Dominican Republic (DGII) → Dominican Accounting Setup**, or "
 "from the Dominican Republic (DGII) settings block. It shows the company name "
-"and RNC, with actions to review payment journals and register NCF "
-"authorizations. Each action opens the relevant Odoo form. On a new sales "
+"and RNC, with actions to review payment journals, register NCF "
+"authorizations, and review the e-CF only date. Its e-CF only date row says "
+"from when the company issues only e-CF, and whether it can number B-series "
+"documents today. Each action opens the relevant Odoo form. On a new sales "
 "journal, Odoo's own setup card also offers **Set Up NCF Invoicing**; an "
 "installed e-CF add-on retains its electronic-invoicing action.\n"
 "\n"
@@ -73,6 +75,57 @@ msgid ""
 "the sequence and does not create or post an invoice. This setup screen "
 "reports saved configuration; it does not certify DGII eligibility or by "
 "itself establish that live invoicing is ready.\n"
+"\n"
+"## From the e-CF only date\n"
+"\n"
+"A company numbers Facturas de Crédito Fiscal (B01) and Facturas de Consumo "
+"(B02) before its e-CF only date, the date from which it issues only e-CF. "
+"Without a date of its own, a company uses the DGII's general date, 15 "
+"November 2026, when the extension for small, micro, and unclassified "
+"taxpayers ends. Taxpayers classified as Grandes Locales and Medianos issue "
+"only e-CF from 1 November 2026, so an accounting manager of such a company "
+"records that date in **Invoicing › Configuration › Dominican Republic (DGII) "
+"› e-CF Only Date and Contingency**, or with **Review e-CF Only Date** on the "
+"Dominican accounting setup. Confirm the company's date with the DGII or its "
+"accountant. Each company has its own date: a branch does not read its "
+"parent's, because a branch can hold its own RNC and authorizations. "
+"Recording the date and the contingency needs the Accounting Administrator "
+"role, so a billing user or a cashier cannot change them.\n"
+"\n"
+"Confirming a B01 or B02, in Invoicing or at a B-series register, is allowed "
+"while today, in Dominican time, and the invoice date both fall before the "
+"date. From the date on, both days must fall inside a recorded contingency, "
+"so an invoice dated before the contingency and posted during it is refused, "
+"and so is one dated inside a contingency and posted after it. The refusal "
+"comes before any number is taken. A draft invoice that would be refused "
+"shows the same message at its top, before anyone confirms it. When today "
+"itself is not allowed, an accounting manager who confirms the invoice gets a "
+"button that opens the window for the invoice's company; when only the "
+"invoice's date is at fault, the message says which days the invoice can "
+"take. Outside a contingency, the message says that the company issues only e-"
+"CF, and that it numbers B-series documents only during a contingency it "
+"declared because it technically cannot issue e-CF. Invoices that already "
+"hold an NCF, their payments, closing a register's session, credit notes "
+"(B04) in Invoicing, and vendor bills are not affected.\n"
+"\n"
+"When the company cannot issue e-CF, declare the contingency in the Oficina "
+"Virtual (**Facturación Electrónica › Contingencia FE › Declaración Entrada "
+"en Contingencia**). Then record, under **DGII contingency** in the same "
+"window, its start date and the reference that identifies it in the Oficina "
+"Virtual's **Histórico de Contingencias**; a contingency counts only with "
+"both. Odoo then numbers B01 and B02 from the start date through its 15th "
+"calendar day, the most the DGII allows (Decreto 587-24, article 40). When "
+"the company can issue e-CF again, declare the exit in the Oficina Virtual "
+"(**Declaración Salida de Contingencia**) and clear the start date and the "
+"reference. Within 30 calendar days of the exit, the DGII requires the e-CF "
+"that replace the B-series invoices issued during the contingency; this add-"
+"on does not send them.\n"
+"\n"
+"A recurring B invoice whose automatic posting is refused stays in draft with "
+"a note in its chatter, and Odoo does not try to post it again. Automatic "
+"invoicing after an online payment can take the payment and then have its "
+"invoice refused, so a company that invoices automatically records its "
+"contingency ahead of time.\n"
 "\n"
 "## Installing on a database with data\n"
 "\n"
@@ -247,8 +300,10 @@ msgstr ""
 "configuración nativo de Odoo desde **Facturación → Configuración → República "
 "Dominicana (DGII) → Configurar la contabilidad dominicana**, o desde el "
 "bloque República Dominicana (DGII) de los ajustes. Muestra el nombre y el "
-"RNC de la empresa, con acciones para revisar los diarios de cobro y pago y "
-"para registrar autorizaciones de NCF. Cada acción abre el formulario de Odoo "
+"RNC de la empresa, con acciones para revisar los diarios de cobro y pago, "
+"registrar autorizaciones de NCF y revisar la fecha de solo e-CF. Su fila "
+"**Fecha de solo e-CF** dice desde cuándo la empresa emite solo e-CF y si hoy "
+"puede numerar facturas de la serie B. Cada acción abre el formulario de Odoo "
 "que corresponde. En un diario de ventas nuevo, la tarjeta de configuración "
 "propia de Odoo también ofrece **Configurar facturación con NCF**; un módulo "
 "de e-CF instalado conserva su acción de facturación electrónica.\n"
@@ -261,6 +316,63 @@ msgstr ""
 "registra ninguna factura. Esta pantalla de configuración muestra lo que está "
 "guardado; no certifica que la empresa esté habilitada ante la DGII ni "
 "demuestra por sí sola que la facturación en vivo esté lista.\n"
+"\n"
+"## Desde la fecha de solo e-CF\n"
+"\n"
+"Una empresa numera Facturas de Crédito Fiscal (B01) y Facturas de Consumo "
+"(B02) antes de su fecha de solo e-CF, la fecha desde la que emite solo e-CF. "
+"Sin una fecha propia, una empresa usa la fecha general de la DGII, el 15 de "
+"noviembre de 2026, cuando termina la prórroga para los contribuyentes "
+"pequeños, micro y no clasificados. Los contribuyentes clasificados como "
+"Grandes Locales y Medianos emiten solo e-CF desde el 1 de noviembre de 2026, "
+"así que una persona administradora de contabilidad de una de esas empresas "
+"registra esa fecha en **Facturación › Configuración › República Dominicana "
+"(DGII) › Fecha de solo e-CF y contingencia**, o con **Revisar la fecha de "
+"solo e-CF** en la configuración contable dominicana. Confirma la fecha de tu "
+"empresa con la DGII o con tu contador. Cada empresa tiene su propia fecha: "
+"una sucursal no lee la de su empresa principal, porque una sucursal puede "
+"tener su propio RNC y sus propias autorizaciones. Para registrar la fecha y "
+"la contingencia necesitas el rol Administrador de Contabilidad, así que un "
+"usuario de facturación o un cajero no puede cambiarlas.\n"
+"\n"
+"Puedes confirmar una B01 o una B02, en Facturación o en una caja de la serie "
+"B, mientras hoy, en hora dominicana, y la fecha de la factura sean "
+"anteriores a la fecha de solo e-CF. Desde esa fecha, ambos días tienen que "
+"estar dentro de una contingencia registrada, así que Odoo rechaza una "
+"factura con fecha anterior a la contingencia que confirmas durante ella, y "
+"también una con fecha dentro de la contingencia que confirmas después. El "
+"rechazo llega antes de tomar cualquier número. Una factura en borrador que "
+"Odoo rechazaría muestra el mismo mensaje arriba, antes de que alguien la "
+"confirme. Cuando hoy no está permitido, a una persona administradora de "
+"contabilidad que confirma la factura le aparece un botón que abre la ventana "
+"de la empresa de esa factura. Cuando el problema es solo la fecha de la "
+"factura, el mensaje dice qué días puede tener. Fuera de una contingencia, el "
+"mensaje dice que la empresa solo emite e-CF y que numera facturas de la "
+"serie B solo durante una contingencia que declaró porque técnicamente no "
+"puede emitir e-CF. No cambian las facturas que ya tienen NCF, sus pagos, el "
+"cierre de la sesión de una caja, las notas de crédito (B04) en Facturación "
+"ni las facturas de suplidores.\n"
+"\n"
+"Cuando la empresa no pueda emitir e-CF, declara la contingencia en la "
+"Oficina Virtual (**Facturación Electrónica › Contingencia FE › Declaración "
+"Entrada en Contingencia**). Luego registra en **Contingencia ante la DGII**, "
+"en la misma ventana, su fecha de inicio y la referencia que la identifica en "
+"el **Histórico de Contingencias** de la Oficina Virtual; una contingencia "
+"solo cuenta con ambos datos. Odoo numera entonces las B01 y B02 desde la "
+"fecha de inicio hasta su día calendario 15, el máximo que permite la DGII "
+"(Decreto 587-24, artículo 40). Cuando la empresa pueda emitir e-CF de nuevo, "
+"declara la salida en la Oficina Virtual (**Declaración Salida de "
+"Contingencia**) y borra la fecha de inicio y la referencia. En los 30 días "
+"calendario siguientes a la salida, la DGII exige los e-CF que reemplazan las "
+"facturas de la serie B emitidas durante la contingencia; este módulo no los "
+"envía.\n"
+"\n"
+"Una factura B recurrente que Odoo no puede confirmar de forma automática se "
+"queda en borrador con una nota en su historial, y Odoo no intenta "
+"confirmarla otra vez. Con la facturación automática después de un pago en "
+"línea, tu cliente puede pagar y Odoo rechazar luego la factura, así que una "
+"empresa que factura de forma automática tiene que registrar su contingencia "
+"con tiempo.\n"
 "\n"
 "## Instalación en una base de datos con datos\n"
 "\n"
@@ -976,6 +1088,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_res_company
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__company_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__company_id
@@ -1093,6 +1206,12 @@ msgstr ""
 "venta."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_start
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_start
+msgid "Contingency start"
+msgstr "Inicio de la contingencia"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__04
 msgid "Correction of the information"
 msgstr "Corrección de la información"
@@ -1109,6 +1228,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__create_uid
@@ -1117,6 +1237,7 @@ msgstr "Creado por"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__create_date
@@ -1170,6 +1291,16 @@ msgstr "Estado en la DGII"
 #: model:ir.module.module,shortdesc:base.module_l10n_do_fiscal
 msgid "DGII Taxes and NCF"
 msgstr "Impuestos DGII y NCF"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid "DGII contingency"
+msgstr "Contingencia ante la DGII"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__general_ecf_only_from
+msgid "DGII general date"
+msgstr "Fecha general de la DGII"
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_dgii_report
@@ -1237,6 +1368,11 @@ msgid "Directory Lists Another Regime"
 msgstr "El directorio indica otro régimen"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid "Discard"
+msgstr "Descartar"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__display_name
@@ -1249,6 +1385,7 @@ msgstr "El directorio indica otro régimen"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_attachment__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__display_name
@@ -1341,6 +1478,11 @@ msgstr "Descargar TXT"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Draft"
 msgstr "Borrador"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__ecf_only_status
+msgid "Ecf Only Status"
+msgstr "Estado de la fecha de solo e-CF"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
@@ -1576,6 +1718,31 @@ msgid "From"
 msgstr "Desde"
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid ""
+"From %(date)s this company issues only electronic invoices. It numbers B-"
+"series documents only during a contingency that it declares in the DGII's "
+"Oficina Virtual because it technically cannot issue e-CF, and that an "
+"accounting manager then records in Invoicing."
+msgstr ""
+"Desde el %(date)s esta empresa solo emite facturas electrónicas. Solo numera "
+"facturas de la serie B durante una contingencia que declara en la Oficina "
+"Virtual de la DGII porque técnicamente no puede emitir e-CF, y que luego una "
+"persona administradora de contabilidad registra en Facturación."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__ecf_only_from
+msgid ""
+"From this date, you can number B-series invoices, in Invoicing and at "
+"registers, only during a DGII contingency recorded here. Leave it empty to "
+"use the DGII's general date."
+msgstr ""
+"Desde esta fecha, solo puedes numerar facturas de la serie B, en Facturación "
+"y en las cajas, durante una contingencia ante la DGII registrada aquí. "
+"Déjala vacía para usar la fecha general de la DGII."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__gift
 msgid "Gift voucher or certificate"
 msgstr "Bono o certificado de regalo"
@@ -1622,6 +1789,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_attachment__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__id
@@ -1689,6 +1857,15 @@ msgstr "Icono"
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_icon
 msgid "Icon to indicate an exception activity."
 msgstr "Icono que indica una actividad de excepción."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
+msgid ""
+"Identifies the declaration in the Oficina Virtual's contingency history."
+msgstr ""
+"Identifica la declaración en el Histórico de Contingencias de la Oficina "
+"Virtual."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
@@ -1803,6 +1980,7 @@ msgstr "Número final"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__write_uid
@@ -1811,6 +1989,7 @@ msgstr "Última actualización por"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup__write_date
@@ -2059,6 +2238,12 @@ msgstr ""
 "dato."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
+msgid "Oficina Virtual reference"
+msgstr "Referencia en la Oficina Virtual"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__07
 msgid "Omission of products"
 msgstr "Omisión de productos"
@@ -2262,6 +2447,17 @@ msgstr ""
 "Concilia el pago existente con esta factura antes de registrar otro pago."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid ""
+"Record the contingency you declared in the Oficina Virtual. You can number B-"
+"series invoices, in Invoicing and at registers, for 15 calendar days from "
+"its start."
+msgstr ""
+"Registra la contingencia que declaraste en la Oficina Virtual. Puedes "
+"numerar facturas de la serie B, en Facturación y en las cajas, durante 15 "
+"días calendario desde su inicio."
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Register Authorization"
 msgstr "Registrar autorización"
@@ -2378,6 +2574,17 @@ msgstr ""
 "autorizaciones de NCF."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "Review e-CF Only Date"
+msgstr "Revisar la fecha de solo e-CF"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Review the date and contingency"
+msgstr "Revisar la fecha y la contingencia"
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
@@ -2415,6 +2622,11 @@ msgstr "Contabilidad de ventas"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
 msgid "Sales and Purchases"
 msgstr "Ventas y compras"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid "Save"
+msgstr "Guardar"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
@@ -2572,6 +2784,24 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid ""
+"The DGII contingency declared on %(start)s covered documents through "
+"%(end)s, the 15 calendar days the DGII allows, so this company issues only "
+"electronic invoices again. It numbers B-series documents only during a new "
+"contingency that it declares in the DGII's Oficina Virtual because it "
+"technically cannot issue e-CF, and that an accounting manager then records "
+"in Invoicing."
+msgstr ""
+"La contingencia ante la DGII declarada el %(start)s cubrió las facturas "
+"hasta el %(end)s, los 15 días calendario que permite la DGII, así que esta "
+"empresa vuelve a emitir solo facturas electrónicas. Solo numera facturas de "
+"la serie B durante una nueva contingencia que declara en la Oficina Virtual "
+"de la DGII porque técnicamente no puede emitir e-CF, y que luego una persona "
+"administradora de contabilidad registra en Facturación."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ir_attachment.py:0
 msgid ""
 "The DGII evidence is being changed. Try again when the other operation "
@@ -2685,6 +2915,25 @@ msgstr "La secuencia autorizada debe estar entre 1 y 99,999,999."
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The company RNC must have 9 digits."
 msgstr "El RNC de la empresa debe tener 9 dígitos."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__general_ecf_only_from
+msgid ""
+"The date the DGII set for small, micro, and unclassified taxpayers. A "
+"company without a date of its own issues only e-CF from it."
+msgstr ""
+"La fecha que la DGII fijó para los contribuyentes pequeños, micro y no "
+"clasificados. Una empresa sin fecha propia emite solo e-CF desde ella."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_start
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_start
+msgid ""
+"The day the company declared, in the Oficina Virtual, that it cannot issue e-"
+"CF."
+msgstr ""
+"El día en que la empresa declaró en la Oficina Virtual que no puede emitir e-"
+"CF."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2976,6 +3225,29 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid ""
+"This invoice is dated %(date)s, and from %(ecf_only_from)s this company "
+"issues only electronic invoices. Change the invoice date to a day before "
+"%(ecf_only_from)s."
+msgstr ""
+"Esta factura tiene fecha del %(date)s, y desde el %(ecf_only_from)s esta "
+"empresa solo emite facturas electrónicas. Cambia la fecha de la factura a un "
+"día anterior al %(ecf_only_from)s."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid ""
+"This invoice is dated %(date)s, outside the DGII contingency recorded for "
+"%(start)s through %(end)s. Change the invoice date to one of those days."
+msgstr ""
+"Esta factura tiene fecha del %(date)s, fuera de la contingencia ante la DGII "
+"registrada del %(start)s al %(end)s. Cambia la fecha de la factura a uno de "
+"esos días."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
 "This invoice was posted without a B-series assignment. Do not issue another "
@@ -3174,6 +3446,22 @@ msgid "Year"
 msgstr "Año"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid ""
+"You can number B-series invoices, in Invoicing and at registers, before your "
+"company's e-CF only date. Without a date of its own, your company uses the "
+"DGII's general date. Taxpayers classified as Grandes Locales and Medianos "
+"issue only e-CF from 1 November 2026, so record that date if your company is "
+"one of them. Confirm your company's date with the DGII or your accountant."
+msgstr ""
+"Puedes numerar facturas de la serie B, en Facturación y en las cajas, antes "
+"de la fecha de solo e-CF de tu empresa. Sin una fecha propia, tu empresa usa "
+"la fecha general de la DGII. Los contribuyentes clasificados como Grandes "
+"Locales y Medianos emiten solo e-CF desde el 1 de noviembre de 2026, así que "
+"registra esa fecha si tu empresa es uno de ellos. Confirma la fecha de tu "
+"empresa con la DGII o con tu contador."
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "You cannot post invoices or assign a fiscal number."
@@ -3189,6 +3477,59 @@ msgstr "Tasa cero"
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "and %s more"
 msgstr "y %s más"
+
+#. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_ecf_contingency
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_ecf_contingency
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid "e-CF Only Date and Contingency"
+msgstr "Fecha de solo e-CF y contingencia"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_form
+msgid "e-CF only date"
+msgstr "Fecha de solo e-CF"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ecf_contingency
+msgid "e-CF only date and DGII contingency"
+msgstr "Fecha de solo e-CF y contingencia ante la DGII"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__ecf_only_from
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_ecf_only_from
+msgid "e-CF only from"
+msgstr "Solo e-CF desde"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "e-CF only from %(date)s"
+msgstr "La empresa emitirá solo e-CF desde el %(date)s."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "e-CF only from %(date)s, the DGII's general date"
+msgstr ""
+"La empresa emitirá solo e-CF desde el %(date)s, la fecha general de la DGII."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid ""
+"e-CF only since %(date)s. B-series only during a recorded DGII contingency."
+msgstr ""
+"Desde el %(date)s, la empresa solo emite e-CF. Numera facturas de la serie B "
+"solo durante una contingencia registrada."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup.py:0
+msgid "e-CF only since %(date)s. DGII contingency through %(end)s."
+msgstr ""
+"Desde el %(date)s, la empresa solo emite e-CF. Por la contingencia "
+"registrada, numera facturas de la serie B hasta el %(end)s."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form

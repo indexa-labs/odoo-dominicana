@@ -1,5 +1,9 @@
+from datetime import date
+
+from odoo import Command
 from odoo.exceptions import ValidationError
 from odoo.tests.common import HttpCase, TransactionCase, tagged
+from odoo.tools import BinaryBytes
 
 
 @tagged("post_install", "-at_install")
@@ -171,3 +175,55 @@ class DominicanSetupTourTests(HttpCase):
         )
         self.assertFalse(authorization.authority_reference)
         self.assertFalse(authorization.evidence_file)
+
+    def test_a_grande_local_records_its_ecf_only_date_from_the_setup(self):
+        self.start_tour(
+            "/odoo/action-l10n_do_fiscal.action_l10n_do_fiscal_setup",
+            "l10n_do_fiscal_setup_record_ecf_only_date",
+            login="admin",
+        )
+        self.assertEqual(self.company.l10n_do_fiscal_ecf_only_from, date(2026, 11, 1))
+        setup = self.env["l10n_do_fiscal.setup"].create({"company_id": self.company.id})
+        self.assertEqual(
+            setup.ecf_only_status, "e-CF only since 11/01/2026. B-series only during a recorded DGII contingency."
+        )
+
+    def test_a_manager_clears_a_refused_draft_by_recording_a_contingency_from_its_alert(self):
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 1)
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        authorization = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": b01.id,
+                "sequence_start": 1,
+                "sequence_end": 100,
+                "authorized_on": "2020-01-01",
+                "valid_through": "2099-12-31",
+                "authority_reference": "DGII-TEST",
+            }
+        )
+        authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
+        authorization.action_activate()
+        buyer = self.env["res.partner"].create({"name": "Cliente con RNC", "vat": "101000007"})
+        product = self.env["product.product"].create({"name": "Consultoría", "type": "service"})
+        invoice = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": buyer.id,
+                    "invoice_date": self.company._l10n_do_fiscal_today(),
+                    "l10n_latam_document_type_id": b01.id,
+                    "invoice_line_ids": [Command.create({"product_id": product.id, "price_unit": 1000})],
+                }
+            )
+        )
+
+        self.start_tour(
+            f"/odoo/action-account.action_move_out_invoice_type/{invoice.id}",
+            "l10n_do_fiscal_draft_alert_records_a_contingency",
+            login="admin",
+        )
+        self.assertEqual(self.company.l10n_do_fiscal_contingency_start, self.company._l10n_do_fiscal_today())
+        self.assertEqual((invoice.state, invoice._l10n_do_get_ncf()), ("posted", "B0100000001"))
