@@ -1,5 +1,4 @@
 id,name,model_id,group_id/id,operation,domain
-access_l10n_do_fiscal_setup_manager,Dominican accounting setup,l10n_do_fiscal.setup,account.group_account_manager,crud,"[('company_id', 'in', company_ids)]"
 access_l10n_do_fiscal_ncf_authorization_manager,B-series NCF authorization manager,l10n_do_fiscal.ncf.authorization,account.group_account_manager,crud,
 access_l10n_do_fiscal_dgii_report_manager,DGII report manager,l10n_do_fiscal.dgii.report,account.group_account_manager,crud,
 access_l10n_do_fiscal_ecf_contingency_manager,Record the e-CF only date and DGII contingency,l10n_do_fiscal.ecf.contingency,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"

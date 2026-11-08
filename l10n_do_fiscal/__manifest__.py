@@ -29,6 +29,7 @@
     ],
     "assets": {
         "web.assets_backend": [
+            "l10n_do_fiscal/static/src/setup_page/*",
             "l10n_do_fiscal/static/src/taxpayer_lookup/*",
         ],
         # The point of sale edits customers in the same form, so it needs the same field.

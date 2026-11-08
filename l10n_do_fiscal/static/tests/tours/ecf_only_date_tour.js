@@ -13,8 +13,8 @@ function dominicanToday() {
 registry.category("web_tour.tours").add("l10n_do_fiscal_setup_record_ecf_only_date", {
     steps: () => [
         {
-            content: "open the e-CF only date from the Dominican setup",
-            trigger: ".o_form_view button[name='action_open_ecf_contingency']",
+            content: "open the date and contingency from the setup page",
+            trigger: "div[name='l10n_do_fiscal_setup_ecf_only'] button[name='action_l10n_do_fiscal_setup_ecf_contingency']",
             run: "click",
         },
         {
@@ -36,8 +36,8 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_setup_record_ecf_only_da
             run: "click",
         },
         {
-            content: "wait for the window to close",
-            trigger: "body:not(:has(.modal))",
+            content: "the setup page says the company's own date",
+            trigger: "body:not(:has(.modal)) div[name='l10n_do_fiscal_setup_ecf_only']:contains('November 1, 2026')",
         },
     ],
 });

@@ -458,7 +458,7 @@ msgstr ""
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
 "No NCF is left for the %(document)s. Do not hand over the goods or take the "
-"payment. Ask an administrator to register the DGII authorization."
+"payment. Ask an administrator to add the NCFs the DGII authorized."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -466,7 +466,7 @@ msgstr ""
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
 "No NCF is left for the %(document)s. Do not take back the goods or give back"
-" the money. Ask an administrator to register the DGII authorization."
+" the money. Ask an administrator to add the NCFs the DGII authorized."
 msgstr ""
 
 #. module: l10n_do_pos

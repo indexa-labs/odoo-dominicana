@@ -1,6 +1,7 @@
 """What a company's e-CF only date and DGII contingency allow in the back office."""
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from freezegun import freeze_time
 from lxml import etree
@@ -60,6 +61,7 @@ class BSeriesDateTests(TransactionCase):
         )
         cls.env.user.company_ids |= company
         cls.env["account.chart.template"].try_loading("do", company, install_demo=False)
+        company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
         return company
 
     @classmethod
@@ -484,6 +486,10 @@ class BSeriesDateTests(TransactionCase):
         self.assertEqual(button, "Review the date and contingency")
 
     def test_a_draft_that_would_be_refused_shows_the_refusal_before_confirming(self):
+        # The localization's own alert: a setup page step that ends the refusal would lead there instead.
+        self.enterContext(
+            patch.object(type(self.company), "_l10n_do_fiscal_setup_leads_past_refusal", lambda self: False)
+        )
         self._record(days_ago(30))
         invoice = self._invoice()
         manager_invoice = self._as(self.manager, invoice)
@@ -556,14 +562,15 @@ class BSeriesDateTests(TransactionCase):
         )
         self.assertFalse(self.company.l10n_do_fiscal_ecf_only_from)
 
-    def test_the_wizard_shows_the_recorded_values_of_the_company_chosen_in_it(self):
+    def test_the_wizard_shows_the_recorded_values_of_the_company_it_opens_for(self):
         self._record(days_ago(30))
         self._record(days_ago(1), company=self.other_company)
-        with Form(self.env["l10n_do_fiscal.ecf.contingency"].with_company(self.company)) as form:
+        window = self.env["l10n_do_fiscal.ecf.contingency"].with_company(self.company)
+        with Form(window) as form:
             self.assertEqual(form.ecf_only_from, days_ago(30))
-            form.company_id = self.other_company
+        # An invoice's alert opens it for the invoice's company.
+        with Form(window.with_context(default_company_id=self.other_company.id)) as form:
             self.assertEqual(form.ecf_only_from, days_ago(1))
-            form.save()
 
     def test_the_wizard_shows_the_dgii_general_date_until_the_company_records_its_own(self):
         with Form(self.env["l10n_do_fiscal.ecf.contingency"]) as form:
@@ -628,30 +635,40 @@ class BSeriesDateTests(TransactionCase):
             self.assertEqual(form.ecf_only_from, days_ago(30))
         self.assertEqual(form.record.company_id, self.company)
 
-    def test_the_setup_screen_says_which_date_applies_and_whether_b_series_is_allowed_today(self):
-        setup = self.env["l10n_do_fiscal.setup"].create({"company_id": self.company.id})
+    def test_the_setup_page_says_which_date_applies_and_whether_b_series_is_allowed_today(self):
+        company = self.company
         self.assertEqual(
-            setup.ecf_only_status, "e-CF only since 11/15/2026. B-series only during a recorded DGII contingency."
+            company.l10n_do_fiscal_setup_ecf_only,
+            "Since November 15, 2026, you can only issue electronic invoices. You can use B-series NCFs only during "
+            "a contingency you declared to the DGII.",
         )
         self._record(days_ago(30), contingency_start=days_ago(1))
-        setup.invalidate_recordset()
-        self.assertEqual(setup.ecf_only_status, "e-CF only since 10/21/2026. DGII contingency through 12/03/2026.")
+        self.assertEqual(
+            company.l10n_do_fiscal_setup_ecf_only,
+            "Since October 21, 2026, you can only issue electronic invoices. Because of your contingency, you can use "
+            "B-series NCFs until December 3, 2026.",
+        )
         self._record(days_ago(-1))
-        setup.invalidate_recordset()
-        self.assertEqual(setup.ecf_only_status, "e-CF only from 11/21/2026")
+        self.assertEqual(
+            company.l10n_do_fiscal_setup_ecf_only, "From November 21, 2026, you can only issue electronic invoices"
+        )
         with freeze_time("2026-11-01 16:00:00"):
             self._record(False)
-            setup.invalidate_recordset()
-            self.assertEqual(setup.ecf_only_status, "e-CF only from 11/15/2026, the DGII's general date")
-        action = setup.action_open_ecf_contingency()
+            self.assertEqual(
+                company.l10n_do_fiscal_setup_ecf_only,
+                "From November 15, 2026, the DGII's date for most companies, you can only issue electronic invoices",
+            )
+        action = company.action_l10n_do_fiscal_setup_ecf_contingency()
         self.assertEqual(action["res_model"], "l10n_do_fiscal.ecf.contingency")
         self.assertEqual(action["target"], "new")
         self.assertEqual(action["context"]["default_company_id"], self.company.id)
 
-    def test_the_authorization_rows_stay_about_capacity(self):
-        setup = self.env["l10n_do_fiscal.setup"].create({"company_id": self.company.id})
+    def test_the_ncf_rows_stay_about_capacity(self):
         self.assertFalse(self.company.l10n_do_fiscal_ecf_only_from)
-        self.assertEqual((setup.b01_status, setup.b02_status), ("Authorization available", "Authorization available"))
+        self.assertEqual(
+            (self.company.l10n_do_fiscal_setup_b01_state, self.company.l10n_do_fiscal_setup_b02_state),
+            ("ready", "ready"),
+        )
 
     def test_in_utc_the_date_has_not_started_in_santo_domingo(self):
         self.env.user.tz = False

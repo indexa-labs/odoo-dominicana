@@ -268,7 +268,10 @@ class AccountMove(models.Model):
 
     def _get_alerts(self):
         alerts = super()._get_alerts()
-        if (
+        if setup_alert := self._l10n_do_fiscal_setup_alert():
+            # The setup page leads to every missing step, so the invoice's own date alert would only repeat it.
+            alerts["l10n_do_fiscal_setup"] = setup_alert
+        elif (
             self.state == "draft"
             and self.move_type != "out_refund"
             and self._l10n_do_fiscal_is_b_invoice()
@@ -302,6 +305,54 @@ class AccountMove(models.Model):
                     "message": authorization._l10n_do_fiscal_renewal_notice(),
                 }
         return alerts
+
+    @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        # The customer field's placeholder depends on the current company's fiscal country.
+        key = super()._get_view_cache_key(view_id, view_type, **options)
+        return (*key, self.env.company.account_fiscal_country_id.code)
+
+    def _get_view_postprocessed(self, view, arch, **options):
+        if arch.tag == "form" and self.env.company.account_fiscal_country_id.code == "DO":
+            for node in arch.xpath("//field[@name='partner_id'][@widget='res_partner_many2one']"):
+                node.set("placeholder", self.env._("Search a name, RNC, or cédula..."))
+        return super()._get_view_postprocessed(view, arch, **options)
+
+    def _l10n_do_fiscal_setup_alert(self):
+        """Lead an administrator from a draft customer invoice to the company's unfinished setup.
+
+        Return None once the company has posted a customer invoice, even one reset or cancelled since, or when the
+        only step left is the B-series refusal of the e-CF only date and the page has no step that ends it: the
+        invoice's date alert then explains it and offers to clear it.
+        """
+        company = self.company_id
+        if (
+            self.state != "draft"
+            or self.move_type != "out_invoice"
+            or company.account_fiscal_country_id.code != "DO"
+            or not company._l10n_do_fiscal_setup_allowed()
+        ):
+            return None
+        next_step = company.l10n_do_fiscal_setup_next_step
+        if (
+            next_step in (False, "done")
+            or (
+                next_step == "numbering"
+                and company.l10n_do_fiscal_setup_b_series_refused
+                and not company._l10n_do_fiscal_setup_leads_past_refusal()
+            )
+            or self.search_count(
+                [("company_id", "=", company.id), ("move_type", "=", "out_invoice"), ("posted_before", "=", True)],
+                limit=1,
+            )
+        ):
+            return None
+        return {
+            "level": "warning",
+            "message": self.env._("Before your first invoice, finish setting up your company."),
+            "action": company.action_open_l10n_do_fiscal_setup(),
+            "action_text": self.env._("Set Up Your Company"),
+        }
 
     def _l10n_do_get_ncf(self):
         if len(self) == 1 and self.l10n_do_fiscal_ncf_number_id:
@@ -361,10 +412,13 @@ class AccountMove(models.Model):
         raise RedirectWarning(refusal, action, self._l10n_do_fiscal_b_series_date_action_text())
 
     def _l10n_do_fiscal_b_series_date_action(self):
-        """The window that records the company's date and contingency, when it can clear this invoice's refusal.
+        """The window that can clear this invoice's refusal: the date and contingency window, or the setup page when
+        one of its steps ends the refusal.
 
-        While today is allowed, the invoice's own date is at fault, and the window cannot change that.
+        While today is allowed, the invoice's own date is at fault, and neither can change that.
         """
+        if self._l10n_do_fiscal_b_series_refusal_leads_to_setup():
+            return self.company_id.action_open_l10n_do_fiscal_setup()
         if not self.env["l10n_do_fiscal.ecf.contingency"].has_access("create") or not (
             self.company_id._l10n_do_fiscal_b_series_refusal()
         ):
@@ -374,7 +428,18 @@ class AccountMove(models.Model):
         return action
 
     def _l10n_do_fiscal_b_series_date_action_text(self):
+        if self._l10n_do_fiscal_b_series_refusal_leads_to_setup():
+            return self.env._("Set Up Your Company")
         return self.env._("Review the date and contingency")
+
+    def _l10n_do_fiscal_b_series_refusal_leads_to_setup(self):
+        # The page also offers the date and contingency window, for a company that technically cannot issue e-CF.
+        company = self.company_id
+        return bool(
+            company._l10n_do_fiscal_setup_allowed()
+            and company._l10n_do_fiscal_b_series_refusal()
+            and company._l10n_do_fiscal_setup_leads_past_refusal()
+        )
 
     def _l10n_do_fiscal_reserve_number(self, soft):
         """Reserve capacity and set the native LATAM number inside the posting transaction."""
@@ -417,10 +482,7 @@ class AccountMove(models.Model):
             raise UserError(
                 self.env._("This document type is not eligible for the invoice's customer and configuration.")
             )
-        authorization_model = self.env["l10n_do_fiscal.ncf.authorization"].with_context(
-            l10n_do_fiscal_return_move_id=self.id
-        )
-        reservation = authorization_model._l10n_do_fiscal_reserve_next_number(
+        reservation = self.env["l10n_do_fiscal.ncf.authorization"]._l10n_do_fiscal_reserve_next_number(
             self.company_id,
             self.l10n_latam_document_type_id,
             self.invoice_date,

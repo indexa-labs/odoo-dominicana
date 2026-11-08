@@ -785,10 +785,10 @@ msgstr "NCF válido hasta"
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
 "No NCF is left for the %(document)s. Do not hand over the goods or take the "
-"payment. Ask an administrator to register the DGII authorization."
+"payment. Ask an administrator to add the NCFs the DGII authorized."
 msgstr ""
 "No quedan NCF para la %(document)s. No entregues la mercancía ni cobres la "
-"venta. Pídele a una persona administradora que registre la autorización de "
+"venta. Pídele a una persona administradora que agregue los NCF que autorizó "
 "la DGII."
 
 #. module: l10n_do_pos
@@ -796,11 +796,11 @@ msgstr ""
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid ""
 "No NCF is left for the %(document)s. Do not take back the goods or give back "
-"the money. Ask an administrator to register the DGII authorization."
+"the money. Ask an administrator to add the NCFs the DGII authorized."
 msgstr ""
 "No quedan NCF para la %(document)s. No recibas la mercancía ni hagas el "
-"reembolso. Pídele a una persona administradora que registre la autorización "
-"de la DGII."
+"reembolso. Pídele a una persona administradora que agregue los NCF que "
+"autorizó la DGII."
 
 #. module: l10n_do_pos
 #. odoo-javascript

@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="action_l10n_do_fiscal_setup" model="ir.actions.act_window">
-        <field name="name">Dominican Accounting Setup</field>
-        <field name="res_model">l10n_do_fiscal.setup</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="context">{'dialog_size': 'large'}</field>
+    <record id="action_open_l10n_do_fiscal_setup" model="ir.actions.server">
+        <field name="name">Set Up Your Company to Invoice</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="state">code</field>
+        <field name="path">dominican-setup</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_system'))]"/>
+        <!-- /odoo/<company id>/dominican-setup names the company, which the router passes as active_id. -->
+        <field name="code">company = env.company
+if env.context.get("active_id") and env.context.get("active_model", "res.company") == "res.company":
+    company = env["res.company"].browse(env.context["active_id"])
+action = company.action_open_l10n_do_fiscal_setup()</field>
     </record>
 
-    <menuitem id="menu_l10n_do_fiscal_setup" name="Dominican Accounting Setup"
-              parent="menu_l10n_do_fiscal_root" action="action_l10n_do_fiscal_setup"
-              groups="account.group_account_manager" sequence="1"/>
+    <menuitem id="menu_l10n_do_fiscal_setup" name="Set Up Your Company to Invoice"
+              parent="menu_l10n_do_fiscal_root" action="action_open_l10n_do_fiscal_setup"
+              groups="base.group_system" sequence="1"/>
 </odoo>

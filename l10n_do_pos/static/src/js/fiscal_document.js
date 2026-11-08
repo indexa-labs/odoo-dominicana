@@ -137,14 +137,14 @@ patch(PosStore.prototype, {
                 ? {
                       title: _t("This return cannot be recorded"),
                       body: _t(
-                          "No NCF is left for the %(document)s. Do not take back the goods or give back the money. Ask an administrator to register the DGII authorization.",
+                          "No NCF is left for the %(document)s. Do not take back the goods or give back the money. Ask an administrator to add the NCFs the DGII authorized.",
                           { document }
                       ),
                   }
                 : {
                       title: _t("This sale cannot be recorded"),
                       body: _t(
-                          "No NCF is left for the %(document)s. Do not hand over the goods or take the payment. Ask an administrator to register the DGII authorization.",
+                          "No NCF is left for the %(document)s. Do not hand over the goods or take the payment. Ask an administrator to add the NCFs the DGII authorized.",
                           { document }
                       ),
                   }

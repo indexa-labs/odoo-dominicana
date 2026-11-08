@@ -58,8 +58,8 @@
                             <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
                         </group>
                         <group string="Dates">
-                            <field name="authorized_on" readonly="state != 'draft'" required="1"/>
-                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" invisible="document_prefix != 'B01'" required="document_prefix == 'B01'"/>
+                            <field name="authorized_on" readonly="state != 'draft'" required="1" options="{'numeric': true}"/>
+                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" invisible="document_prefix != 'B01'" required="document_prefix == 'B01'" options="{'numeric': true}"/>
                         </group>
                     </group>
                     <group>

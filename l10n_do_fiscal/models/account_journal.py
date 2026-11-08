@@ -28,11 +28,12 @@ class AccountJournal(models.Model):
 
     def _get_onboarding_action_data(self):
         self.ensure_one()
-        if self.country_code != "DO":
+        if self.country_code != "DO" or not self.company_id._l10n_do_fiscal_setup_allowed():
             return super()._get_onboarding_action_data()
-        action = self.env.ref("l10n_do_fiscal.action_l10n_do_fiscal_setup")._get_action_dict()
-        action["context"] = {"default_company_id": self.company_id.id, "dialog_size": "medium"}
-        return {"title": self.env._("Set Up NCF Invoicing"), "action": action}
+        return {
+            "title": self.env._("Set Up Your Company"),
+            "action": self.company_id.action_open_l10n_do_fiscal_setup(),
+        }
 
     @api.depends("type")
     def _compute_l10n_do_payment_form(self):

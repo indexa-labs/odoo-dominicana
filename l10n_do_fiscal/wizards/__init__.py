@@ -1,1 +1,1 @@
-from . import account_payment_register, dgii_report, ecf_contingency, setup
+from . import account_payment_register, dgii_report, ecf_contingency

@@ -149,7 +149,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if not partner._l10n_do_has_rnc():
             raise RedirectWarning(
                 self.env._("Add your company's RNC. The DGII issues fiscal numbers to it."),
-                company._get_records_action(context={}),
+                company.action_l10n_do_fiscal_setup_company(),
                 self.env._("Add RNC"),
             )
         rnc_value = partner._get_all_identifiers().get("DO_RNC", "")
@@ -233,26 +233,17 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
         if expired:
             message = self.env._(
-                "The %(document_type)s authorization has expired. Register the new DGII authorization to keep numbering.",
+                "The %(document_type)s authorization has expired. Add the NCFs of the new DGII authorization to keep numbering.",
                 document_type=document_type.doc_code_prefix,
             )
         else:
             message = self.env._(
-                "No active %(document_type)s authorization matches this company's RNC. Register the DGII authorization "
-                "to number this document.",
+                "No active %(document_type)s authorization matches this company's RNC. Add the NCFs the DGII "
+                "authorized to number this document.",
                 document_type=document_type.doc_code_prefix,
             )
-        raise RedirectWarning(
-            message,
-            self.browse()._get_records_action(
-                context={
-                    "default_company_id": company.id,
-                    "default_document_type_id": document_type.id,
-                    "l10n_do_fiscal_return_move_id": self.env.context.get("l10n_do_fiscal_return_move_id"),
-                }
-            ),
-            self.env._("Register authorization"),
-        )
+        # The same dialog as the setup page's Add NCFs; it closes back onto the refused invoice.
+        raise RedirectWarning(message, company._l10n_do_fiscal_setup_add_ncfs(document_type), self.env._("Add NCFs"))
 
     @api.model
     def _l10n_do_fiscal_renewal_capacity(self, company, document_type):
@@ -299,20 +290,20 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         )
         if not usable:
             return self.env._(
-                "The %(document_type)s authorization has expired. Register the new DGII authorization to keep numbering.",
+                "The %(document_type)s authorization has expired. Add the NCFs of the new DGII authorization to keep numbering.",
                 document_type=name,
             )
         if numbers_left <= numbers_alert:
             return self.env._(
                 "%(count)s %(document_type)s numbers are left. Request the next authorization in the DGII Oficina "
-                "Virtual and register it in Odoo.",
+                "Virtual and add its NCFs in Odoo.",
                 document_type=name,
                 count=numbers_left,
             )
         # Enough numbers are left, so some of them expire within the alert window.
         return self.env._(
             "The %(document_type)s authorization expires on %(date)s. Request the next authorization in the DGII "
-            "Oficina Virtual and register it in Odoo.",
+            "Oficina Virtual and add its NCFs in Odoo.",
             document_type=name,
             date=format_date(self.env, max((usable - lasting).mapped("valid_through"))),
         )
@@ -380,7 +371,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     "next_number": vals.get("starting_number", vals.get("sequence_start", 0)),
                 }
             )
-        return super().create(prepared_values)
+        authorizations = super().create(prepared_values)
+        # The setup dialog saves and activates in one call, so a refused activation leaves no draft behind.
+        if self.env.context.get("l10n_do_fiscal_activate_on_create"):
+            authorizations.action_activate()
+        return authorizations
 
     @api.constrains(
         "company_id",
@@ -526,16 +521,6 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     "owner_database_uuid": database_uuid,
                 }
             )
-        move_id = self.env.context.get("l10n_do_fiscal_return_move_id")
-        if len(self) == 1 and move_id:
-            move = self.env["account.move"].browse(move_id).exists()
-            if (
-                move
-                and move.company_id == self.company_id
-                and move.l10n_latam_document_type_id == self.document_type_id
-            ):
-                move.check_access("read")
-                return move._get_records_action(context={})
         return True
 
     def action_suspend(self):

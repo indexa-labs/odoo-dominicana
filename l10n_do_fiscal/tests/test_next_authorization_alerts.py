@@ -78,14 +78,14 @@ class NextAuthorizationAlertTests(TransactionCase):
     def _numbers_notice(count, document_type):
         return (
             f"{count} {document_type} numbers are left. Request the next authorization in the DGII Oficina Virtual "
-            "and register it in Odoo."
+            "and add its NCFs in Odoo."
         )
 
     @staticmethod
     def _expiry_notice(expiry):
         return (
             f"The Factura de Crédito Fiscal (B01) authorization expires on {expiry}. Request the next authorization "
-            "in the DGII Oficina Virtual and register it in Odoo."
+            "in the DGII Oficina Virtual and add its NCFs in Odoo."
         )
 
     def _reminders(self, authorizations):
@@ -147,8 +147,8 @@ class NextAuthorizationAlertTests(TransactionCase):
             self.assertEqual(self._due(self.b01), authorization)
             self.assertEqual(
                 authorization._l10n_do_fiscal_renewal_notice(),
-                "The Factura de Crédito Fiscal (B01) authorization has expired. Register the new DGII authorization "
-                "to keep numbering.",
+                "The Factura de Crédito Fiscal (B01) authorization has expired. Add the NCFs of the new DGII "
+                "authorization to keep numbering.",
             )
 
         # A Factura de Consumo (B02) never expires, so only its numbers count.

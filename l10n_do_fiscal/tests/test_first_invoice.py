@@ -49,19 +49,27 @@ class FirstInvoiceTests(TransactionCase):
         invoice = self._invoice()
         with self.assertRaises(RedirectWarning) as missing_rnc:
             invoice.action_post()
-        self.assertEqual(missing_rnc.exception.args[1]["res_model"], "res.company")
+        # The same short window as the setup page's company details.
+        add_rnc = missing_rnc.exception.args[1]
+        self.assertEqual((add_rnc["res_model"], add_rnc["res_id"]), ("res.company", self.company.id))
+        self.assertEqual(add_rnc["views"], [(self.env.ref("account.res_company_form_view_onboarding").id, "form")])
 
         self.company.vat = RNC
         with self.assertRaises(RedirectWarning) as missing_authorization:
             invoice.action_post()
-        action = missing_authorization.exception.args[1]
+        action, button = missing_authorization.exception.args[1:3]
         b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
         self.assertEqual(action["context"]["default_document_type_id"], b01.id)
+        # The same dialog as the setup page's Add NCFs.
+        self.assertEqual(button, "Add NCFs")
+        self.assertEqual(
+            (action["views"], action["target"]),
+            ([(self.env.ref("l10n_do_fiscal.view_ncf_authorization_setup_form").id, "form")], "new"),
+        )
         # Checking whether a document can be numbered refuses it exactly as numbering it does.
         authorizations = self.env["l10n_do_fiscal.ncf.authorization"]
         with self.assertRaises(RedirectWarning) as check_refusal:
             authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
-        self.assertEqual(action["context"]["l10n_do_fiscal_return_move_id"], invoice.id)
         self.assertEqual(check_refusal.exception.args[0], missing_authorization.exception.args[0])
 
         with Form(self.env[action["res_model"]].with_context(**action["context"])) as form:
@@ -74,7 +82,7 @@ class FirstInvoiceTests(TransactionCase):
         authorization = form.record
         self.assertEqual(authorization.display_name, "B01 · 1–500")
         self.assertEqual(authorization.evidence_file.filename, "autorizacion-b01.pdf")
-        authorization.action_activate()
+        # The dialog saves and activates the range together.
         authorizations._l10n_do_fiscal_check_numbering(self.company, b01, invoice.invoice_date)
         self.assertEqual((authorization.next_number, authorization.state), (1, "active"))
         invoice.action_post()
@@ -104,7 +112,7 @@ class FirstInvoiceTests(TransactionCase):
                     self.assertFalse(form.valid_through)
                 self.assertFalse(form.record.valid_through)
 
-    def test_registering_a_used_range_without_evidence_returns_to_the_invoice(self):
+    def test_registering_a_used_range_without_evidence_numbers_the_invoice_from_it(self):
         self.company.vat = RNC
         invoice = self._invoice()
         with self.assertRaises(RedirectWarning) as missing_authorization:
@@ -118,9 +126,7 @@ class FirstInvoiceTests(TransactionCase):
             form.starting_number = 121
             self.assertEqual(form.next_ncf, "B0100000121")
         authorization = form.record
-        result = authorization.action_activate()
-        self.assertEqual(result["res_id"], invoice.id)
-        self.assertEqual(invoice.state, "draft")
+        self.assertEqual((authorization.state, invoice.state), ("active", "draft"))
         self.assertFalse(authorization.evidence_file)
         self.assertFalse(authorization.authority_reference)
         self.assertEqual(authorization.next_number, 121)
@@ -133,9 +139,11 @@ class FirstInvoiceTests(TransactionCase):
             [("company_id", "=", self.company.id), ("type", "=", "sale")], limit=1
         )
         step = account_journal.AccountJournal._get_onboarding_action_data(journal)
-        self.assertEqual(step["action"]["res_model"], "l10n_do_fiscal.setup")
-        self.assertEqual(step["action"]["context"]["default_company_id"], self.company.id)
-        self.assertEqual(step["action"]["target"], "new")
+        self.assertEqual(step["title"], "Set Up Your Company")
+        self.assertEqual(
+            (step["action"]["res_model"], step["action"]["res_id"], step["action"]["target"], step["action"]["path"]),
+            ("res.company", self.company.id, "current", "dominican-setup"),
+        )
 
     def test_an_authorization_numbers_only_within_its_range_dates_and_database(self):
         self.company.vat = RNC

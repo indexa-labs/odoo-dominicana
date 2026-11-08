@@ -1,0 +1,4 @@
+// The setup page is always the active company's one record, so the form's record pager says nothing.
+.o_l10n_do_fiscal_setup_page .o_control_panel .o_cp_pager {
+    display: none;
+}

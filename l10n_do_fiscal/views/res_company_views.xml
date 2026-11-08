@@ -49,4 +49,24 @@
             </field>
         </field>
     </record>
+
+    <record id="view_company_form_l10n_do_fiscal_itbis" model="ir.ui.view">
+        <field name="name">res.company.form.l10n_do_fiscal.itbis</field>
+        <field name="model">res.company</field>
+        <field name="priority" eval="1000"/>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="account_sale_tax_id" domain="[('type_tax_use', '=', 'sale'), ('company_id', 'parent_of', id)]"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <field name="account_purchase_tax_id" domain="[('type_tax_use', '=', 'purchase'), ('company_id', 'parent_of', id)]"
+                           options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <footer>
+                    <button string="Save" special="save" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
 </odoo>
