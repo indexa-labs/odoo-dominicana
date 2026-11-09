@@ -397,13 +397,19 @@ class AccountMove(models.Model):
             raise ValidationError(self.env._("The NCF assigned to this invoice no longer matches it."))
         return number
 
+    def _l10n_do_fiscal_numbered_on(self):
+        """The Dominican day this document's NCF counts as numbered on, or False for today."""
+        return False
+
     def _l10n_do_fiscal_check_b_series_date(self, soft):
         """Refuse a B-series invoice that the company's e-CF only date does not allow.
 
         Odoo's auto-post cron and demo posting catch only UserError, so with `soft` a RedirectWarning would stop the
         cron for every company.
         """
-        refusal = self.company_id._l10n_do_fiscal_b_series_refusal(self.invoice_date)
+        refusal = self.company_id._l10n_do_fiscal_b_series_refusal(
+            self.invoice_date, self._l10n_do_fiscal_numbered_on()
+        )
         if not refusal:
             return
         action = None if soft else self._l10n_do_fiscal_b_series_date_action()
@@ -486,6 +492,7 @@ class AccountMove(models.Model):
             self.company_id,
             self.l10n_latam_document_type_id,
             self.invoice_date,
+            self._l10n_do_fiscal_numbered_on(),
         )
         self.write({"l10n_latam_document_number": f"{reservation['sequence_number']:08d}"})
         return reservation

@@ -294,21 +294,22 @@ class ResCompany(models.Model):
             return False, False
         return start, start + timedelta(days=CONTINGENCY_CALENDAR_DAYS - 1)
 
-    def _l10n_do_fiscal_b_series_refusal(self, document_date=None):
-        """Return why this company cannot number a B-series document today, or False when it can.
+    def _l10n_do_fiscal_b_series_refusal(self, document_date=None, numbered_on=None):
+        """Return why this company cannot number a B-series document, or False when it can.
 
-        Every day the document touches counts: today and, when given, its date.
+        Every day the document touches counts: the Dominican day it is numbered on, today unless given, and, when
+        given, its date.
         """
         self.ensure_one()
         ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
-        today = self._l10n_do_fiscal_today()
-        days = {today, document_date or today}
+        numbered_on = numbered_on or self._l10n_do_fiscal_today()
+        days = {numbered_on, document_date or numbered_on}
         if max(days) < ecf_only_from:
             return False
         start, end = self._l10n_do_fiscal_contingency_days()
         if start and all(start <= day <= end for day in days):
             return False
-        if start and start <= today <= end:
+        if start and start <= numbered_on <= end:
             return self.env._(
                 "This invoice is dated %(date)s, outside the DGII contingency recorded for %(start)s through %(end)s. "
                 "Change the invoice date to one of those days.",
@@ -316,14 +317,14 @@ class ResCompany(models.Model):
                 start=format_date(self.env, start),
                 end=format_date(self.env, end),
             )
-        if today < ecf_only_from:
+        if numbered_on < ecf_only_from:
             return self.env._(
                 "This invoice is dated %(date)s, and from %(ecf_only_from)s this company issues only electronic "
                 "invoices. Change the invoice date to a day before %(ecf_only_from)s.",
                 date=format_date(self.env, document_date),
                 ecf_only_from=format_date(self.env, ecf_only_from),
             )
-        if start and today > end:
+        if start and numbered_on > end:
             return self.env._(
                 "The DGII contingency declared on %(start)s covered documents through %(end)s, the 15 calendar days "
                 "the DGII allows, so this company issues only electronic invoices again. It numbers B-series documents "

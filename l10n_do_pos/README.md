@@ -28,6 +28,8 @@ B01 requires a valid Dominican RNC or cédula. B02 requires one when the total, 
 
 A session that stays open past the last day the company can number B-series sales stops the next sale or return before payment, so the cashier neither takes the money nor hands over the goods. The register counts days in Dominican time, whatever its device's or its user's time zone, and a B-series sale's invoice takes the Dominican date. A refused return is issued from the sale's invoice in Invoicing. An E-series register applies the same stop to the return of a B-series sale.
 
+A sale or return paid at the register before midnight can reach Odoo after it, because the register was offline or the connection was slow. It keeps the Dominican day of its payment. Its invoice takes that date, and the e-CF only date, the contingency, and the expiry of its NCFs are checked for that day. The register's clock dates the payment, so that time counts only between the session's opening and Odoo's current time, and only when the sale reaches Odoo within 24 hours of it. For the sale the register sends right after its payment, the limit is 10 minutes, because Odoo dates that sale with its own clock. Outside these limits, and for a sale paid outside the register, such as online, the sale counts the day Odoo receives its payment.
+
 A session still open after a contingency's 15th calendar day refuses the next sale. A partial contingency covers only the branches that cannot issue e-CF, so open standby registers only there. When the company can issue e-CF again, close the B-series sessions and sell on the E-series registers.
 
 ### Preparing a standby B-series register

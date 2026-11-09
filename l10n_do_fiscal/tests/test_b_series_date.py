@@ -719,6 +719,36 @@ class BSeriesDateTests(TransactionCase):
         self.assertEqual(invoice.invoice_date, date(2026, 10, 31))
         self._assert_numbered(invoice, "B0100000101")
 
+    def test_a_document_numbered_on_an_earlier_day_is_checked_for_that_day_instead_of_today(self):
+        # Today is the e-CF only date, and yesterday was the last day of a B01 authorization.
+        yesterday = days_ago(1)
+        self._record(TODAY)
+        self.env["l10n_do_fiscal.ncf.authorization"].search(
+            [("company_id", "=", self.company.id), ("document_type_id", "=", self.b01.id)]
+        ).action_suspend()
+        with freeze_time("2026-11-10 16:00:00"):
+            authorization = self.env["l10n_do_fiscal.ncf.authorization"].create(
+                {
+                    "company_id": self.company.id,
+                    "document_type_id": self.b01.id,
+                    "sequence_start": 101,
+                    "sequence_end": 200,
+                    "authorized_on": "2020-01-01",
+                    "valid_through": yesterday,
+                    "authority_reference": "DGII-TEST",
+                }
+            )
+            authorization.evidence_file = BinaryBytes(b"%PDF", filename="dgii.pdf")
+            authorization.action_activate()
+        self._assert_refused(self._invoice(invoice_date=yesterday), ELECTRONIC_ONLY)
+        self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal(yesterday, numbered_on=yesterday))
+        self.assertIn(ELECTRONIC_ONLY, self.company._l10n_do_fiscal_b_series_refusal(TODAY, numbered_on=yesterday))
+
+        with patch.object(type(self.env["account.move"]), "_l10n_do_fiscal_numbered_on", lambda move: yesterday):
+            invoice = self._invoice(invoice_date=yesterday)
+            invoice.action_post()
+        self._assert_numbered(invoice, "B0100000101")
+
     def test_with_no_time_zone_the_last_evening_of_a_contingency_is_inside_it(self):
         self.env.user.tz = False
         self._record(date(2026, 10, 1), contingency_start=date(2026, 11, 1))

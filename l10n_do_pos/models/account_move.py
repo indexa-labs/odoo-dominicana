@@ -75,6 +75,12 @@ class AccountMove(models.Model):
                 move.l10n_latam_document_type_id = False
         return result
 
+    def _l10n_do_fiscal_numbered_on(self):
+        orders = self.pos_order_ids
+        if len(orders) == 1 and orders.l10n_do_pos_fiscal_family == "b":
+            return orders._l10n_do_pos_sale_day()
+        return super()._l10n_do_fiscal_numbered_on()
+
     def _l10n_do_get_ncf(self):
         if not self:
             return super()._l10n_do_get_ncf()

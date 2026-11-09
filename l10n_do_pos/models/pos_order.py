@@ -1,11 +1,28 @@
 # Copyright 2026 INDEXA SRL
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
+from dataclasses import dataclass
+from datetime import date, timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tools import format_date
 
 from .pos_order_series import _PROCESS_ORDER_CAPABILITY, _PROCESS_ORDER_CAPABILITY_KEY
+
+# How long after taking a payment the register's request for the sale it still shows may reach Odoo.
+LIVE_SYNC_DELAY = timedelta(minutes=10)
+# How long a sale paid offline may wait in the register's queue and keep the day of its payment.
+QUEUED_SYNC_DELAY = timedelta(hours=24)
+_REGISTER_PAYMENT_KEY = "l10n_do_pos_register_payment"
+
+
+@dataclass(frozen=True)
+class _RegisterPayment:
+    """The day a register took a sale's payment, which a JSON context cannot forge."""
+
+    uuid: str
+    day: date
 
 
 class PosOrder(models.Model):
@@ -120,7 +137,42 @@ class PosOrder(models.Model):
             incoming["l10n_do_pos_document_type_id"] = document_type.id
         elif document_type_id and session.l10n_do_pos_fiscal_family != "b":
             raise UserError(self.env._("A B-series document type requires a B-series sale."))
-        return super()._process_order(incoming, existing_order)
+        payment = session.l10n_do_pos_fiscal_family == "b" and self._l10n_do_pos_register_payment(incoming, session)
+        context = {_REGISTER_PAYMENT_KEY: payment or None}
+        # Odoo invoices an order that the register synced unpaid before as that existing record.
+        return super(PosOrder, self.with_context(**context))._process_order(
+            incoming, existing_order and existing_order.with_context(**context)
+        )
+
+    @api.model
+    def _l10n_do_pos_register_payment(self, order, session):
+        """The payment that the register sends with a sale it took, or None.
+
+        The register's clock dates the payment. It counts only from the session's opening, up to now, and within the
+        delay its request may take: Odoo itself dates the sale the register still shows with its own clock.
+        """
+        if order.get("state") != "paid" or (order.get("source") or "pos") != "pos" or not order.get("date_order"):
+            return None
+        paid_at = fields.Datetime.to_datetime(order["date_order"])
+        now = fields.Datetime.now()
+        live = self.env.context.get("current_order_uuid") == order.get("uuid")
+        earliest = now - (LIVE_SYNC_DELAY if live else QUEUED_SYNC_DELAY)
+        if not session.start_at or not max(session.start_at, earliest) <= paid_at <= now:
+            return None
+        day = fields.Date.context_today(self.with_context(tz="America/Santo_Domingo"), paid_at)
+        return _RegisterPayment(order["uuid"], day)
+
+    def _l10n_do_pos_sale_day(self):
+        """The Dominican day on which the sale's B-series NCF counts as numbered.
+
+        A sale the register took keeps the day of its payment, even when it reaches Odoo after midnight. A sale paid
+        any other way counts today.
+        """
+        self.ensure_one()
+        payment = self.env.context.get(_REGISTER_PAYMENT_KEY)
+        if isinstance(payment, _RegisterPayment) and payment.uuid == self.uuid:
+            return payment.day
+        return self.company_id._l10n_do_fiscal_today()
 
     @api.model
     def sync_from_ui(self, orders):
@@ -148,8 +200,8 @@ class PosOrder(models.Model):
     def _generate_pos_order_invoice(self):
         if not self.filtered(lambda order: order.l10n_do_pos_fiscal_family == "b"):
             return super()._generate_pos_order_invoice()
-        # The company counts Dominican days. In Dominican time, a sale's invoice takes today in Santo Domingo, which
-        # the register checked, and Odoo posts it instead of setting it aside as dated after the user's today.
+        # The company counts Dominican days. In Dominican time, a sale's invoice dated its Dominican day is not after
+        # the user's today, so Odoo posts it instead of setting it aside.
         return super(PosOrder, self.with_context(tz="America/Santo_Domingo"))._generate_pos_order_invoice()
 
     def _prepare_invoice_vals(self):
@@ -159,7 +211,8 @@ class PosOrder(models.Model):
             return vals
         if len(self) != 1:
             raise UserError(self.env._("Invoice B-series POS sales one at a time."))
-        refusal = self.company_id._l10n_do_pos_b_series_refusal()
+        sale_day = self._l10n_do_pos_sale_day()
+        refusal = self.company_id._l10n_do_pos_b_series_refusal(sale_day)
         if refusal and self._l10n_do_pos_is_return():
             raise UserError(
                 self.env._(
@@ -170,9 +223,8 @@ class PosOrder(models.Model):
             )
         if refusal:
             raise UserError(refusal)
-        # The refusal above counts Dominican days. In the Dominican time zone that the invoice generator sets, this is
-        # today in Santo Domingo.
-        vals["invoice_date"] = self.company_id._l10n_do_fiscal_b_series_default_date()
+        # A sale synced after midnight keeps the day of its payment, which the refusal above allowed.
+        vals["invoice_date"] = sale_day
         if self._l10n_do_pos_is_return():
             originals = self.lines.refunded_orderline_id.order_id
             # A cashier cannot read NCF assignments; the order's NCF field reads them as superuser.

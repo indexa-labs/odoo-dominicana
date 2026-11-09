@@ -173,12 +173,12 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
 
     @api.model
-    def _l10n_do_fiscal_reserve_next_number(self, company, document_type, assignment_date):
+    def _l10n_do_fiscal_reserve_next_number(self, company, document_type, assignment_date, numbered_on=None):
         """Select one active authorization and consume capacity through its native owner."""
         issuer_rnc, authorizations = self._l10n_do_fiscal_numbering_candidates(company, document_type)
         expired = False
         for authorization in authorizations:
-            sequence_number = authorization._take_next_number(assignment_date)
+            sequence_number = authorization._take_next_number(assignment_date, numbered_on)
             if sequence_number:
                 return {
                     "authorization_id": authorization.id,
@@ -540,13 +540,13 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
         return True
 
-    def _take_next_number(self, invoice_date):
+    def _take_next_number(self, invoice_date, numbered_on=None):
         self.ensure_one()
         self.env.cr.execute(f"SELECT id FROM {self._table} WHERE id = %s FOR UPDATE", (self.id,))
         if not self.env.cr.rowcount:
             return False
         self.invalidate_recordset()
-        next_number = self._l10n_do_fiscal_usable_number(invoice_date)
+        next_number = self._l10n_do_fiscal_usable_number(invoice_date, numbered_on)
         if next_number:
             self.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
                 {
@@ -556,8 +556,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
         return next_number
 
-    def _l10n_do_fiscal_usable_number(self, invoice_date):
-        """Return the number this authorization assigns to a document dated invoice_date today.
+    def _l10n_do_fiscal_usable_number(self, invoice_date, numbered_on=None):
+        """Return the number this authorization assigns to a document dated invoice_date and numbered on the
+        Dominican day numbered_on, today by default.
 
         None means the date is past the authorization's expiry, and False that it cannot number at all.
         """
@@ -575,7 +576,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if self.next_number > self.sequence_end:
             return False
         # The DGII's days, like the e-CF only date's: a user behind Santo Domingo is still on the day before.
-        assignment_date = self.company_id._l10n_do_fiscal_today()
+        assignment_date = numbered_on or self.company_id._l10n_do_fiscal_today()
         if self.valid_through and max(invoice_date, assignment_date) > self.valid_through:
             return None
         return self.next_number
