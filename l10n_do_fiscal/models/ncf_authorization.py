@@ -4,9 +4,11 @@ from datetime import timedelta
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tools.misc import format_date
+from odoo.tools.partner_identifiers import is_identifier_void
 from odoo.tools.sql import table_exists
 
-_RNC_PATTERN = re.compile(r"\d{9}")
+# The DGII registers a company under a 9-digit RNC and a Dominican individual under their 11-digit cédula.
+_RNC_PATTERN = re.compile(r"\d{9}|\d{11}")
 # The B documents this add-on issues: their DGII code and internal type.
 _B_DOCUMENT_TYPES = {"B01": ("01", "invoice"), "B02": ("02", "invoice"), "B04": ("04", "credit_note")}
 # DGII Norma General 06-2018, article 9: sequences with fiscal-credit value expire; consumer invoices (B02)
@@ -146,17 +148,17 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if not company or company.account_fiscal_country_id.code != "DO" or company.partner_id.country_id.code != "DO":
             raise ValidationError(self.env._("The authorization issuer must be a Dominican Republic company."))
         partner = company.partner_id.commercial_partner_id
-        if not partner._l10n_do_has_rnc():
+        # Invoices, receipts, and the DGII reports print the company's tax ID, so the issuer RNC lives there.
+        if is_identifier_void(partner.vat):
             raise RedirectWarning(
-                self.env._("Add your company's RNC. The DGII issues fiscal numbers to it."),
+                self.env._("Add your company's RNC, or your cédula. The DGII issues fiscal numbers to it."),
                 company.action_l10n_do_fiscal_setup_company(),
                 self.env._("Add RNC"),
             )
-        rnc_value = partner._get_all_identifiers().get("DO_RNC", "")
-        rnc = partner._validate_identifier("DO_RNC", rnc_value, validation="error")["value"]
-        rnc = re.sub(r"\D", "", rnc)
+        # The buyer rule also accepts a number the DGII issued despite its check digit.
+        rnc = re.sub(r"\D", "", partner._l10n_do_valid_domestic_tax_id())
         if not _RNC_PATTERN.fullmatch(rnc):
-            raise ValidationError(self.env._("The company RNC must have 9 digits."))
+            raise ValidationError(self.env._("Check your company's RNC or cédula. That number is not valid."))
         return rnc
 
     @api.model

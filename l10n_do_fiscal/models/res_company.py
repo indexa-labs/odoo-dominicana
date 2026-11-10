@@ -462,7 +462,7 @@ class ResCompany(models.Model):
         try:
             self.env["l10n_do_fiscal.ncf.authorization"]._validated_company_rnc(self)
         except (UserError, RedirectWarning):
-            return self.env._("Enter your company's RNC.")
+            return self.env._("Enter your company's RNC or your cédula.")
         if self.name in (False, "", "My Company", self.env._("My Company")):
             return self.env._("Enter your company's name as the DGII has it.")
         if not self.partner_id.l10n_do_fiscal_tax_regime:

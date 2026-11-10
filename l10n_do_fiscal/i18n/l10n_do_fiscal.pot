@@ -327,7 +327,9 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "Add your company's RNC. The DGII issues fiscal numbers to it."
+msgid ""
+"Add your company's RNC, or your cédula. The DGII issues fiscal numbers to "
+"it."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -584,6 +586,12 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__09
 msgid "Cessation of operations"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Check your company's RNC or cédula. That number is not valid."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1032,7 +1040,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
-msgid "Enter your company's RNC."
+msgid "Enter your company's RNC or your cédula."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2382,12 +2390,6 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 #: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_authorization_sequence_bounds
 msgid "The authorized range must be between 1 and 99,999,999."
-msgstr ""
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "The company RNC must have 9 digits."
 msgstr ""
 
 #. module: l10n_do_fiscal

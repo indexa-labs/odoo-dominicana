@@ -785,9 +785,11 @@ msgstr "Agrégalos si le vendes a clientes con RNC."
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "Add your company's RNC. The DGII issues fiscal numbers to it."
+msgid ""
+"Add your company's RNC, or your cédula. The DGII issues fiscal numbers to it."
 msgstr ""
-"Agrega el RNC de tu empresa. La DGII autoriza tus comprobantes con ese RNC."
+"Agrega el RNC de tu empresa, o tu cédula. La DGII autoriza tus comprobantes "
+"con ese número."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
@@ -1066,6 +1068,12 @@ msgstr "Efectivo"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__09
 msgid "Cessation of operations"
 msgstr "Cese de operaciones"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Check your company's RNC or cédula. That number is not valid."
+msgstr "Revisa el RNC o la cédula de tu empresa. Ese número no es válido."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__bank
@@ -1528,8 +1536,8 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
-msgid "Enter your company's RNC."
-msgstr "Escribe el RNC de tu empresa."
+msgid "Enter your company's RNC or your cédula."
+msgstr "Escribe el RNC de tu empresa o tu cédula."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3014,12 +3022,6 @@ msgstr ""
 #: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_authorization_sequence_bounds
 msgid "The authorized range must be between 1 and 99,999,999."
 msgstr "La secuencia autorizada debe estar entre 1 y 99,999,999."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid "The company RNC must have 9 digits."
-msgstr "El RNC de la empresa debe tener 9 dígitos."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__general_ecf_only_from

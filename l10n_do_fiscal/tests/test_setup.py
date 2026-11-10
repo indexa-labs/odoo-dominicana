@@ -147,7 +147,7 @@ class DominicanSetupTests(TransactionCase):
         self.assertEqual(company.l10n_do_fiscal_setup_identity, "Dominican setup")
         self.assertEqual(
             (company.l10n_do_fiscal_setup_company_state, company.l10n_do_fiscal_setup_company_hint),
-            ("missing", "Enter your company's RNC."),
+            ("missing", "Enter your company's RNC or your cédula."),
         )
         self.assertEqual(company.l10n_do_fiscal_setup_next_step, "company")
         # The Add NCFs buttons wait for the RNC, which the DGII authorization needs.
@@ -308,10 +308,34 @@ class DominicanSetupTests(TransactionCase):
             ("Odoo can't record card payments yet. Ask your accountant to review the card journal.", "journals"),
         )
 
-    def test_company_details_require_an_issuer_rnc_not_a_cedula(self):
-        self.company.vat = "00113918205"
+    def test_an_owner_who_invoices_with_a_cedula_or_an_issued_rnc_numbers_invoices(self):
+        # The DGII registers a Dominican individual under their cédula, so it is the issuer's RNC. It also issued
+        # some RNCs that fail their check digit; the taxpayer lookup marks them.
+        partner = self.company.partner_id
+        partner.l10n_do_fiscal_tax_regime = "ordinary"
+        for values, start in (
+            ({"vat": "00113918205"}, 1),
+            ({"vat": "131793917", "l10n_do_dgii_issued_exception": True}, 101),
+        ):
+            with self.subTest(vat=values["vat"]):
+                partner.write(values)
+                self.company.invalidate_recordset()
+                self.assertFalse(self.company.l10n_do_fiscal_setup_company_hint)
+
+                authorization = self._activate(
+                    self.env.ref("l10n_do_fiscal.b02_ncf"), sequence_start=start, sequence_end=start + 49
+                )
+                self.assertEqual(authorization.issuer_rnc, values["vat"])
+                invoice = self._draft_invoice()
+                invoice.action_post()
+                self.assertEqual(invoice._l10n_do_get_ncf(), f"B02{start:08d}")
+                authorization.action_suspend()
+
+    def test_a_cedula_kept_only_as_the_cedula_identifier_is_asked_for_as_the_tax_id(self):
+        # Invoices and the DGII reports print the company's tax ID, so the page asks for it there.
+        self.company.partner_id.write({"additional_identifiers": {"DO_CEDULA": "00113918205"}})
         self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
-        self.assertEqual(self.company.l10n_do_fiscal_setup_company_hint, "Enter your company's RNC.")
+        self.assertEqual(self.company.l10n_do_fiscal_setup_company_hint, "Enter your company's RNC or your cédula.")
 
     def test_ncf_readiness_does_not_consume_a_number(self):
         self._complete_company_details()
