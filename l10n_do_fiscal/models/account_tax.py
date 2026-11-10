@@ -30,6 +30,7 @@ DO_TAX_METADATA_PRESETS = {
     "ret_30_tax_moral": "itbis_withholding",
     "ret_30_tax_freelance": "itbis_withholding",
     "ret_75_tax_nonformal": "itbis_withholding",
+    "ret_100_tax_nonformal": "itbis_withholding",
     "ret_15_income_person": "isr_withholding_professional",
     "ret_15_income_rent": "isr_withholding",
     "ret_10_income_dividend": "isr_withholding",

@@ -123,7 +123,7 @@ class DominicanTaxClassificationTests(TransactionCase):
                             "name": "Frutas",
                             "quantity": 1,
                             "price_unit": 1000,
-                            "tax_ids": [Command.set(self.chart.ref("tax_group_nonformal").ids)],
+                            "tax_ids": [Command.set(self._comprobante_de_compras_group().ids)],
                         }
                     )
                 ],
@@ -131,6 +131,17 @@ class DominicanTaxClassificationTests(TransactionCase):
         )
         self.assertEqual((bill.amount_total, bill.withholding_total_amount_currency), (1180, 180))
         self.assertFalse(self.chart.ref("ret_75_tax_nonformal_sale").active)
+        withholding = self._comprobante_de_compras_group().children_tax_ids.filtered("is_withholding_tax")
+        self.assertRecordValues(
+            withholding,
+            [{"amount": -18.0, "type_tax_use": "purchase", "l10n_do_tax_classification": "itbis_withholding"}],
+        )
+
+    def _comprobante_de_compras_group(self):
+        # Odoo 20.0 withholds 100% under new XML IDs from odoo/odoo@89ffcfcac; this add-on does it on older revisions.
+        return self.chart.ref("tax_group_nonformal_100", raise_if_not_found=False) or self.chart.ref(
+            "tax_group_nonformal"
+        )
 
     def test_non_deductible_itbis_goes_to_the_account_of_what_was_bought(self):
         office = self.env["account.account"].search(

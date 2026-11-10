@@ -143,7 +143,13 @@ class AccountChartTemplate(models.AbstractModel):
 
         A business that issues its own NCF is never the unregistered supplier a buyer issues a Comprobante de Compras
         to, so the sales copy is archived.
+
+        Odoo 20.0 withholds the 100% itself from odoo/odoo@89ffcfcac, under new XML IDs, and its template then has
+        none of the 75% records this changes.
         """
+        archived_sale = {"ret_75_tax_nonformal_sale": {"active": False}}
+        if "ret_75_tax_nonformal" not in self._l10n_do_fiscal_template_taxes():
+            return archived_sale
         description = "Withholding 100% ITBIS on a Comprobante de Compras (N05-19)"
         return {
             "ret_75_tax_nonformal": {
@@ -159,11 +165,13 @@ class AccountChartTemplate(models.AbstractModel):
                 "invoice_label": "Withholding on a Comprobante de Compras (100%)",
                 "description@es": "Retención en Comprobante de Compras (100%)",
             },
-            "ret_75_tax_nonformal_sale": {"active": False},
+            **archived_sale,
         }
 
     @template("do", "account.fiscal.position")
     def _get_do_fiscal_comprobante_de_compras_position(self):
+        if "position_nonformal" not in self._parse_csv("do", "account.fiscal.position", module="l10n_do"):
+            return {}
         return {
             "position_nonformal": {
                 "name": "Unregistered Supplier (Comprobante de Compras)",
@@ -225,6 +233,14 @@ class AccountChartTemplate(models.AbstractModel):
         self._deref_account_tags("do", taxes)
         return taxes
 
+    def _l10n_do_fiscal_template_taxes(self):
+        """The XML IDs of the taxes in Odoo's Dominican template.
+
+        They change with the Odoo 20.0 revision, and data for an XML ID the template lacks creates a tax from that data
+        alone, which defaults to a sales tax.
+        """
+        return self._parse_csv("do", "account.tax", module="l10n_do").keys()
+
     def _l10n_do_fiscal_new_records(self, data):
         """Keep the values of the records that the company's chart has not created yet.
 
@@ -243,8 +259,9 @@ class AccountChartTemplate(models.AbstractModel):
         another kind of tax is left alone.
         """
         classifications = {}
+        template = self._l10n_do_fiscal_template_taxes()
         for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
-            if classification == "itbis_withholding_professional":
+            if classification == "itbis_withholding_professional" or xmlid not in template:
                 continue
             tax = self.ref(xmlid, raise_if_not_found=False)
             if tax and (
@@ -277,7 +294,8 @@ class AccountChartTemplate(models.AbstractModel):
             "ret_30_tax_moral_sale",
             "ret_5_income_gov",
         ]
-        return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales}
+        template = self._l10n_do_fiscal_template_taxes()
+        return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales if xmlid in template}
 
     @template("do", "res.company")
     def _get_do_res_company(self):

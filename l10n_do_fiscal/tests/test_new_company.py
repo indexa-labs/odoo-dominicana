@@ -45,9 +45,14 @@ class NewCompanyTests(TransactionCase):
         self.assertEqual(self.company.withholding_tax_base_account_id.code, "11080399")
 
     def test_the_chart_classifies_its_taxes(self):
+        template = self.chart._parse_csv("do", "account.tax", module="l10n_do")
         for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
             with self.subTest(xmlid):
-                self.assertEqual(self.chart.ref(xmlid).l10n_do_tax_classification, classification)
+                tax = self.chart.ref(xmlid, raise_if_not_found=False)
+                # A preset names a tax of one Odoo 20.0 revision, and only that revision's template creates it.
+                self.assertEqual(bool(tax), xmlid in template)
+                if tax:
+                    self.assertEqual(tax.l10n_do_tax_classification, classification)
 
     def test_odoos_professional_services_group_is_the_only_one_and_withholds_on_the_itbis_of_services(self):
         services_itbis, itbis, isr = (
