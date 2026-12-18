@@ -1,0 +1,9 @@
+*
+!l10n_do_fiscal/**
+!l10n_do_pos/**
+!l10n_do_pos_self_order/**
+# Needs Enterprise's l10n_do_reports, so the Community image excludes it.
+l10n_do_fiscal_reports/**
+**/__pycache__
+**/node_modules
+**/.env
