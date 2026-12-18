@@ -32,7 +32,7 @@ class DominicanSetupTests(TransactionCase):
         record_ecf_only_date(cls.company)
 
     def _complete_company_details(self):
-        self.company.vat = "133662574"
+        self.company.vat = "131793916"
         self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
 
     def _activate(self, document_type, **values):
@@ -157,9 +157,9 @@ class DominicanSetupTests(TransactionCase):
         )
         self.assertEqual(company.l10n_do_fiscal_setup_accounting_state, "ready")
 
-        company.vat = "133662574"
+        company.vat = "131793916"
         self.assertEqual(company.l10n_do_fiscal_setup_company_hint, "Choose your company's tax regime.")
-        self.assertEqual(company.l10n_do_fiscal_setup_identity, "Dominican setup · 133662574")
+        self.assertEqual(company.l10n_do_fiscal_setup_identity, "Dominican setup · 131793916")
 
         company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
         self.assertEqual(company.l10n_do_fiscal_setup_company_state, "ready")
@@ -613,7 +613,7 @@ class DominicanSetupTourTests(HttpCase):
         cls.company = company
 
     def _complete_company_details(self):
-        self.company.vat = "133662574"
+        self.company.vat = "131793916"
         self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
 
     def test_a_new_owner_sets_up_the_company_from_a_new_invoice_and_invoices(self):

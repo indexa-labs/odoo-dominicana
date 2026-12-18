@@ -1,7 +1,7 @@
 {
     "name": "Dominican POS Kiosk",
     "summary": "Invoice self-order kiosk sales like register sales",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.1.1",
     "category": "Point of Sale",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
