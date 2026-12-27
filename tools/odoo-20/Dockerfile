@@ -61,6 +61,8 @@ RUN apt-get update && \
     && apt-get purge --autoremove -y npm \
     && rm -rf /var/lib/apt/lists/*
 
+# System dependency base; compose-test.yaml mounts the pinned ODOO_COMMUNITY_REF
+# (efef05a93e5b657e7235808dfa56e29c73f26442) at /odoo-src and masks dist-packages/odoo at runtime.
 ENV ODOO_VERSION=20.0
 ARG ODOO_RELEASE=20261016
 ARG ODOO_SHA=767978e85bdb02c420a50a78f807499a25d80227
