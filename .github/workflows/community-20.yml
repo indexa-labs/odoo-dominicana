@@ -1,0 +1,48 @@
+name: Odoo 20 tests
+
+on:
+  push:
+    branches: ["20.0"]
+  pull_request:
+    branches: ["20.0"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: odoo-20-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  odoo:
+    name: Install and test on Odoo 20 Community
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: tools/test-community-20.sh
+
+  translations:
+    name: Translation catalogs up to date
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: tools/export-translations.sh --check
+
+  docker:
+    name: Build Community Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build image and verify Community-only add-ons
+        run: |
+          docker build -t odoo-dominicana-ci .
+          modules="$(docker run --rm --entrypoint sh odoo-dominicana-ci -c 'ls -1 /mnt/extra-addons/odoo-dominicana | sort')"
+          expected=$'l10n_do_fiscal\nl10n_do_pos\nl10n_do_pos_self_order'
+          if [[ "$modules" != "$expected" ]]; then
+            echo "Unexpected modules in Docker image:"
+            printf '%s\n' "$modules"
+            exit 1
+          fi

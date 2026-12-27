@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Odoo discovers model and test registrations through these imports.
+"**/__init__.py" = ["F401"]
+# The country add-ons predate this line length; their long lines are user-facing strings.
+"l10n_do_fiscal/**/*.py" = ["E501"]
+"l10n_do_pos/**/*.py" = ["E501"]
+"l10n_do_pos/models/__init__.py" = ["F401", "I001"]
