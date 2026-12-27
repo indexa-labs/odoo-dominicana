@@ -78,28 +78,29 @@ msgid ""
 "**Add NCFs**, shown once the company details are complete, opens the DGII "
 "authorization of that type. Enter the range and dates granted by the DGII, "
 "plus the first number in that range that has not already been used. Odoo "
-"previews the next NCF. The PDF and DGII reference are optional; the B01 "
-"expiry date applies only to B01. **Use These NCFs** activates the range "
-"after a confirmation, without creating or posting an invoice. Its range and "
-"dates cannot change afterward. The page reports saved configuration; it does "
-"not certify DGII eligibility or by itself establish that live invoicing is "
+"previews the next NCF. The PDF and DGII reference are optional; the expiry "
+"date applies to all B-series authorizations (including Factura de Consumo "
+"and Nota de Crédito). **Use These NCFs** activates the range after a "
+"confirmation, without creating or posting an invoice. Its range and dates "
+"cannot change afterward. The page reports saved configuration; it does not "
+"certify DGII eligibility or by itself establish that live invoicing is "
 "ready.\n"
 "\n"
 "## From the e-CF only date\n"
 "\n"
 "A company numbers Facturas de Crédito Fiscal (B01) and Facturas de Consumo "
 "(B02) before its e-CF only date, the date from which it issues only e-CF. "
-"Without a date of its own, a company uses the DGII's general date, 15 "
-"November 2026, when the extension for small, micro, and unclassified "
-"taxpayers ends. Taxpayers classified as Grandes Locales and Medianos issue "
-"only e-CF from 1 November 2026, so an accounting manager of such a company "
-"records that date in **Invoicing › Configuration › Dominican Republic (DGII) "
-"› e-CF Only Date and Contingency**, or with **Review the date and "
-"contingency** on **Set Up Your Company to Invoice**. Confirm the company's "
-"date with the DGII or its accountant. Each company has its own date: a "
-"branch does not read its parent's, because a branch can hold its own RNC and "
-"authorizations. Recording the date and the contingency needs the Accounting "
-"Administrator role, so a billing user or a cashier cannot change them.\n"
+"Leave the date blank if the DGII has not announced an e-CF only date for the "
+"company yet; B-series numbering stays allowed until a date is recorded. "
+"Taxpayers classified as Grandes Locales and Medianos issue only e-CF from 1 "
+"November 2026, so an accounting manager of such a company records that date "
+"in **Invoicing › Configuration › Dominican Republic (DGII) › e-CF Only Date "
+"and Contingency**, or with **Review the date and contingency** on **Set Up "
+"Your Company to Invoice**. Confirm the company's date with the DGII or its "
+"accountant. Each company has its own date: a branch does not read its "
+"parent's, because a branch can hold its own RNC and authorizations. "
+"Recording the date and the contingency needs the Accounting Administrator "
+"role, so a billing user or a cashier cannot change them.\n"
 "\n"
 "Confirming a B01 or B02, in Invoicing or at a B-series register, is allowed "
 "while today, in Dominican time, and the invoice date both fall before the "
@@ -555,6 +556,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "%(old_ref)s → %(new_ref)s"
+msgstr "%(old_ref)s → %(new_ref)s"
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
 "%(partner)s cannot have %(document)s as the default fiscal document. A "
@@ -613,6 +620,16 @@ msgstr "608 Comprobantes anulados"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
 msgid "<strong>Valid Through</strong>"
 msgstr "<strong>Válida hasta</strong>"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"A DGII expiry override requires a new expiry date, DGII Reference, and DGII "
+"Evidence."
+msgstr ""
+"Una excepción de vencimiento de la DGII requiere una nueva fecha de "
+"vencimiento, Referencia DGII y Evidencia DGII."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -729,6 +746,12 @@ msgstr "Se requiere una acción"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Activate"
 msgstr "Activar"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
+msgid "Activate these NCFs? The range and dates cannot be changed afterward."
+msgstr ""
+"¿Activas estos NCF? El rango y las fechas no se pueden cambiar después."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__owner_database_uuid
@@ -938,6 +961,7 @@ msgid "August"
 msgstr "Agosto"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__authorization_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__authorization_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Authorization"
@@ -974,6 +998,11 @@ msgstr ""
 "ofrecen el Comprobante para Regímenes Especiales (E44): un contribuyente "
 "dominicano con RNC o cédula, o un diplomático extranjero con su "
 "identificación."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__aviso_20_26_applies
+msgid "Aviso 20 26 Applies"
+msgstr "Aplica Aviso 20-26"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_number_id
@@ -1182,6 +1211,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__company_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__company_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Company"
@@ -1286,6 +1316,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_uid
 msgid "Created by"
 msgstr "Creado por"
@@ -1294,6 +1325,7 @@ msgstr "Creado por"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_date
 msgid "Created on"
 msgstr "Creado el"
@@ -1302,6 +1334,11 @@ msgstr "Creado el"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__currency_id
 msgid "Currency"
 msgstr "Moneda"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__current_valid_through
+msgid "Current Expiry"
+msgstr "Vencimiento actual"
 
 #. module: l10n_do_fiscal
 #. odoo-javascript
@@ -1316,6 +1353,7 @@ msgstr "Clasificación DGII"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_file
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__evidence_file
 msgid "DGII Evidence"
 msgstr "Evidencia de la DGII"
 
@@ -1326,6 +1364,7 @@ msgstr "Forma de pago DGII"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authority_reference
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__authority_reference
 msgid "DGII Reference"
 msgstr "Referencia de la DGII"
 
@@ -1350,6 +1389,16 @@ msgstr "Impuestos DGII y NCF"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
 msgid "DGII contingency"
 msgstr "Contingencia ante la DGII"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"DGII expiry override recorded: %(old_date)s → %(new_date)s (reference: "
+"%(reference)s)."
+msgstr ""
+"Excepción de vencimiento de la DGII registrada: %(old_date)s → %(new_date)s "
+"(referencia: %(reference)s)."
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_dgii_report
@@ -1428,6 +1477,7 @@ msgstr "El directorio indica otro régimen"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_expiry_override_view_form
 msgid "Discard"
 msgstr "Descartar"
 
@@ -1446,6 +1496,7 @@ msgstr "Descartar"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__display_name
@@ -1532,6 +1583,11 @@ msgstr "Borrador"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Edit Company Details"
 msgstr "Editar datos de la empresa"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__effective_valid_through
+msgid "Effective Expiry"
+msgstr "Vencimiento efectivo"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
@@ -1651,13 +1707,11 @@ msgstr "Agotada"
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 msgid ""
-"Expiry date of a Factura de Crédito Fiscal (B01) sequence. Under DGII Norma "
-"General 06-2018, article 9, the Factura de Consumo (B02) and Nota de Crédito "
-"(B04) sequences do not expire."
+"Expiry date of this B-series sequence (DGII Norma General 06-2018, articles "
+"6 and 7(c))."
 msgstr ""
-"Fecha de vencimiento de una secuencia de la Factura de Crédito Fiscal (B01). "
-"Según el artículo 9 de la Norma General 06-2018 de la DGII, las secuencias "
-"de la Factura de Consumo (B02) y de la Nota de Crédito (B04) no vencen."
+"Fecha de vencimiento de esta secuencia serie B (Norma General 06-2018 de la "
+"DGII, artículos 6 y 7(c))."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__03
@@ -1889,6 +1943,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__id
@@ -2072,6 +2127,7 @@ msgstr "Número final"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_uid
 msgid "Last Updated by"
 msgstr "Última actualización por"
@@ -2080,6 +2136,7 @@ msgstr "Última actualización por"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
 msgid "Last Updated on"
 msgstr "Última actualización el"
@@ -2221,6 +2278,11 @@ msgstr "Las asignaciones NCF solo se pueden crear al registrar la factura."
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__needs_next_authorization
 msgid "Needs Next Authorization"
 msgstr "Necesita la siguiente autorización"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__new_valid_through
+msgid "New Valid Through"
+msgstr "Nueva fecha de vencimiento"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2406,15 +2468,6 @@ msgstr ""
 "el catálogo de cuentas."
 
 #. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
-msgid ""
-"Odoo will use these NCFs on your next invoices. After this, you can't change "
-"the range or the dates."
-msgstr ""
-"Odoo va a usar estos NCF en tus próximas facturas. Después ya no podrás "
-"cambiar el rango ni las fechas."
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
 msgid "Oficina Virtual reference"
@@ -2438,8 +2491,24 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Only accounting managers can record a DGII expiry override."
+msgstr ""
+"Solo los gerentes de contabilidad pueden registrar una excepción de "
+"vencimiento de la DGII."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Only active authorizations can be suspended."
 msgstr "Solo puedes suspender autorizaciones activas."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Only active authorizations can receive a DGII expiry override."
+msgstr ""
+"Solo las autorizaciones activas pueden recibir una excepción de vencimiento "
+"de la DGII."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2663,6 +2732,18 @@ msgstr ""
 "Concilia el pago existente con esta factura antes de registrar otro pago."
 
 #. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_ncf_expiry_override
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_expiry_override_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Record DGII Expiry Override"
+msgstr "Registrar excepción de vencimiento DGII"
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ncf_expiry_override
+msgid "Record DGII expiry override"
+msgstr "Registrar excepción de vencimiento DGII"
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
 msgid "Register a DGII authorization"
 msgstr "Registra una autorización de la DGII"
@@ -2713,15 +2794,13 @@ msgstr "Ingresos por arrendamientos"
 #. module: l10n_do_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
 msgid ""
-"Request NCF sequences in the DGII Oficina Virtual, under Solicitudes &gt; "
-"Comprobantes Fiscales.\n"
-"                Enter the authorization from the DGII's response. B01 "
-"sequences expire; B02 and B04 do not."
+"Request fiscal number sequences in the DGII Oficina Virtual, then enter the "
+"range and expiry date from\n"
+"                the DGII response."
 msgstr ""
-"Solicita las secuencias de NCF en la Oficina Virtual de la DGII, en "
-"Solicitudes &gt; Comprobantes Fiscales.\n"
-"                Registra la autorización según la respuesta de la DGII. Las "
-"secuencias B01 vencen; las B02 y B04, no."
+"Solicita las secuencias de números fiscales en la Oficina Virtual de la DGII "
+"y luego ingresa el rango y la fecha de vencimiento de\n"
+"                la respuesta de la DGII."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_user_id
@@ -2779,6 +2858,11 @@ msgstr "Impuestos de ventas por clasificar"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_itbis
 msgid "Save"
 msgstr "Guardar"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_expiry_override_view_form
+msgid "Save Override"
+msgstr "Guardar excepción"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2927,8 +3011,8 @@ msgstr "Clasificación sugerida"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid "Supporting Document (Optional)"
-msgstr "Documento de soporte (opcional)"
+msgid "Supporting Document"
+msgstr "Documento de respaldo"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__suspended
@@ -3068,6 +3152,19 @@ msgid ""
 msgstr ""
 "No se pudo obtener la identidad de la base de datos de Odoo. No puedes "
 "activar la autorización."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The active %(document_type)s authorization was granted on %(authorized_on)s "
+"and cannot number a document dated %(document_date)s. Register an earlier "
+"authorization or adjust the document date."
+msgstr ""
+"La autorización activa de %(document_type)s fue otorgada el "
+"%(authorized_on)s y no puede numerar un documento con fecha "
+"%(document_date)s. Registra una autorización anterior o ajusta la fecha del "
+"documento."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3219,6 +3316,16 @@ msgstr ""
 "analítica de retención de la factura."
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"The new expiry date cannot be earlier than the current expiry date "
+"(%(date)s)."
+msgstr ""
+"La nueva fecha de vencimiento no puede ser anterior a la fecha de "
+"vencimiento actual (%(date)s)."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_authorization_next_number_bounds
 msgid "The next number must be inside the authorized range."
 msgstr "El próximo número debe estar dentro de la secuencia autorizada."
@@ -3259,16 +3366,6 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The saved RNC no longer matches the validated company RNC."
 msgstr "El RNC guardado ya no coincide con el RNC validado de la empresa."
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
-msgid ""
-"The sequences of the Factura de Consumo (B02) and the Nota de Crédito (B04) "
-"do not expire; leave the expiry date empty."
-msgstr ""
-"Las secuencias de la Factura de Consumo (B02) y de la Nota de Crédito (B04) "
-"no vencen; deja vacía la fecha de vencimiento."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3564,6 +3661,18 @@ msgid "Type of the exception activity on record."
 msgstr "Tipo de la actividad de excepción registrada."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid ""
+"Unused 2025 Factura de Consumo and Nota de Crédito ranges without an expiry "
+"date lapse on\n"
+"                        January 1, 2027 unless you record a DGII override."
+msgstr ""
+"Los rangos sin usar de Factura de Consumo y Nota de Crédito de 2025 sin "
+"fecha de vencimiento caducan el\n"
+"                        1 de enero de 2027 salvo que registres una excepción "
+"de la DGII."
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.account_tax_view_list_classify
 msgid "Use Suggestions"
 msgstr "Usar sugerencias"
@@ -3610,6 +3719,7 @@ msgstr "RNC o cédula válido"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_valid_through
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__valid_through
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
 msgid "Valid Through"
 msgstr "Válida hasta"
 
@@ -3767,6 +3877,12 @@ msgstr "Fecha de solo e-CF y contingencia ante la DGII"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_ecf_only_from
 msgid "e-CF only from"
 msgstr "Solo e-CF desde"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "none"
+msgstr "ninguno"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form

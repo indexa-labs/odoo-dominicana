@@ -8,6 +8,7 @@ from . import (
     test_exchange_rate,
     test_existing_database,
     test_first_invoice,
+    test_ncf_annulment,
     test_new_company,
     test_next_authorization_alerts,
     test_setup,

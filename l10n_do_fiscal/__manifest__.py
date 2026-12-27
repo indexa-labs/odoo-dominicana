@@ -17,6 +17,7 @@
         "views/account_move_views.xml",
         "views/account_tax_views.xml",
         "views/ncf_authorization_views.xml",
+        "wizards/ncf_expiry_override_views.xml",
         "data/onboarding_setup.xml",
         "views/report_invoice.xml",
         "views/res_company_views.xml",

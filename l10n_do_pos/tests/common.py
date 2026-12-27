@@ -39,12 +39,7 @@ class BSeriesPosCommon(TestPointOfSaleHttpCommon):
         )
         pricelist = cls.env["product.pricelist"].create({"name": "B DOP", "currency_id": dop.id})
         cls.authorizations = {}
-        for xmlid, valid_through in (
-            ("l10n_do_fiscal.b01_ncf", "2099-12-31"),
-            ("l10n_do_fiscal.b02_ncf", False),
-            # Credit notes do not expire (DGII Norma General 06-2018, article 9).
-            ("l10n_do_fiscal.b04_ncf", False),
-        ):
+        for xmlid in ("l10n_do_fiscal.b01_ncf", "l10n_do_fiscal.b02_ncf", "l10n_do_fiscal.b04_ncf"):
             authorization = cls.env["l10n_do_fiscal.ncf.authorization"].create(
                 {
                     "company_id": company.id,
@@ -52,7 +47,7 @@ class BSeriesPosCommon(TestPointOfSaleHttpCommon):
                     "sequence_start": 1,
                     "sequence_end": 100,
                     "authorized_on": "2020-01-01",
-                    "valid_through": valid_through,
+                    "valid_through": "2099-12-31",
                     "authority_reference": "DGII-TEST",
                 }
             )

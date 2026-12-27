@@ -72,7 +72,7 @@ class DgiiReportTests(HttpCase):
         cls.env["res.currency.rate"].create(
             {"currency_id": usd.id, "company_id": company.id, "name": "2026-01-01", "rate": 1 / 60}
         )
-        for xmlid, valid_through in (("b01_ncf", "2099-12-31"), ("b02_ncf", False), ("b04_ncf", False)):
+        for xmlid in ("b01_ncf", "b02_ncf", "b04_ncf"):
             authorization = cls.env["l10n_do_fiscal.ncf.authorization"].create(
                 {
                     "company_id": company.id,
@@ -80,7 +80,7 @@ class DgiiReportTests(HttpCase):
                     "sequence_start": 1,
                     "sequence_end": 100,
                     "authorized_on": "2020-01-01",
-                    "valid_through": valid_through,
+                    "valid_through": "2099-12-31",
                     "authority_reference": "DGII-TEST",
                 }
             )

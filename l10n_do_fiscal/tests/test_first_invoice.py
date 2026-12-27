@@ -98,7 +98,7 @@ class FirstInvoiceTests(TransactionCase):
         # The issuer's name is printed even when the company has no logo.
         self.assertRegex(html, r'name="l10n_do_fiscal_issuer"[^>]*>\s*<strong[^>]*>Colmado Nuevo</strong>')
 
-    def test_changing_to_a_non_expiring_authorization_clears_the_expiry(self):
+    def test_b02_and_b04_authorizations_keep_valid_through(self):
         self.company.vat = RNC
         for xmlid in ("b02_ncf", "b04_ncf"):
             with self.subTest(document_type=xmlid):
@@ -109,8 +109,8 @@ class FirstInvoiceTests(TransactionCase):
                     form.authorized_on = "2026-10-01"
                     form.valid_through = "2027-12-31"
                     form.document_type_id = self.env.ref(f"l10n_do_fiscal.{xmlid}")
-                    self.assertFalse(form.valid_through)
-                self.assertFalse(form.record.valid_through)
+                    self.assertEqual(form.valid_through, "2027-12-31")
+                self.assertEqual(form.record.valid_through, date(2027, 12, 31))
 
     def test_registering_a_used_range_without_evidence_numbers_the_invoice_from_it(self):
         self.company.vat = RNC

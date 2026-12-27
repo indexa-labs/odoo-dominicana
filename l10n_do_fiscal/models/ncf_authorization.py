@@ -1,5 +1,5 @@
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
@@ -11,9 +11,13 @@ from odoo.tools.sql import table_exists
 _RNC_PATTERN = re.compile(r"\d{9}|\d{11}")
 # The B documents this add-on issues: their DGII code and internal type.
 _B_DOCUMENT_TYPES = {"B01": ("01", "invoice"), "B02": ("02", "invoice"), "B04": ("04", "credit_note")}
-# DGII Norma General 06-2018, article 9: sequences with fiscal-credit value expire; consumer invoices (B02)
-# and credit notes (B04) do not.
-_B_EXPIRING_PREFIXES = {"B01"}
+# DGII Norma General 06-2018, articles 6 and 7(c): B-series sequences follow the 2-calendar-year validity limit.
+# B01 always requires an explicit expiry date; B02 and B04 default to 31 December of authorized_on.year + 1 and
+# fall back to that same 2-calendar-year limit when left blank. Aviso 20-26 (23 December 2026) highlights the
+# 1 January 2027 lapse of unused 2025 sequences.
+_B_REQUIRED_EXPIRY_PREFIXES = {"B01"}
+_B_FALLBACK_EXPIRY_PREFIXES = {"B02", "B04"}
+_AVISO_20_26_GRANT_YEAR = 2025
 _MAX_NCF_SEQUENCE = 99_999_999
 _SEQUENCE_HELP = (
     "As stated in the DGII's response to your request in the Oficina Virtual (Solicitudes > Comprobantes Fiscales)."
@@ -71,10 +75,17 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     owner_database_uuid = fields.Char(string="Activating Database UUID", readonly=True, copy=False)
     authorized_on = fields.Date(string="Authorization Date", required=True, readonly=True, copy=False)
     valid_through = fields.Date(
-        readonly=True,
+        compute="_compute_valid_through",
+        store=True,
+        readonly=False,
         copy=False,
-        help="Expiry date of a Factura de Crédito Fiscal (B01) sequence. Under DGII Norma General 06-2018, article 9, the Factura de Consumo (B02) and Nota de Crédito (B04) sequences do not expire.",
+        help="Expiry date of this B-series sequence (DGII Norma General 06-2018, articles 6 and 7(c)).",
     )
+    effective_valid_through = fields.Date(
+        string="Effective Expiry",
+        compute="_compute_effective_valid_through",
+    )
+    aviso_20_26_applies = fields.Boolean(compute="_compute_effective_valid_through")
     authority_reference = fields.Char(string="DGII Reference", readonly=True, copy=False)
     evidence_file = fields.Binary(string="DGII Evidence", copy=False)
     state = fields.Selection(
@@ -94,10 +105,34 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     numbers_left = fields.Integer(compute="_compute_numbers_left")
     needs_next_authorization = fields.Boolean(compute="_compute_needs_next_authorization")
 
-    @api.onchange("document_type_id")
-    def _onchange_document_type_id(self):
-        if self.document_type_id.doc_code_prefix not in _B_EXPIRING_PREFIXES:
-            self.valid_through = False
+    @api.depends("authorized_on")
+    def _compute_valid_through(self):
+        for authorization in self:
+            if authorization.state == "draft" and authorization.authorized_on:
+                authorization.valid_through = date(authorization.authorized_on.year + 1, 12, 31)
+            elif authorization.state == "draft":
+                authorization.valid_through = False
+
+    def _l10n_do_fiscal_effective_valid_through(self):
+        """Return the governing expiry date: explicit valid_through, or Dec 31 of authorized_on.year + 1
+        (DGII Norma General 06-2018, article 6)."""
+        self.ensure_one()
+        if self.valid_through:
+            return self.valid_through
+        if self.document_type_id.doc_code_prefix in _B_FALLBACK_EXPIRY_PREFIXES and self.authorized_on:
+            return date(self.authorized_on.year + 1, 12, 31)
+        return False
+
+    @api.depends("valid_through", "document_type_id", "authorized_on")
+    def _compute_effective_valid_through(self):
+        for authorization in self:
+            authorization.effective_valid_through = authorization._l10n_do_fiscal_effective_valid_through()
+            authorization.aviso_20_26_applies = bool(
+                not authorization.valid_through
+                and authorization.document_type_id.doc_code_prefix in _B_FALLBACK_EXPIRY_PREFIXES
+                and authorization.authorized_on
+                and authorization.authorized_on.year == _AVISO_20_26_GRANT_YEAR
+            )
 
     @api.depends("sequence_start")
     def _compute_starting_number(self):
@@ -179,6 +214,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         """Select one active authorization and consume capacity through its native owner."""
         issuer_rnc, authorizations = self._l10n_do_fiscal_numbering_candidates(company, document_type)
         expired = False
+        future_authorization = None
         for authorization in authorizations:
             sequence_number = authorization._take_next_number(assignment_date, numbered_on)
             if sequence_number:
@@ -187,20 +223,47 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     "issuer_rnc": issuer_rnc,
                     "sequence_number": sequence_number,
                 }
-            expired = expired or sequence_number is None
-        self._l10n_do_fiscal_raise_no_numbering(company, document_type, issuer_rnc, expired)
+            if sequence_number is None:
+                expired = True
+            elif (
+                authorization.authorized_on
+                and assignment_date < authorization.authorized_on
+                and not future_authorization
+            ):
+                future_authorization = authorization
+        self._l10n_do_fiscal_raise_no_numbering(
+            company,
+            document_type,
+            issuer_rnc,
+            expired,
+            future_authorization=future_authorization,
+            document_date=assignment_date,
+        )
 
     @api.model
     def _l10n_do_fiscal_check_numbering(self, company, document_type, document_date):
         """Raise what reserving a number for this document would raise, without reserving one."""
         issuer_rnc, authorizations = self._l10n_do_fiscal_numbering_candidates(company, document_type)
         expired = False
+        future_authorization = None
         for authorization in authorizations:
             sequence_number = authorization._l10n_do_fiscal_usable_number(document_date)
             if sequence_number:
                 return
-            expired = expired or sequence_number is None
-        self._l10n_do_fiscal_raise_no_numbering(company, document_type, issuer_rnc, expired)
+            if sequence_number is None:
+                expired = True
+            elif (
+                authorization.authorized_on and document_date < authorization.authorized_on and not future_authorization
+            ):
+                future_authorization = authorization
+        self._l10n_do_fiscal_raise_no_numbering(
+            company,
+            document_type,
+            issuer_rnc,
+            expired,
+            future_authorization=future_authorization,
+            document_date=document_date,
+        )
 
     @api.model
     def _l10n_do_fiscal_numbering_candidates(self, company, document_type):
@@ -217,7 +280,9 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         )
 
     @api.model
-    def _l10n_do_fiscal_raise_no_numbering(self, company, document_type, issuer_rnc, expired):
+    def _l10n_do_fiscal_raise_no_numbering(
+        self, company, document_type, issuer_rnc, expired, future_authorization=None, document_date=None
+    ):
         other_company_authorization = self.sudo().search(
             [
                 ("company_id", "!=", company.id),
@@ -237,6 +302,14 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             message = self.env._(
                 "The %(document_type)s authorization has expired. Add the NCFs of the new DGII authorization to keep numbering.",
                 document_type=document_type.doc_code_prefix,
+            )
+        elif future_authorization and document_date:
+            message = self.env._(
+                "The active %(document_type)s authorization was granted on %(authorized_on)s and cannot number a "
+                "document dated %(document_date)s. Register an earlier authorization or adjust the document date.",
+                document_type=f"{document_type.name} ({document_type.doc_code_prefix})",
+                authorized_on=format_date(self.env, future_authorization.authorized_on),
+                document_date=format_date(self.env, document_date),
             )
         else:
             message = self.env._(
@@ -263,9 +336,14 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         today = company._l10n_do_fiscal_today()
         days_alert = self.env["ir.config_parameter"].sudo().get_int(DAYS_LEFT_ALERT_PARAMETER, DEFAULT_DAYS_LEFT_ALERT)
         alert_date = today + timedelta(days=days_alert)
-        usable = authorizations.filtered(lambda authorization: (authorization.valid_through or today) >= today)
+        usable = authorizations.filtered(
+            lambda authorization: (authorization._l10n_do_fiscal_effective_valid_through() or today) >= today
+        )
         lasting = usable.filtered(
-            lambda authorization: not authorization.valid_through or authorization.valid_through > alert_date
+            lambda authorization: (
+                not authorization._l10n_do_fiscal_effective_valid_through()
+                or authorization._l10n_do_fiscal_effective_valid_through() > alert_date
+            )
         )
         return authorizations, usable, lasting
 
@@ -307,7 +385,10 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             "The %(document_type)s authorization expires on %(date)s. Request the next authorization in the DGII "
             "Oficina Virtual and add its NCFs in Odoo.",
             document_type=name,
-            date=format_date(self.env, max((usable - lasting).mapped("valid_through"))),
+            date=format_date(
+                self.env,
+                max(auth._l10n_do_fiscal_effective_valid_through() for auth in (usable - lasting)),
+            ),
         )
 
     @api.model
@@ -394,19 +475,12 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             if authorization.issuer_rnc != self._validated_company_rnc(authorization.company_id):
                 raise ValidationError(self.env._("The saved RNC no longer matches the validated company RNC."))
             prefix = authorization.document_type_id.doc_code_prefix
-            if prefix in _B_EXPIRING_PREFIXES:
-                if not authorization.valid_through:
-                    raise ValidationError(
-                        self.env._("Enter the expiry date shown on the DGII %(prefix)s authorization.", prefix=prefix)
-                    )
-                if authorization.valid_through < authorization.authorized_on:
-                    raise ValidationError(self.env._("The expiry date cannot precede the authorization date."))
-            elif authorization.valid_through:
+            if prefix in _B_REQUIRED_EXPIRY_PREFIXES and not authorization.valid_through:
                 raise ValidationError(
-                    self.env._(
-                        "The sequences of the Factura de Consumo (B02) and the Nota de Crédito (B04) do not expire; leave the expiry date empty."
-                    )
+                    self.env._("Enter the expiry date shown on the DGII %(prefix)s authorization.", prefix=prefix)
                 )
+            if authorization.valid_through and authorization.valid_through < authorization.authorized_on:
+                raise ValidationError(self.env._("The expiry date cannot precede the authorization date."))
             if authorization.sequence_start <= 0 or authorization.sequence_end > _MAX_NCF_SEQUENCE:
                 raise ValidationError(self.env._("The authorized range must be between 1 and 99,999,999."))
             if authorization.sequence_start > authorization.sequence_end:
@@ -542,18 +616,60 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             )
         return True
 
-    def _take_next_number(self, invoice_date, numbered_on=None):
+    def _l10n_do_fiscal_lock_row(self):
+        """Acquire a row-level FOR UPDATE lock on this authorization and verify database ownership."""
         self.ensure_one()
         self.env.cr.execute(f"SELECT id FROM {self._table} WHERE id = %s FOR UPDATE", (self.id,))
         if not self.env.cr.rowcount:
             return False
         self.invalidate_recordset()
+        if self.state != "active":
+            return False
+        database_uuid = self._current_database_uuid()
+        if not database_uuid or self.owner_database_uuid != database_uuid:
+            raise UserError(
+                self.env._(
+                    "This authorization belongs to a different copy of the Odoo database. Do not assign more "
+                    "NCFs until you confirm which database is the original."
+                )
+            )
+        return True
+
+    def _l10n_do_fiscal_next_available_number(self, start_from=None):
+        """Return the first sequence number >= start_from (or next_number) not already recorded in ncf.number."""
+        self.ensure_one()
+        candidate = self.next_number if start_from is None else start_from
+        if candidate > self.sequence_end:
+            return False
+        taken = set(
+            self.env["l10n_do_fiscal.ncf.number"]
+            .sudo()
+            .search(
+                [
+                    ("issuer_rnc", "=", self.issuer_rnc),
+                    ("document_type_id", "=", self.document_type_id.id),
+                    ("sequence_number", ">=", candidate),
+                    ("sequence_number", "<=", self.sequence_end),
+                ]
+            )
+            .mapped("sequence_number")
+        )
+        while candidate in taken and candidate <= self.sequence_end:
+            candidate += 1
+        return candidate if candidate <= self.sequence_end else False
+
+    def _take_next_number(self, invoice_date, numbered_on=None):
+        self.ensure_one()
+        if not self._l10n_do_fiscal_lock_row():
+            return False
         next_number = self._l10n_do_fiscal_usable_number(invoice_date, numbered_on)
         if next_number:
+            following = self._l10n_do_fiscal_next_available_number(next_number + 1)
+            new_next = following if following else self.sequence_end + 1
             self.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
                 {
-                    "next_number": next_number + 1,
-                    "state": "exhausted" if next_number == self.sequence_end else self.state,
+                    "next_number": new_next,
+                    "state": "exhausted" if not following else self.state,
                 }
             )
         return next_number
@@ -575,15 +691,102 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                     "NCFs until you confirm which database is the original."
                 )
             )
-        if self.next_number > self.sequence_end:
+        candidate = self._l10n_do_fiscal_next_available_number()
+        if not candidate:
+            return False
+        # NG 06-2018 Art. 6 & Art. 7(c): a backdated document cannot consume a sequence authorized later.
+        if self.authorized_on and invoice_date < self.authorized_on:
             return False
         # The DGII's days, like the e-CF only date's: a user behind Santo Domingo is still on the day before.
         assignment_date = numbered_on or self.company_id._l10n_do_fiscal_today()
-        if self.valid_through and max(invoice_date, assignment_date) > self.valid_through:
+        effective_valid_through = self._l10n_do_fiscal_effective_valid_through()
+        if effective_valid_through and max(invoice_date, assignment_date) > effective_valid_through:
             return None
-        return self.next_number
+        return candidate
+
+    def action_open_expiry_override(self):
+        self.ensure_one()
+        if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
+            raise AccessError(self.env._("Only accounting managers can record a DGII expiry override."))
+        action = self.env.ref("l10n_do_fiscal.action_ncf_expiry_override")._get_action_dict()
+        action["context"] = {"default_authorization_id": self.id}
+        return action
+
+    def _l10n_do_fiscal_apply_expiry_override(self, new_valid_through, authority_reference, evidence_file):
+        """Extend or update an active authorization's expiry with documented DGII evidence and chatter audit."""
+        self.ensure_one()
+        if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
+            raise AccessError(self.env._("Only accounting managers can record a DGII expiry override."))
+        self.check_access("write")
+        new_date = fields.Date.to_date(new_valid_through)
+        reference = (authority_reference or "").strip()
+        if not isinstance(new_date, date) or not reference or not evidence_file:
+            raise ValidationError(
+                self.env._("A DGII expiry override requires a new expiry date, DGII Reference, and DGII Evidence.")
+            )
+        if not self._l10n_do_fiscal_lock_row():
+            raise UserError(self.env._("Only active authorizations can receive a DGII expiry override."))
+        if self.authorized_on and new_date < self.authorized_on:
+            raise ValidationError(self.env._("The expiry date cannot precede the authorization date."))
+        old_expiry = self._l10n_do_fiscal_effective_valid_through()
+        old_reference = self.authority_reference
+        if old_expiry and new_date < old_expiry:
+            raise ValidationError(
+                self.env._(
+                    "The new expiry date cannot be earlier than the current expiry date (%(date)s).",
+                    date=format_date(self.env, old_expiry),
+                )
+            )
+        update_vals = {
+            "valid_through": new_date,
+            "authority_reference": reference,
+        }
+        if not self.evidence_file:
+            update_vals["evidence_file"] = evidence_file
+        self.sudo().with_context(l10n_do_fiscal_expiry_override=True).write(update_vals)
+        if "evidence_file" in update_vals:
+            attachments = (
+                self.env["ir.attachment"]
+                .sudo()
+                .search(
+                    [
+                        ("res_model", "=", self._name),
+                        ("res_field", "=", "evidence_file"),
+                        ("res_id", "=", self.id),
+                    ]
+                )
+            )
+            if attachments:
+                attachments._l10n_do_fiscal_lock_authorization_evidence()
+        raw_evidence = evidence_file.content if hasattr(evidence_file, "content") else evidence_file
+        if isinstance(raw_evidence, str):
+            raw_evidence = raw_evidence.encode()
+        filename = getattr(evidence_file, "filename", None) or f"dgii_override_{self.id}.pdf"
+        ref_note = (
+            self.env._("%(old_ref)s → %(new_ref)s", old_ref=old_reference, new_ref=reference)
+            if old_reference and old_reference != reference
+            else reference
+        )
+        self.message_post(
+            body=self.env._(
+                "DGII expiry override recorded: %(old_date)s → %(new_date)s (reference: %(reference)s).",
+                old_date=format_date(self.env, old_expiry) if old_expiry else self.env._("none"),
+                new_date=format_date(self.env, new_date),
+                reference=ref_note,
+            ),
+            attachments=[(filename, raw_evidence)],
+        )
+        return True
 
     def write(self, vals):
+        internal_expiry_override = (
+            self.env.su
+            and self.env.context.get("l10n_do_fiscal_expiry_override")
+            and vals.keys() <= {"valid_through", "authority_reference", "evidence_file"}
+            and all(authorization.state == "active" for authorization in self)
+        )
+        if internal_expiry_override:
+            return super().write(vals)
         internal_write = (
             self.env.su
             and self.env.context.get("l10n_do_fiscal_authorization_internal")

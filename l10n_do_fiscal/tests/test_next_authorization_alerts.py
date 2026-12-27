@@ -151,10 +151,32 @@ class NextAuthorizationAlertTests(TransactionCase):
                 "authorization to keep numbering.",
             )
 
-        # A Factura de Consumo (B02) never expires, so only its numbers count.
-        self._activate(self.b02, 1, 51)
-        with freeze_time(datetime.combine(TODAY, time()) + NOON + timedelta(days=3650)):
+        # A 2026 B02 without valid_through follows NG 06-2018 Art. 6 (expires 31 Dec 2027) and warns in Dec 2027.
+        b02_2026 = self._activate(self.b02, 1, 51, authorized_on="2026-10-01")
+        with freeze_time(datetime(2027, 11, 1, 16, 0, 0)):
             self.assertFalse(self._due(self.b02))
+        with freeze_time(datetime(2027, 12, 10, 16, 0, 0)):
+            self.assertEqual(self._due(self.b02), b02_2026)
+            self.assertIn("expires on 12/31/2027", b02_2026._l10n_do_fiscal_renewal_notice())
+        with freeze_time(datetime(2028, 1, 1, 16, 0, 0)):
+            self.assertEqual(self._due(self.b02), b02_2026)
+            self.assertIn("has expired", b02_2026._l10n_do_fiscal_renewal_notice())
+        b02_2026.action_suspend()
+
+        # A 2025 B02 without valid_through lapses on 1 January 2027 (Aviso 20-26) and warns in December 2026.
+        b02_2025 = self._activate(self.b02, 52, 500, authorized_on="2025-06-01")
+        with freeze_time(datetime(2026, 12, 10, 16, 0, 0)):
+            self.assertEqual(self._due(self.b02), b02_2025)
+            self.assertIn("expires on 12/31/2026", b02_2025._l10n_do_fiscal_renewal_notice())
+        with freeze_time(datetime(2027, 1, 1, 16, 0, 0)):
+            self.assertEqual(self._due(self.b02), b02_2025)
+            self.assertIn("has expired", b02_2025._l10n_do_fiscal_renewal_notice())
+        b02_2025.action_suspend()
+
+        # A B02 with an explicit valid_through warns and expires on that date.
+        b02_expiring = self._activate(self.b02, 501, 1000, valid_through=TODAY + timedelta(days=15))
+        self.assertEqual(self._due(self.b02), b02_expiring)
+        self.assertIn("Factura de Consumo (B02)", b02_expiring._l10n_do_fiscal_renewal_notice())
 
     def test_an_authorization_registered_ahead_takes_over_without_an_alert(self):
         current = self._activate(self.b01, 1, 10, authorized_on="2026-01-01")

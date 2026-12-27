@@ -222,6 +222,7 @@ class BSeriesPosTourTests(BSeriesPosCommon):
                 "sequence_start": 101,
                 "sequence_end": 200,
                 "authorized_on": "2020-01-01",
+                "valid_through": "2099-12-31",
                 "authority_reference": "DGII-TEST-2",
             }
         )

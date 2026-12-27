@@ -66,7 +66,7 @@ class BSeriesDateTests(TransactionCase):
 
     @classmethod
     def _authorize(cls, company, sequence_start=1):
-        for document_type, valid_through in ((cls.b01, "2099-12-31"), (cls.b02, False), (cls.b04, False)):
+        for document_type in (cls.b01, cls.b02, cls.b04):
             authorization = cls.env["l10n_do_fiscal.ncf.authorization"].create(
                 {
                     "company_id": company.id,
@@ -74,7 +74,7 @@ class BSeriesDateTests(TransactionCase):
                     "sequence_start": sequence_start,
                     "sequence_end": sequence_start + 99,
                     "authorized_on": "2020-01-01",
-                    "valid_through": valid_through,
+                    "valid_through": "2099-12-31",
                     "authority_reference": "DGII-TEST",
                 }
             )

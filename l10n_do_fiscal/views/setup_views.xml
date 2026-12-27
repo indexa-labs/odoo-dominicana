@@ -29,7 +29,7 @@
             <sheet position="after">
                 <footer>
                     <button special="save" string="Use These NCFs" class="btn-primary"
-                            confirm="Odoo will use these NCFs on your next invoices. After this, you can't change the range or the dates."/>
+                            confirm="Activate these NCFs? The range and dates cannot be changed afterward."/>
                     <button special="cancel" string="Cancel" class="btn-secondary"/>
                 </footer>
             </sheet>
