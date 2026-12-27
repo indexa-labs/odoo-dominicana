@@ -1,4 +1,5 @@
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests.common import HttpCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
 
@@ -45,7 +46,29 @@ class DgiiReportTests(HttpCase):
         cls.env["account.chart.template"].try_loading("do", company, install_demo=False)
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=company.ids))
         cls.company = company.with_env(cls.env)
-        cls.itbis = cls.env["account.chart.template"].with_company(cls.company).ref("tax_18_sale")
+        chart = cls.env["account.chart.template"].with_company(cls.company)
+        cls.itbis = chart.ref("tax_18_sale")
+        cls.isr_sale = chart.ref("ret_10_income_person_sale")
+        withholding_account = cls.isr_sale.invoice_repartition_line_ids.mapped("account_id")[:1]
+        cls.itbis_withhold_sale = cls.env["account.tax"].create(
+            {
+                "name": "30% ITBIS Retenido Ventas",
+                "type_tax_use": "sale",
+                "amount_type": "percent",
+                "amount": -5.4,
+                "is_withholding_tax": True,
+                "tax_group_id": chart.ref("tax_group_itbis_retencion_30").id,
+                "company_id": company.id,
+                "invoice_repartition_line_ids": [
+                    Command.create({"repartition_type": "base"}),
+                    Command.create({"repartition_type": "tax", "account_id": withholding_account.id}),
+                ],
+                "refund_repartition_line_ids": [
+                    Command.create({"repartition_type": "base"}),
+                    Command.create({"repartition_type": "tax", "account_id": withholding_account.id}),
+                ],
+            }
+        )
         cls.env["res.currency.rate"].create(
             {"currency_id": usd.id, "company_id": company.id, "name": "2026-01-01", "rate": 1 / 60}
         )
@@ -65,14 +88,39 @@ class DgiiReportTests(HttpCase):
             authorization.action_activate()
         cls.company_buyer = cls.env["res.partner"].create({"name": "Cliente con RNC", "vat": BUYER_RNC})
         cls.person_buyer = cls.env["res.partner"].create({"name": "Cliente con cédula", "vat": BUYER_CEDULA})
+        cls.anonymous = cls.env["res.partner"].create({"name": "Consumidor Final"})
         cls.cash = cls.env["account.journal"].create(
             {"name": "Caja", "type": "cash", "code": "CAJA", "company_id": company.id}
         )
         cls.bank = cls.env["account.journal"].create(
             {"name": "Banco", "type": "bank", "code": "BANC", "company_id": company.id}
         )
+        cls.swap = cls.env["account.journal"].create(
+            {
+                "name": "Permuta",
+                "type": "bank",
+                "code": "PERM",
+                "company_id": company.id,
+                "l10n_do_payment_form": "swap",
+            }
+        )
 
-    def _invoice(self, partner=None, price=1000, date="2026-09-05", document="b01_ncf", currency=None, taxes=True):
+    def _invoice(
+        self,
+        partner=None,
+        price=1000,
+        date="2026-09-05",
+        document="b01_ncf",
+        currency=None,
+        taxes=True,
+        post=True,
+    ):
+        if taxes is True:
+            tax_ids = self.itbis.ids
+        elif taxes is False:
+            tax_ids = []
+        else:
+            tax_ids = taxes.ids
         invoice = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
@@ -86,14 +134,88 @@ class DgiiReportTests(HttpCase):
                             "name": "Servicio",
                             "quantity": 1,
                             "price_unit": price,
-                            "tax_ids": self.itbis.ids if taxes else [],
+                            "tax_ids": tax_ids,
                         }
                     )
                 ],
             }
         )
-        invoice.action_post()
+        if post:
+            invoice.action_post()
         return invoice
+
+    def _credit_note(self, invoice, partner=None, price=None, date=None, taxes=True, post=True):
+        if taxes is True:
+            tax_ids = self.itbis.ids
+        elif taxes is False:
+            tax_ids = []
+        else:
+            tax_ids = taxes.ids
+        note = self.env["account.move"].create(
+            {
+                "move_type": "out_refund",
+                "partner_id": (partner or invoice.partner_id).id,
+                "invoice_date": date or invoice.invoice_date,
+                "reversed_entry_id": invoice.id,
+                "l10n_latam_document_type_id": self.env.ref("l10n_do_fiscal.b04_ncf").id,
+                "currency_id": invoice.currency_id.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Devolución",
+                            "quantity": 1,
+                            "price_unit": invoice.amount_untaxed if price is None else price,
+                            "tax_ids": tax_ids,
+                        }
+                    )
+                ],
+            }
+        )
+        if post:
+            note.action_post()
+        return note
+
+    def _pay(self, invoice, journal=None, date="2026-09-10", amount=None, withholdings=None):
+        vals = {"journal_id": (journal or self.bank).id, "payment_date": date}
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create(vals)
+        )
+        if withholdings:
+            register.withhold = "withhold_pay"
+            register.withholding_line_ids = [
+                Command.clear(),
+                *[
+                    Command.create(
+                        {
+                            "tax_id": tax.id,
+                            "account_id": tax.invoice_repartition_line_ids.mapped("account_id")[:1].id,
+                            "base_amount": base_amount,
+                        }
+                    )
+                    for tax, base_amount in withholdings
+                ],
+            ]
+        if amount is not None:
+            register.amount = amount
+        return register._create_payments()
+
+    def _report(self, report_type="607", month="9", year=2026, include_electronic=False):
+        wizard = (
+            self.env["l10n_do_fiscal.dgii.report"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "report_type": report_type,
+                    "month": str(month),
+                    "year": year,
+                    "include_electronic": include_electronic,
+                }
+            )
+        )
+        wizard.action_download()
+        return wizard.file_data.content.decode(), wizard
 
     def test_the_download_action_serves_the_file_to_the_browser(self):
         self._invoice()
@@ -110,3 +232,348 @@ class DgiiReportTests(HttpCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.headers["Content-Disposition"].endswith(f"DGII_F_607_{RNC}_202609.txt"))
         self.assertEqual(response.content, wizard.file_data.content)
+
+    def test_607_header_crlf_credit_sale_and_usd_conversion(self):
+        inv_dop = self._invoice(price=1000, date="2026-09-05")
+        inv_usd = self._invoice(price=100, date="2026-09-06", currency=self.env.ref("base.USD"))
+
+        content, _wizard = self._report("607", 9, 2026)
+
+        self.assertFalse(content.endswith("\r\n"))
+        self.assertEqual(
+            content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|2",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_dop._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260905",
+                    amount="1000.00",
+                    itbis="180.00",
+                    credit="1180.00",
+                ),
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_usd._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260906",
+                    amount="6000.00",
+                    itbis="1080.00",
+                    credit="7080.00",
+                ),
+            ],
+        )
+
+    def test_607_original_b02_threshold_fallback_and_conflict(self):
+        # Small consumer invoice (< 250,000 DOP total): omitted from 607 detail, summarized in wizard.
+        small_b02 = self._invoice(partner=self.anonymous, price=1000, date="2026-09-01", document="b02_ncf")
+        small_note = self._credit_note(small_b02, partner=self.anonymous, price=1000, date="2026-09-02")
+
+        # Consumer invoice with untaxed < 250,000 (220,000) but total >= 250,000 (259,600): requires buyer ID.
+        large_b02 = self._invoice(partner=self.person_buyer, price=220000, date="2026-09-03", document="b02_ncf")
+        # Credit note with anonymous partner falls back to original B02's buyer ID.
+        fallback_note = self._credit_note(large_b02, partner=self.anonymous, price=10000, date="2026-09-04")
+
+        content, wizard = self._report("607", 9, 2026)
+
+        self.assertEqual((wizard.consumer_count, wizard.consumer_amount), (2, 221000.0))
+        self.assertEqual(
+            content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|3",
+                row(
+                    ncf=small_note._l10n_do_get_ncf(),
+                    modified_ncf=small_b02._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260902",
+                    amount="1000.00",
+                    itbis="180.00",
+                ),
+                row(
+                    buyer_id=BUYER_CEDULA,
+                    id_type="2",
+                    ncf=large_b02._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260903",
+                    amount="220000.00",
+                    itbis="39600.00",
+                    credit="247800.00",
+                    other_form="11800.00",
+                ),
+                row(
+                    buyer_id=BUYER_CEDULA,
+                    id_type="2",
+                    ncf=fallback_note._l10n_do_get_ncf(),
+                    modified_ncf=large_b02._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260904",
+                    amount="10000.00",
+                    itbis="1800.00",
+                ),
+            ],
+        )
+
+        # Conflicting buyer ID between credit note and original document stops the report.
+        self._credit_note(large_b02, partner=self.company_buyer, price=1000, date="2026-09-05")
+        with self.assertRaisesRegex(UserError, "does not match the original document"):
+            self._report("607", 9, 2026)
+
+    def test_607_payment_forms_including_swap(self):
+        inv_cash = self._invoice(price=1000, date="2026-09-05")
+        self._pay(inv_cash, journal=self.cash, date="2026-09-06")
+
+        inv_swap = self._invoice(price=2000, date="2026-09-07")
+        self._pay(inv_swap, journal=self.swap, date="2026-09-08")
+
+        content, _wizard = self._report("607", 9, 2026)
+        self.assertEqual(
+            content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|2",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_cash._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260905",
+                    amount="1000.00",
+                    itbis="180.00",
+                    cash="1180.00",
+                ),
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_swap._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260907",
+                    amount="2000.00",
+                    itbis="360.00",
+                    swap="2360.00",
+                ),
+            ],
+        )
+
+    def test_607_payment_time_withholding_same_and_later_month(self):
+        # Invoice 1: August invoice paid with withholding in August (partial) and September (remaining).
+        inv_aug = self._invoice(price=1000, date="2026-08-15")
+        self._pay(
+            inv_aug,
+            journal=self.bank,
+            date="2026-08-20",
+            amount=500,
+            withholdings=[(self.itbis_withhold_sale, 500)],
+        )
+        self._pay(
+            inv_aug,
+            journal=self.bank,
+            date="2026-09-12",
+            amount=680,
+            withholdings=[(self.itbis_withhold_sale, 1000)],
+        )
+
+        # Invoice 2: August invoice paid in September WITHOUT withholding (must NOT repeat in September).
+        inv_plain = self._invoice(price=500, date="2026-08-18")
+        self._pay(inv_plain, journal=self.bank, date="2026-09-14")
+
+        # August 607: only August withholding (27.00) on inv_aug, inv_plain on credit.
+        aug_content, _wizard = self._report("607", 8, 2026)
+        self.assertEqual(
+            aug_content.split("\r\n"),
+            [
+                f"607|{RNC}|202608|2",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_aug._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260815",
+                    withholding_date="20260820",
+                    amount="1000.00",
+                    itbis="180.00",
+                    itbis_withheld="27.00",
+                    bank="473.00",
+                    credit="680.00",
+                    other_form="27.00",
+                ),
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_plain._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260818",
+                    amount="500.00",
+                    itbis="90.00",
+                    credit="590.00",
+                ),
+            ],
+        )
+
+        # September 607: only inv_aug with September withholding (54.00), never doubling August's 27.00 or inv_plain.
+        sep_content, _wizard = self._report("607", 9, 2026)
+        self.assertEqual(
+            sep_content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|1",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_aug._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260815",
+                    withholding_date="20260912",
+                    amount="1000.00",
+                    itbis="180.00",
+                    itbis_withheld="54.00",
+                    bank="626.00",
+                    credit="500.00",
+                    other_form="54.00",
+                ),
+            ],
+        )
+
+    def test_607_invoice_line_withholding_unpaid_paid_later_and_credit_note(self):
+        taxes = self.itbis | self.isr_sale
+
+        # Unpaid in August, paid by bank in September -> balances to gross 1180 in both months.
+        inv_later = self._invoice(price=1000, date="2026-08-10", taxes=taxes)
+        self._pay(inv_later, journal=self.bank, date="2026-09-05")
+
+        # Paid by bank in same month (August).
+        inv_same = self._invoice(price=1000, date="2026-08-12", taxes=taxes)
+        self._pay(inv_same, journal=self.bank, date="2026-08-15")
+
+        # Settled solely by credit note in August -> NOT recognized as customer withholding.
+        inv_cn = self._invoice(price=1000, date="2026-08-20", taxes=taxes)
+        cn = self._credit_note(inv_cn, price=1000, date="2026-08-21", taxes=taxes)
+
+        aug_content, _wizard = self._report("607", 8, 2026)
+        self.assertEqual(
+            aug_content.split("\r\n"),
+            [
+                f"607|{RNC}|202608|4",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_later._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260810",
+                    amount="1000.00",
+                    itbis="180.00",
+                    credit="1180.00",
+                ),
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_same._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260812",
+                    withholding_date="20260815",
+                    amount="1000.00",
+                    itbis="180.00",
+                    isr_withheld="100.00",
+                    bank="1080.00",
+                    other_form="100.00",
+                ),
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_cn._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260820",
+                    amount="1000.00",
+                    itbis="180.00",
+                    other_form="1180.00",
+                ),
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=cn._l10n_do_get_ncf(),
+                    modified_ncf=inv_cn._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260821",
+                    amount="1000.00",
+                    itbis="180.00",
+                ),
+            ],
+        )
+
+        # September 607: inv_later recognized when paid by bank; inv_same already settled in August so omitted.
+        sep_content, _wizard = self._report("607", 9, 2026)
+        self.assertEqual(
+            sep_content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|1",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf=inv_later._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260810",
+                    withholding_date="20260905",
+                    amount="1000.00",
+                    itbis="180.00",
+                    isr_withheld="100.00",
+                    bank="1080.00",
+                    other_form="100.00",
+                ),
+            ],
+        )
+
+    def test_608_cancelled_numbers_validation_row_and_empty_month(self):
+        # Empty month produces header with 0 count.
+        empty_content, _wizard = self._report("608", 7, 2026)
+        self.assertEqual(empty_content, f"608|{RNC}|202607|0")
+
+        draft = self._invoice(date="2026-09-10", post=False)
+        draft.l10n_latam_document_number = "B0100000099"
+        draft.button_cancel()
+
+        with self.assertRaisesRegex(UserError, "choose its cancellation reason"):
+            self._report("608", 9, 2026)
+
+        draft.l10n_do_fiscal_cancellation_type = "02"
+        content, _wizard = self._report("608", 9, 2026)
+        self.assertEqual(content, f"608|{RNC}|202609|1\r\nB0100000099|20260910|02")
+
+    def test_607_electronic_invoice_exclusion_and_opt_in(self):
+        e31 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "E31")], limit=1
+        )
+        ecf = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.company_buyer.id,
+                "invoice_date": "2026-09-15",
+                "l10n_latam_document_type_id": e31.id,
+                "l10n_latam_document_number": "E310000000001",
+                "invoice_line_ids": [
+                    Command.create({"name": "Servicio", "quantity": 1, "price_unit": 1000, "tax_ids": self.itbis.ids})
+                ],
+            }
+        )
+        # Mark posted without an e-CF issuer module to verify 607 exclusion and include_electronic opt-in.
+        ecf.write({"state": "posted"})
+
+        excluded_content, _wizard = self._report("607", 9, 2026, include_electronic=False)
+        self.assertEqual(excluded_content, f"607|{RNC}|202609|0")
+
+        included_content, _wizard = self._report("607", 9, 2026, include_electronic=True)
+        self.assertEqual(
+            included_content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|1",
+                row(
+                    buyer_id=BUYER_RNC,
+                    id_type="1",
+                    ncf="E310000000001",
+                    income_type="1",
+                    date="20260915",
+                    amount="1000.00",
+                    itbis="180.00",
+                    credit="1180.00",
+                ),
+            ],
+        )

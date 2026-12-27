@@ -5,6 +5,7 @@ PAYMENT_FORMS = [
     ("bank", "Cheque, transfer, or deposit"),
     ("card", "Debit or credit card"),
     ("gift", "Gift voucher or certificate"),
+    ("swap", "Barter"),
     ("other", "Other"),
 ]
 

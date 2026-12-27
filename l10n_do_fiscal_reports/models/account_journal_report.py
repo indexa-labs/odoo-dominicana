@@ -2,7 +2,7 @@ from odoo import api, fields, models
 from odoo.addons.l10n_do_reports.models.account_journal_report import ISR_WITHHELD_TAGS, ITBIS_WITHHELD_TAGS
 
 # 606 payment types of the journals' DGII payment forms; gift vouchers and other forms have none.
-PAYMENT_TYPES = {"cash": "1", "bank": "2", "card": "3"}
+PAYMENT_TYPES = {"cash": "1", "bank": "2", "card": "3", "swap": "5"}
 CREDIT_PURCHASE, CREDIT_NOTE, MIXED = "4", "6", "7"
 
 
