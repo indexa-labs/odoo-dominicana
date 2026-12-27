@@ -1612,6 +1612,11 @@ msgid "Exempt"
 msgstr "Exento"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_exempt_ng0226
+msgid "Exempt on e-CF Payments"
+msgstr "Exento en pagos e-CF"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__exhausted
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Exhausted"
@@ -1797,6 +1802,16 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__gift
 msgid "Gift voucher or certificate"
 msgstr "Bono o certificado de regalo"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid ""
+"Grouped partial payments are not supported when bills have withholding due. "
+"Pay the bills separately."
+msgstr ""
+"Los pagos parciales agrupados no son compatibles cuando las facturas de "
+"proveedor tienen retención pendiente. Paga las facturas por separado."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_has_authorizations
@@ -2249,6 +2264,12 @@ msgid "Not found in the taxpayer directory."
 msgstr "No aparece en el directorio de contribuyentes."
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid "Nothing to withhold on this payment date."
+msgstr "Nada que retener en esta fecha de pago."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__11
 msgid "November"
 msgstr "Noviembre"
@@ -2433,9 +2454,27 @@ msgid "Other regime"
 msgstr "Otro régimen"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_payment_register_full_settlement
+msgid ""
+"Partial payments carry no withholding. Full withholding applies on final "
+"settlement."
+msgstr ""
+"En los abonos no se retiene. La retención completa se aplica al saldo final."
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_register
 msgid "Pay"
 msgstr "Pagar"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid ""
+"Pay bills with withholding one at a time, or turn on Group Payments for the "
+"same supplier."
+msgstr ""
+"Paga las facturas de proveedor con retención una por una, o activa Agrupar "
+"pagos para el mismo proveedor."
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment
@@ -2803,6 +2842,15 @@ msgstr ""
 "de la serie B solo durante una contingencia que declaraste a la DGII."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_exempt_ng0226
+msgid ""
+"Skip this withholding on e-CF payments to corporate suppliers from September "
+"16, 2026 (Norma General 02-2026)."
+msgstr ""
+"Omite esta retención en pagos de e-CF a proveedores que son personas "
+"jurídicas desde el 16 de septiembre de 2026 (Norma General 02-2026)."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__state
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__state
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
@@ -2880,11 +2928,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
-"The 15% professional-services treatment applies from July 1, 2026. Review "
-"earlier bills separately."
+"The 15% professional-services withholding applies to payments made on or "
+"after July 1, 2026."
 msgstr ""
-"El tratamiento del 15% para servicios profesionales aplica desde el 1 de "
-"julio de 2026. Revisa las facturas anteriores por separado."
+"La retención del 15% por servicios profesionales aplica a pagos realizados "
+"el 1 de julio de 2026 o después."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_fiscal_withholding_itbis_tax_id
@@ -3238,6 +3286,22 @@ msgstr ""
 "aunque no pasa el dígito verificador, así que Odoo lo acepta."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__withholding_total_amount_currency
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__withholding_total_amount_currency
+msgid "The total withholding amount to be deducted."
+msgstr "El monto total de retención a deducir."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"The withholding payment date cannot be earlier than the bill or credit-note "
+"accounting date."
+msgstr ""
+"La fecha de pago de la retención no puede ser anterior a la fecha contable "
+"de la factura de proveedor o nota de crédito."
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
 msgid ""
@@ -3310,6 +3374,16 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid ""
+"This bill still has %(due)s to withhold. Choose Withhold and Pay to settle "
+"it in full."
+msgstr ""
+"Esta factura de proveedor aún tiene %(due)s por retener. Elige Retener y "
+"pagar para liquidarla completa."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
 "This document type is not eligible for the invoice's customer and "
@@ -3317,6 +3391,17 @@ msgid ""
 msgstr ""
 "Este tipo de comprobante no corresponde al cliente y la configuración de la "
 "factura."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"This e-CF payment is exempt from ITBIS withholding from September 16, 2026 "
+"(Norma General 02-2026). Remove the exempt withholding line."
+msgstr ""
+"Este pago de e-CF está exento de retención de ITBIS desde el 16 de "
+"septiembre de 2026 (Norma General 02-2026). Elimina la línea de retención "
+"exenta."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3379,15 +3464,14 @@ msgstr ""
 "pide a un administrador fiscal que la revise."
 
 #. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_payment_register_full_settlement
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
 msgid ""
-"This professional-services treatment applies withholding at full "
-"settlement.\n"
-"                    For an ordinary partial payment, choose Payment Only."
+"This payment leaves less than the %(due)s still to withhold. Pay the full "
+"balance or a smaller amount."
 msgstr ""
-"Este tratamiento de servicios profesionales aplica la retención al saldar la "
-"factura.\n"
-"                    Para un abono sin retención, elige Solo pago."
+"Este pago deja menos de %(due)s pendiente por retener. Paga el saldo "
+"completo o un monto menor."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3543,6 +3627,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_withholding_target_amount_currency
 msgid "Withholding Due After Credit Notes"
 msgstr "Retención debida tras notas de crédito"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__withholding_total_amount_currency
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__withholding_total_amount_currency
+msgid "Withholding Total Amount Currency"
+msgstr "Monto total de retención en moneda"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_withholding_excess_amount_currency

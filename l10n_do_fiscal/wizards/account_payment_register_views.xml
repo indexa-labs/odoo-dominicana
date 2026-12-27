@@ -10,9 +10,8 @@
             </xpath>
             <field name="withhold" position="after">
                 <field name="l10n_do_fiscal_full_settlement" invisible="1"/>
-                <p class="text-muted" invisible="not l10n_do_fiscal_full_settlement">
-                    This professional-services treatment applies withholding at full settlement.
-                    For an ordinary partial payment, choose Payment Only.
+                <p class="text-muted" invisible="not l10n_do_fiscal_full_settlement or not display_withholding">
+                    Partial payments carry no withholding. Full withholding applies on final settlement.
                 </p>
             </field>
         </field>

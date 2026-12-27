@@ -6,6 +6,8 @@ from odoo.addons.account.models.chart_template import template
 from odoo.exceptions import ValidationError
 
 from .account_tax import (
+    DO_FOREIGN_ISR_TAX_XMLIDS,
+    DO_NG0226_EXEMPT_TAX_XMLIDS,
     DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS,
     DO_TAX_METADATA_PRESETS,
     DO_WITHHOLDING_CLASSIFICATIONS,
@@ -297,6 +299,18 @@ class AccountChartTemplate(models.AbstractModel):
         template = self._l10n_do_fiscal_template_taxes()
         return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales if xmlid in template}
 
+    @template("do", "account.tax")
+    def _get_do_fiscal_ng0226_exempt_taxes(self):
+        """Preset NG 02-2026 e-CF exemption only on NG 02-05 (30% services) and NG 07-09 (100% security)."""
+        template = self._l10n_do_fiscal_template_taxes()
+        return {xmlid: {"l10n_do_exempt_ng0226": True} for xmlid in DO_NG0226_EXEMPT_TAX_XMLIDS if xmlid in template}
+
+    @template("do", "account.tax")
+    def _get_do_fiscal_foreign_isr_taxes(self):
+        """Clear domestic 606 ISR types on foreign remittance taxes so B17/E47 never emit 606 Cols 17-18."""
+        template = self._l10n_do_fiscal_template_taxes()
+        return {xmlid: {"l10n_do_isr_type": False} for xmlid in DO_FOREIGN_ISR_TAX_XMLIDS if xmlid in template}
+
     @template("do", "res.company")
     def _get_do_res_company(self):
         values = super()._get_do_res_company()
@@ -448,7 +462,20 @@ class AccountChartTemplate(models.AbstractModel):
             return
         for company in companies:
             self._l10n_do_fiscal_use_cash_difference_accounts(company)
+            self._l10n_do_fiscal_sync_tax_policy_flags(company)
         self._load_translations(companies=companies)
+
+    def _l10n_do_fiscal_sync_tax_policy_flags(self, company):
+        """Apply NG 02-2026 exemption flags and clear domestic 606 ISR types on foreign remittance taxes."""
+        chart = self.with_company(company)
+        for xmlid in DO_NG0226_EXEMPT_TAX_XMLIDS:
+            tax = chart.ref(xmlid, raise_if_not_found=False)
+            if tax and not tax.l10n_do_exempt_ng0226:
+                tax.l10n_do_exempt_ng0226 = True
+        for xmlid in DO_FOREIGN_ISR_TAX_XMLIDS:
+            tax = chart.ref(xmlid, raise_if_not_found=False)
+            if tax and tax.l10n_do_isr_type:
+                tax.l10n_do_isr_type = False
 
     def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
         """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""
@@ -472,6 +499,9 @@ class AccountChartTemplate(models.AbstractModel):
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)
         if template_code == "do":
-            self.with_company(company or self.env.company)._l10n_do_fiscal_preset_withholding_roles()
-            (company or self.env.company)._l10n_do_fiscal_setup_payment_journals()
+            target_company = company or self.env.company
+            chart = self.with_company(target_company)
+            chart._l10n_do_fiscal_preset_withholding_roles()
+            chart._l10n_do_fiscal_sync_tax_policy_flags(target_company)
+            target_company._l10n_do_fiscal_setup_payment_journals()
         return result

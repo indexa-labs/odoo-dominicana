@@ -40,8 +40,7 @@ _NCF_PROTECTED_FIELDS = frozenset(
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    # The fiscal position stays precomputed only while its dependencies are precomputed or behind a many2one. Norma
-    # 02-2026 reads the document type, so it is precomputed too, and reaches the supplier through partner_id.
+    # Precompute document type so draft-bill Norma 02-2026 tax filtering sees it immediately on creation.
     l10n_latam_document_type_id = fields.Many2one(
         compute="_compute_l10n_latam_document_type", store=True, precompute=True
     )
@@ -171,35 +170,6 @@ class AccountMove(models.Model):
             if document_type:
                 bill.l10n_latam_document_type_id = document_type
         return result
-
-    @api.depends("l10n_latam_document_type_id", "partner_id.commercial_partner_id.l10n_do_dgii_electronic_issuer")
-    def _compute_fiscal_position_id(self):
-        # The supplier's e-CF flag can change after posting; an issued document keeps the position it was issued with.
-        issued = self.filtered(lambda record: record.id and record.state != "draft")
-        for move in issued:
-            move.fiscal_position_id = move.fiscal_position_id
-        drafts = self - issued
-        result = super(AccountMove, drafts)._compute_fiscal_position_id()
-        for move in drafts.filtered(lambda record: record.fiscal_position_id and record.is_purchase_document()):
-            if move._l10n_do_fiscal_exempt_from_norma_02_05():
-                move.fiscal_position_id = False
-        return result
-
-    def _l10n_do_fiscal_exempt_from_norma_02_05(self):
-        """Norma General 02-2026: a company paying a company authorized to issue e-CF, for an operation invoiced by
-        e-CF, does not apply the ITBIS withholdings of Norma General 02-05 (legal and security services)."""
-        supplier = self.partner_id.commercial_partner_id
-        if not (
-            supplier.is_company
-            and supplier.l10n_do_dgii_electronic_issuer
-            and (self.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
-        ):
-            return False
-        chart = self.env["account.chart.template"].with_company(self.company_id)
-        return self.fiscal_position_id in {
-            chart.ref(xmlid, raise_if_not_found=False)
-            for xmlid in ("position_service_moral", "position_security_moral")
-        }
 
     def _l10n_do_proposed_document_type(self):
         """Return the customer's proposed document type among the available ones.

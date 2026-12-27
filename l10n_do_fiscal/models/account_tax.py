@@ -1,6 +1,13 @@
+from datetime import date
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import float_compare
+
+DO_LEY3026_EFFECTIVE_DATE = date(2026, 7, 1)
+DO_NG0226_EFFECTIVE_DATE = date(2026, 9, 16)
+DO_NG0226_EXEMPT_TAX_XMLIDS = ("ret_30_tax_moral", "ret_100_tax_security")
+DO_FOREIGN_ISR_TAX_XMLIDS = ("ret_27_income_remittance", "ret_15_income_foreign_royalties_technology")
 
 DO_BASE_TAX_CLASSIFICATIONS = frozenset({"itbis_18", "itbis_16", "zero_rated", "exempt", "non_billable"})
 DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS = frozenset(
@@ -79,6 +86,10 @@ class AccountTax(models.Model):
         copy=True,
         domain="[('company_id', '=', company_id), ('type_tax_use', '=', 'purchase'), ('is_withholding_tax', '=', False)]",
         help="The 18% ITBIS on the bill that this withholding retains at payment.",
+    )
+    l10n_do_exempt_ng0226 = fields.Boolean(
+        string="Exempt on e-CF Payments",
+        help="Skip this withholding on e-CF payments to corporate suppliers from September 16, 2026 (Norma General 02-2026).",
     )
 
     @api.depends("amount", "amount_type", "type_tax_use", "is_withholding_tax", "l10n_do_tax_classification")

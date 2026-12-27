@@ -11,7 +11,10 @@
             <field name="l10n_do_isr_type" position="after">
                 <field name="l10n_do_fiscal_withholding_itbis_tax_id"
                        invisible="country_code != 'DO' or l10n_do_tax_classification != 'itbis_withholding_professional'"
-                       required="l10n_do_tax_classification == 'itbis_withholding_professional'"/>
+                       required="l10n_do_tax_classification == 'itbis_withholding_professional'"
+                       options="{'no_create': True, 'no_open': True}"/>
+                <field name="l10n_do_exempt_ng0226"
+                       invisible="country_code != 'DO' or not is_withholding_tax or type_tax_use != 'purchase'"/>
             </field>
         </field>
     </record>

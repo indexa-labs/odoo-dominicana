@@ -1,9 +1,7 @@
-import json
-
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .account_tax import DO_WITHHOLDING_CLASSIFICATIONS
+from .account_move_withholding import _l10n_do_fiscal_withholding_key
 
 
 class AccountPayment(models.Model):
@@ -52,6 +50,39 @@ class AccountPayment(models.Model):
 
     def _l10n_do_fiscal_check_withholding(self):
         self.ensure_one()
+        exempt_lines = (
+            self.withholding_line_ids.filtered(lambda line: line.tax_id.l10n_do_exempt_ng0226)
+            if self.withhold != "payment"
+            else self.env["account.payment.withholding.line"]
+        )
+        if exempt_lines and self.invoice_ids.filtered(
+            lambda move: (
+                move._l10n_do_fiscal_has_withholding() and move._l10n_do_fiscal_is_ng0226_exempt(payment_date=self.date)
+            )
+        ):
+            allowed = self.currency_id.round(
+                sum(
+                    bill._l10n_do_fiscal_remaining_withholding_amount(
+                        payment_date=self.date,
+                        target_currency=self.currency_id,
+                        check_date=False,
+                    )
+                    for bill in self.invoice_ids.filtered(
+                        lambda move: (
+                            move._l10n_do_fiscal_has_withholding()
+                            and not move._l10n_do_fiscal_is_ng0226_exempt(payment_date=self.date)
+                        )
+                    )
+                )
+            )
+            withheld_exempt = self.currency_id.round(sum(exempt_lines.mapped("amount")))
+            if self.currency_id.compare_amounts(withheld_exempt, allowed) > 0:
+                raise UserError(
+                    self.env._(
+                        "This e-CF payment is exempt from ITBIS withholding from September 16, 2026 "
+                        "(Norma General 02-2026). Remove the exempt withholding line."
+                    )
+                )
         bills = self.invoice_ids.filtered(lambda move: move._l10n_do_fiscal_has_professional_withholding())
         if not bills and not self.withholding_line_ids.tax_id._l10n_do_fiscal_professional_withholdings():
             return
@@ -70,7 +101,7 @@ class AccountPayment(models.Model):
             raise UserError(
                 self.env._("Register professional-services withholding for one vendor bill in DOP at a time.")
             )
-        values = bills._l10n_do_fiscal_withholding_values(payment=self)
+        values = bills._l10n_do_fiscal_withholding_values(payment=self, payment_date=self.date)
         currency = self.currency_id
         target = sum(value["source_tax_amount_currency"] for value in values)
         if self.withhold == "withhold":
@@ -83,10 +114,17 @@ class AccountPayment(models.Model):
                 )
         else:
             expected_amount = bills.amount_residual
+        latest_doc_date = max(
+            (bills | bills.reversal_move_ids.filtered(lambda move: move.state == "posted")).mapped("date")
+        )
+        if self.date < latest_doc_date:
+            raise UserError(
+                self.env._(
+                    "The withholding payment date cannot be earlier than the bill or credit-note accounting date."
+                )
+            )
         if (
             currency.compare_amounts(self.amount, expected_amount)
-            or self.date
-            < max((bills | bills.reversal_move_ids.filtered(lambda move: move.state == "posted")).mapped("date"))
             or currency.compare_amounts(target, bills.amount_residual) > 0
         ):
             raise UserError(
@@ -95,11 +133,7 @@ class AccountPayment(models.Model):
                 )
             )
         expected = {
-            (
-                value["tax_id"],
-                value["account_id"],
-                json.dumps(value["analytic_distribution"], sort_keys=True),
-            ): value
+            _l10n_do_fiscal_withholding_key(value["tax_id"], value["account_id"], value["analytic_distribution"]): value
             for value in values
         }
         if len(self.withholding_line_ids) != len(expected):
@@ -109,11 +143,7 @@ class AccountPayment(models.Model):
                 )
             )
         for line in self.withholding_line_ids:
-            key = (
-                line.tax_id.id,
-                line.account_id.id,
-                json.dumps(line.analytic_distribution, sort_keys=True),
-            )
+            key = _l10n_do_fiscal_withholding_key(line.tax_id.id, line.account_id.id, line.analytic_distribution)
             value = expected.pop(key, None)
             if (
                 not value
@@ -155,15 +185,6 @@ class AccountPayment(models.Model):
 
 class AccountPaymentWithholdingLine(models.Model):
     _inherit = "account.payment.withholding.line"
-
-    @api.depends("tax_id.l10n_do_tax_classification", "tax_id.is_withholding_tax")
-    def _compute_comodel_percentage_paid_factor(self):
-        result = super()._compute_comodel_percentage_paid_factor()
-        # The DGII reports the whole withholding with the payment that settles the bill, not a share per payment.
-        self.filtered(
-            lambda line: line.tax_id.l10n_do_tax_classification in DO_WITHHOLDING_CLASSIFICATIONS
-        ).comodel_percentage_paid_factor = 1.0
-        return result
 
     @api.model_create_multi
     def create(self, vals_list):

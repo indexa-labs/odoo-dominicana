@@ -53,7 +53,7 @@ class DominicanTaxClassificationTests(TransactionCase):
 
         supplier.l10n_do_dgii_electronic_issuer = True
         self.assertEqual(posted.fiscal_position_id, legal_services)
-        self.assertFalse(draft.fiscal_position_id)
+        self.assertEqual(draft.fiscal_position_id, legal_services)
 
     def test_a_bill_is_created_with_its_norma_02_2026_position_and_taxes(self):
         self.assertTrue(self.env["account.move"]._fields["fiscal_position_id"].precompute)
@@ -82,10 +82,11 @@ class DominicanTaxClassificationTests(TransactionCase):
             )
             for prefix in ("E31", "B01")
         }
-        self.assertFalse(bills["E31"].fiscal_position_id)
-        self.assertEqual(bills["E31"].invoice_line_ids.tax_ids, itbis)
+        self.assertEqual(bills["E31"].fiscal_position_id, legal_services)
+        self.assertEqual(bills["E31"].withholding_total_amount_currency, 0.0)
         self.assertEqual(bills["B01"].fiscal_position_id, legal_services)
         self.assertEqual(bills["B01"].invoice_line_ids.tax_ids, self.chart.ref("tax_group_moral_services"))
+        self.assertEqual(bills["B01"].withholding_total_amount_currency, 54.0)
 
     def test_the_chart_keeps_current_liabilities_current_and_trade_accounts_for_trade(self):
         types = {
@@ -203,11 +204,15 @@ class DominicanTaxClassificationTests(TransactionCase):
         with Form(register) as form:
             form.withhold = "withhold_pay"
             form.amount = 500
+            self.assertEqual(len(form.withholding_line_ids), 0)
+            self.assertEqual(form.withholding_net_amount, 500)
+            form.amount = 1180
         self.assertEqual(
             register.payment_method_line_id.payment_account_id,
             self.chart.ref("account_journal_payment_credit_account_id"),
         )
         self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
+        self.assertEqual(register.withholding_net_amount, 1126)
 
 
 @tagged("post_install", "-at_install")
