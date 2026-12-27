@@ -1,1 +1,1 @@
-from . import account_journal_report, account_move
+from . import account_journal_report

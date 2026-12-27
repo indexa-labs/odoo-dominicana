@@ -128,3 +128,102 @@ class Report606Tests(TransactionCase):
         # October 606 must NOT re-send B17 for later-month 27% ISR withholding (reported on 609 instead).
         oct_rows = self._606("10")
         self.assertEqual(set(oct_rows), set())
+
+    def test_foreign_b17_partial_credit_note_stays_in_606_and_full_reversal_is_excluded(self):
+        royalties_isr = self.chart.ref("ret_15_income_foreign_royalties_technology")
+        b17_bill = self._bill("2026-09-10", "B1700000010", royalties_isr, partner=self.foreign_supplier)
+
+        # Partial credit note (400 of 1000) must NOT drop the foreign B17 bill from 606.
+        partial_cn = self.env["account.move"].create(
+            {
+                "move_type": "in_refund",
+                "partner_id": self.foreign_supplier.id,
+                "invoice_date": "2026-09-12",
+                "reversed_entry_id": b17_bill.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Ajuste parcial",
+                            "quantity": 1,
+                            "price_unit": 400,
+                            "tax_ids": [Command.set(royalties_isr.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        partial_cn.action_post()
+
+        sep_rows = self._606("09")
+        self.assertIn("B1700000010", sep_rows)
+        # Cols 17 and 18 (ISR type and amount) stay strictly blank across all foreign rates (including 15%).
+        self.assertEqual((sep_rows["B1700000010"][16], sep_rows["B1700000010"][17]), ("", ""))
+
+        # A second credit note for the remaining 600 fully reverses the bill (net untaxed == 0), excluding it.
+        final_cn = self.env["account.move"].create(
+            {
+                "move_type": "in_refund",
+                "partner_id": self.foreign_supplier.id,
+                "invoice_date": "2026-09-15",
+                "reversed_entry_id": b17_bill.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Ajuste restante",
+                            "quantity": 1,
+                            "price_unit": 600,
+                            "tax_ids": [Command.set(royalties_isr.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        final_cn.action_post()
+
+        self.assertNotIn("B1700000010", self._606("09"))
+
+    def test_foreign_b17_uses_tipo_id_2_for_cedula_company(self):
+        cedula_company = self.env["res.company"].create(
+            {
+                "name": "Consultor Persona Física",
+                "country_id": self.env.ref("base.do").id,
+                "currency_id": self.env.ref("base.DOP").id,
+            }
+        )
+        cedula_company.vat = "00113918205"
+        self.env.user.company_ids |= cedula_company
+        self.env["account.chart.template"].try_loading("do", cedula_company, install_demo=False)
+        env_cedula = self.env(context=dict(self.env.context, allowed_company_ids=cedula_company.ids))
+        env_cedula["account.journal"].search([("company_id", "=", cedula_company.id)]).l10n_latam_use_documents = False
+        chart_cedula = env_cedula["account.chart.template"].with_company(cedula_company)
+        remittance_isr = chart_cedula.ref("ret_27_income_remittance")
+
+        bill = env_cedula["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "company_id": cedula_company.id,
+                "partner_id": self.foreign_supplier.id,
+                "invoice_date": "2026-09-18",
+                "ref": "B1700000020",
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Licencia",
+                            "quantity": 1,
+                            "price_unit": 1000,
+                            "tax_ids": [Command.set(remittance_isr.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        bill.action_post()
+
+        options = {"date": {"date_from": "2026-09-01", "date_to": "2026-09-30"}}
+        content = env_cedula["account.journal.report.handler"].l10n_do_export_606_to_txt(options)["file_content"]
+        rows = {row[3]: row for row in (line.split("|") for line in content.decode().split("\r\n")[1:]) if len(row) > 3}
+        self.assertIn("B1700000020", rows)
+        b17_row = rows["B1700000020"]
+        self.assertEqual(b17_row[0], "00113918205")
+        self.assertEqual(b17_row[1], "2")
+        self.assertEqual((b17_row[16], b17_row[17]), ("", ""))

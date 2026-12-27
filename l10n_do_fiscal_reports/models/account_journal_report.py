@@ -25,8 +25,15 @@ class JournalReportCustomHandler(models.AbstractModel):
         ncf = (move._l10n_do_get_ncf() or "").strip().upper()
         if not ncf:
             return False
-        if move.reversal_move_ids.filtered(lambda rev: rev.state == "posted"):
-            return False
+        posted_reversals = move.reversal_move_ids.filtered(lambda rev: rev.state == "posted")
+        if posted_reversals:
+            currency = move.company_id.currency_id
+            net_untaxed = abs(move.amount_untaxed_signed) - sum(
+                abs(rev.amount_untaxed_signed) for rev in posted_reversals
+            )
+            net_total = abs(move.amount_total_signed) - sum(abs(rev.amount_total_signed) for rev in posted_reversals)
+            if currency.compare_amounts(net_untaxed, 0.0) <= 0 or currency.compare_amounts(net_total, 0.0) <= 0:
+                return False
         doc_type = move.l10n_latam_document_type_id
         return (
             (doc_type.code or "") in FOREIGN_VOUCHER_CODES
@@ -56,9 +63,13 @@ class JournalReportCustomHandler(models.AbstractModel):
             if move.l10n_do_payment_type
             else self._l10n_do_606_payment_type(move, date_to)
         )
+        company_tax_id = self._l10n_do_format_rnc(
+            move.company_id.vat or move.company_id.partner_id._l10n_do_domestic_tax_id()
+        )
+        company_id_type = "2" if len(company_tax_id) == 11 else "1"
         return [
-            self._l10n_do_format_rnc(move.company_id.vat),
-            "1",
+            company_tax_id,
+            company_id_type,
             self._l10n_do_zfill_optional(move.l10n_do_purchase_type),
             move._l10n_do_get_ncf(),
             "",

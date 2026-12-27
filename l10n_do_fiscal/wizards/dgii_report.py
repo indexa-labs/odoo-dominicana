@@ -13,8 +13,8 @@ from odoo.tools.binary import BinaryBytes
 from ..models.ncf_number import MAX_608_ROWS
 from ..models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
 
-# Norma General 10-18: a consumer invoice is reported in the 607 only from this value, with the buyer's identity.
-CONSUMER_DOCUMENT_CODES = ("02", "32")
+# Norma General 10-18: a B02 consumer invoice is reported in the 607 only from this untaxed value, with buyer ID.
+CONSUMER_DOCUMENT_CODES = ("02",)
 
 PAYMENT_FORMS = ("cash", "bank", "card", "credit", "gift", "swap", "other")
 
@@ -71,14 +71,9 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     year = fields.Integer(required=True, default=lambda self: self._default_period().year)
     date_from = fields.Date(compute="_compute_period")
     date_to = fields.Date(compute="_compute_period")
-    include_electronic = fields.Boolean(
-        string="Include electronic invoices",
-        help="The DGII receives e-CF directly, so an electronic invoice issuer leaves them out of the 607. "
-        "Include them only to compare with another system.",
-    )
-    consumer_count = fields.Integer(string="Facturas de Consumo", compute="_compute_consumer_summary")
+    consumer_count = fields.Integer(string="Invoices", compute="_compute_consumer_summary")
     consumer_amount = fields.Monetary(
-        string="Facturas de Consumo Amount", currency_field="currency_id", compute="_compute_consumer_summary"
+        string="Untaxed Amount", currency_field="currency_id", compute="_compute_consumer_summary"
     )
     currency_id = fields.Many2one(related="company_id.currency_id")
     file_name = fields.Char(readonly=True)
@@ -102,7 +97,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             else:
                 report.date_from = report.date_to = False
 
-    @api.depends("company_id", "report_type", "month", "year", "include_electronic")
+    @api.depends("company_id", "report_type", "month", "year")
     def _compute_consumer_summary(self):
         for report in self:
             report.consumer_count = 0
@@ -155,7 +150,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     # ------------------------------------------------------------------
 
     def _sales_domain(self):
-        domain = Domain(
+        return Domain(
             [
                 ("company_id", "=", self.company_id.id),
                 ("move_type", "in", ("out_invoice", "out_refund")),
@@ -163,11 +158,9 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 ("invoice_date", ">=", self.date_from),
                 ("invoice_date", "<=", self.date_to),
                 ("l10n_latam_document_type_id", "!=", False),
+                ("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%"),
             ]
         ) & ~Domain("l10n_do_fiscal_ncf_number_ids.state", "=", "annulled")
-        if not self.include_electronic:
-            domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%")
-        return domain
 
     def _prior_month_withheld_moves(self, kinds):
         """Return prior-month posted sales invoices that received a withholding in [date_from, date_to]."""
@@ -197,10 +190,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                         and counterpart.invoice_date
                         and counterpart.invoice_date < self.date_from
                         and counterpart.l10n_latam_document_type_id
-                        and (
-                            self.include_electronic
-                            or not (counterpart.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
-                        )
+                        and not (counterpart.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
                         and counterpart.l10n_do_fiscal_ncf_state != "annulled"
                     ):
                         prior_moves |= counterpart
@@ -218,13 +208,12 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                     ("state", "=", "posted"),
                     ("invoice_date", "<", self.date_from),
                     ("l10n_latam_document_type_id", "!=", False),
+                    ("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%"),
                 ]
             )
             & ~Domain("l10n_do_fiscal_ncf_number_ids.state", "=", "annulled")
             & tax_domain
         )
-        if not self.include_electronic:
-            inv_domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%")
         for move in self.env["account.move"].search(inv_domain):
             if move in prior_moves:
                 continue
@@ -259,27 +248,28 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             ncf = move._l10n_do_get_ncf()
             if not ncf:
                 continue
-            total = move.company_id.currency_id.round(abs(move.amount_total_signed))
+            currency = move.company_id.currency_id
+            untaxed = currency.round(abs(move.amount_untaxed_signed))
+            total = currency.round(abs(move.amount_total_signed))
             is_consumer = move.l10n_latam_document_type_id.code in CONSUMER_DOCUMENT_CODES
             is_note = move.move_type == "out_refund" or bool(move.debit_origin_id)
-            if is_consumer and not is_note and total < CONSUMER_IDENTITY_THRESHOLD_DOP:
+            if is_consumer and not is_note and untaxed < CONSUMER_IDENTITY_THRESHOLD_DOP:
                 continue  # Summarized in the Oficina Virtual, not listed.
-            entries.append((move.invoice_date, ncf, move, total))
+            entries.append((move.invoice_date, ncf, move, total, untaxed))
         rows = []
-        for _date, ncf, move, total in sorted(entries, key=lambda entry: entry[:2]):
-            row = self._sales_row(move, ncf, total, kinds, issues)
+        for _date, ncf, move, total, untaxed in sorted(entries, key=lambda entry: entry[:2]):
+            row = self._sales_row(move, ncf, total, untaxed, kinds, issues)
             if row:
                 rows.append(row)
         self._raise_issues(issues)
         return rows
 
-    def _sales_row(self, move, ncf, total, kinds, issues):
+    def _sales_row(self, move, ncf, total, untaxed, kinds, issues):
         company_currency = move.company_id.currency_id
         is_refund = move.move_type == "out_refund"
         is_prior_month = move.invoice_date < self.date_from
         original = move.reversed_entry_id or move.debit_origin_id
         amounts = self._tax_amounts(move, kinds)
-        untaxed = company_currency.round(abs(move.amount_untaxed_signed))
         gross_total = company_currency.round(
             untaxed + amounts["itbis"] + amounts["isc"] + amounts["other"] + amounts["tip"]
         )
@@ -299,11 +289,11 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 )
                 return None
         original_is_consumer = bool(original and original.l10n_latam_document_type_id.code in CONSUMER_DOCUMENT_CODES)
-        original_total = company_currency.round(abs(original.amount_total_signed)) if original else 0.0
+        original_untaxed = company_currency.round(abs(original.amount_untaxed_signed)) if original else 0.0
         id_optional = bool(
             (is_refund or move.debit_origin_id)
             and original_is_consumer
-            and original_total < CONSUMER_IDENTITY_THRESHOLD_DOP
+            and original_untaxed < CONSUMER_IDENTITY_THRESHOLD_DOP
         )
         if not buyer_id and not id_optional:
             issues.append(self.env._("%s: the customer needs an RNC, cédula, or passport number.", ncf))
@@ -384,8 +374,8 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         tax_id = partner._l10n_do_valid_domestic_tax_id()
         if tax_id:
             return tax_id, "1" if len(tax_id) == 9 else "2"
-        foreign_id = re.sub(r"[^0-9A-Za-z]", "", partner.vat or "")
-        if foreign_id and partner._l10n_do_is_foreign_buyer():
+        foreign_id = re.sub(r"[^0-9A-Za-z]", "", partner._l10n_do_foreign_tax_id()).upper()
+        if foreign_id:
             return foreign_id, "3"
         return "", ""
 

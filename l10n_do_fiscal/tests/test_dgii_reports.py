@@ -91,6 +91,9 @@ class DgiiReportTests(HttpCase):
             authorization.action_activate()
         cls.company_buyer = cls.env["res.partner"].create({"name": "Cliente con RNC", "vat": BUYER_RNC})
         cls.person_buyer = cls.env["res.partner"].create({"name": "Cliente con cédula", "vat": BUYER_CEDULA})
+        cls.foreign_buyer = cls.env["res.partner"].create(
+            {"name": "Turista Extranjero", "vat": "p-12345678", "country_id": cls.env.ref("base.us").id}
+        )
         cls.anonymous = cls.env["res.partner"].create({"name": "Consumidor Final"})
         cls.cash = cls.env["account.journal"].create(
             {"name": "Caja", "type": "cash", "code": "CAJA", "company_id": company.id}
@@ -204,7 +207,7 @@ class DgiiReportTests(HttpCase):
             register.amount = amount
         return register._create_payments()
 
-    def _report(self, report_type="607", month="9", year=2026, include_electronic=False):
+    def _report(self, report_type="607", month="9", year=2026):
         wizard = (
             self.env["l10n_do_fiscal.dgii.report"]
             .with_user(self.manager)
@@ -213,7 +216,6 @@ class DgiiReportTests(HttpCase):
                     "report_type": report_type,
                     "month": str(month),
                     "year": year,
-                    "include_electronic": include_electronic,
                 }
             )
         )
@@ -271,22 +273,28 @@ class DgiiReportTests(HttpCase):
         )
 
     def test_607_original_b02_threshold_fallback_and_conflict(self):
-        # Small consumer invoice (< 250,000 DOP total): omitted from 607 detail, summarized in wizard.
+        # Small consumer invoice (< 250,000 DOP untaxed): omitted from 607 detail, summarized in wizard.
         small_b02 = self._invoice(partner=self.anonymous, price=1000, date="2026-09-01", document="b02_ncf")
         small_note = self._credit_note(small_b02, partner=self.anonymous, price=1000, date="2026-09-02")
 
-        # Consumer invoice with untaxed < 250,000 (220,000) but total >= 250,000 (259,600): requires buyer ID.
-        large_b02 = self._invoice(partner=self.person_buyer, price=220000, date="2026-09-03", document="b02_ncf")
+        # Consumer invoice with untaxed < 250,000 (220,000) even though total >= 250,000 (259,600):
+        # DGII Pre-Validador filters 607 B02 detail by untaxed amount, so it must stay out of 607 detail.
+        mid_b02 = self._invoice(partner=self.person_buyer, price=220000, date="2026-09-03", document="b02_ncf")
+        mid_note = self._credit_note(mid_b02, partner=self.anonymous, price=5000, date="2026-09-04")
+
+        # Consumer invoice with untaxed >= 250,000 (250,000): listed in 607 detail AND counted in consumer summary.
+        large_b02 = self._invoice(partner=self.person_buyer, price=250000, date="2026-09-05", document="b02_ncf")
         # Credit note with anonymous partner falls back to original B02's buyer ID.
-        fallback_note = self._credit_note(large_b02, partner=self.anonymous, price=10000, date="2026-09-04")
+        fallback_note = self._credit_note(large_b02, partner=self.anonymous, price=10000, date="2026-09-06")
 
         content, wizard = self._report("607", 9, 2026)
 
-        self.assertEqual((wizard.consumer_count, wizard.consumer_amount), (2, 221000.0))
+        # Consumer summary includes ALL B02 invoices (< 250k and >= 250k untaxed), never double-counted.
+        self.assertEqual((wizard.consumer_count, wizard.consumer_amount), (3, 471000.0))
         self.assertEqual(
             content.split("\r\n"),
             [
-                f"607|{RNC}|202609|3",
+                f"607|{RNC}|202609|4",
                 row(
                     ncf=small_note._l10n_do_get_ncf(),
                     modified_ncf=small_b02._l10n_do_get_ncf(),
@@ -298,12 +306,22 @@ class DgiiReportTests(HttpCase):
                 row(
                     buyer_id=BUYER_CEDULA,
                     id_type="2",
+                    ncf=mid_note._l10n_do_get_ncf(),
+                    modified_ncf=mid_b02._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260904",
+                    amount="5000.00",
+                    itbis="900.00",
+                ),
+                row(
+                    buyer_id=BUYER_CEDULA,
+                    id_type="2",
                     ncf=large_b02._l10n_do_get_ncf(),
                     income_type="1",
-                    date="20260903",
-                    amount="220000.00",
-                    itbis="39600.00",
-                    credit="247800.00",
+                    date="20260905",
+                    amount="250000.00",
+                    itbis="45000.00",
+                    credit="283200.00",
                     other_form="11800.00",
                 ),
                 row(
@@ -312,7 +330,7 @@ class DgiiReportTests(HttpCase):
                     ncf=fallback_note._l10n_do_get_ncf(),
                     modified_ncf=large_b02._l10n_do_get_ncf(),
                     income_type="1",
-                    date="20260904",
+                    date="20260906",
                     amount="10000.00",
                     itbis="1800.00",
                 ),
@@ -320,9 +338,32 @@ class DgiiReportTests(HttpCase):
         )
 
         # Conflicting buyer ID between credit note and original document stops the report.
-        self._credit_note(large_b02, partner=self.company_buyer, price=1000, date="2026-09-05")
+        self._credit_note(large_b02, partner=self.company_buyer, price=1000, date="2026-09-07")
         with self.assertRaisesRegex(UserError, "does not match the original document"):
             self._report("607", 9, 2026)
+
+    def test_607_high_value_b02_allows_foreign_type_3_id(self):
+        foreign_b02 = self._invoice(partner=self.foreign_buyer, price=260000, date="2026-09-08", document="b02_ncf")
+
+        content, wizard = self._report("607", 9, 2026)
+
+        self.assertEqual((wizard.consumer_count, wizard.consumer_amount), (1, 260000.0))
+        self.assertEqual(
+            content.split("\r\n"),
+            [
+                f"607|{RNC}|202609|1",
+                row(
+                    buyer_id="P12345678",
+                    id_type="3",
+                    ncf=foreign_b02._l10n_do_get_ncf(),
+                    income_type="1",
+                    date="20260908",
+                    amount="260000.00",
+                    itbis="46800.00",
+                    credit="306800.00",
+                ),
+            ],
+        )
 
     def test_607_payment_forms_including_swap(self):
         inv_cash = self._invoice(price=1000, date="2026-09-05")
@@ -624,42 +665,35 @@ class DgiiReportTests(HttpCase):
             f"608|{RNC}|202609|3\r\n{posted_ncf}|20260910|02\r\n{spoiled_ncf}|20260912|01\r\nB0100000099|20260914|05",
         )
 
-    def test_607_electronic_invoice_exclusion_and_opt_in(self):
+    def test_607_always_excludes_electronic_invoices_and_e32_summary(self):
+        self.assertNotIn("include_electronic", self.env["l10n_do_fiscal.dgii.report"]._fields)
         e31 = self.env["l10n_latam.document.type"].search(
             [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "E31")], limit=1
         )
-        ecf = self.env["account.move"].create(
-            {
-                "move_type": "out_invoice",
-                "partner_id": self.company_buyer.id,
-                "invoice_date": "2026-09-15",
-                "l10n_latam_document_type_id": e31.id,
-                "l10n_latam_document_number": "E310000000001",
-                "invoice_line_ids": [
-                    Command.create({"name": "Servicio", "quantity": 1, "price_unit": 1000, "tax_ids": self.itbis.ids})
-                ],
-            }
+        e32 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "E32")], limit=1
         )
-        # Mark posted without an e-CF issuer module to verify 607 exclusion and include_electronic opt-in.
-        ecf.write({"state": "posted"})
+        for doc_type, number, partner, price in (
+            (e31, "E310000000001", self.company_buyer, 1000),
+            (e32, "E320000000001", self.person_buyer, 300000),
+        ):
+            ecf = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": partner.id,
+                    "invoice_date": "2026-09-15",
+                    "l10n_latam_document_type_id": doc_type.id,
+                    "l10n_latam_document_number": number,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "Servicio", "quantity": 1, "price_unit": price, "tax_ids": self.itbis.ids}
+                        )
+                    ],
+                }
+            )
+            # Mark posted without an e-CF issuer module to verify 607 and consumer summary never include e-CFs.
+            ecf.write({"state": "posted"})
 
-        excluded_content, _wizard = self._report("607", 9, 2026, include_electronic=False)
+        excluded_content, wizard = self._report("607", 9, 2026)
         self.assertEqual(excluded_content, f"607|{RNC}|202609|0")
-
-        included_content, _wizard = self._report("607", 9, 2026, include_electronic=True)
-        self.assertEqual(
-            included_content.split("\r\n"),
-            [
-                f"607|{RNC}|202609|1",
-                row(
-                    buyer_id=BUYER_RNC,
-                    id_type="1",
-                    ncf="E310000000001",
-                    income_type="1",
-                    date="20260915",
-                    amount="1000.00",
-                    itbis="180.00",
-                    credit="1180.00",
-                ),
-            ],
-        )
+        self.assertEqual((wizard.consumer_count, wizard.consumer_amount), (0, 0.0))

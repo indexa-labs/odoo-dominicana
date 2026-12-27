@@ -1,7 +1,7 @@
 {
     "name": "DGII 606 Withholdings",
     "summary": "Report on the Enterprise 606 the withholdings made at payment and the payment form of each bill",
-    "version": "20.0.1.1.3",
+    "version": "20.0.1.2.0",
     "category": "Accounting/Localizations/Reporting",
     "author": "INDEXA SRL",
     "license": "LGPL-3",

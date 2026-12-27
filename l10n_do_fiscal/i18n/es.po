@@ -1829,18 +1829,8 @@ msgid "Factura de Crédito Fiscal NCF status"
 msgstr "Estado de los NCF de la Factura de Crédito Fiscal"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__consumer_count
-msgid "Facturas de Consumo"
-msgstr "Facturas de Consumo"
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__consumer_amount
-msgid "Facturas de Consumo Amount"
-msgstr "Monto de las Facturas de Consumo"
-
-#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_dgii_report_form
-msgid "Facturas de Consumo summary"
+msgid "Facturas de Consumo Summary"
 msgstr "Resumen de Facturas de Consumo"
 
 #. module: l10n_do_fiscal
@@ -2177,11 +2167,6 @@ msgstr ""
 "sin usar."
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__include_electronic
-msgid "Include electronic invoices"
-msgstr "Incluir facturas electrónicas"
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_income_type
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_income_type
 msgid "Income Type"
@@ -2198,6 +2183,11 @@ msgstr "Ingresos por venta de activos depreciables"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__move_id
 msgid "Invoice"
 msgstr "Factura"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__consumer_count
+msgid "Invoices"
+msgstr "Facturas"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_is_follower
@@ -3351,15 +3341,6 @@ msgid "The DGII lists this taxpayer as"
 msgstr "La DGII registra a este contribuyente como"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__include_electronic
-msgid ""
-"The DGII receives e-CF directly, so an electronic invoice issuer leaves them "
-"out of the 607. Include them only to compare with another system."
-msgstr ""
-"La DGII recibe los e-CF directamente, por eso un emisor electrónico no los "
-"incluye en el 607. Inclúyelos solo para comparar con otro sistema."
-
-#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "The DGII reports are for companies in the Dominican Republic."
@@ -3380,6 +3361,15 @@ msgid ""
 msgstr ""
 "No se pudo obtener la identidad de la base de datos de Odoo. No puedes "
 "activar la autorización."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_dgii_report_form
+msgid ""
+"The TXT lists Facturas de Consumo from RD$ 250,000.00 before taxes; enter "
+"these totals in the Oficina Virtual summary."
+msgstr ""
+"El TXT incluye Facturas de Consumo desde RD$ 250,000.00 antes de impuestos; "
+"ingresa estos totales en el resumen de la Oficina Virtual."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3474,18 +3464,6 @@ msgstr ""
 msgid "The expiry date cannot precede the authorization date."
 msgstr ""
 "La fecha de vencimiento no puede ser anterior a la fecha de autorización."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_dgii_report_form
-msgid ""
-"The file lists Facturas de Consumo only from RD$ 250,000.00. Enter the "
-"totals of all the month's Facturas de Consumo\n"
-"                    in the Facturas de Consumo summary of the Oficina "
-"Virtual."
-msgstr ""
-"El archivo solo lista las Facturas de Consumo desde RD$ 250,000.00. Registra "
-"los totales de todas las Facturas de Consumo del mes en el resumen de "
-"Facturas de Consumo de la Oficina Virtual."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3990,6 +3968,11 @@ msgstr "Demasiadas consultas. Espera %(seconds)s segundos."
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_decoration
 msgid "Type of the exception activity on record."
 msgstr "Tipo de la actividad de excepción registrada."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__consumer_amount
+msgid "Untaxed Amount"
+msgstr "Monto antes de impuestos"
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form

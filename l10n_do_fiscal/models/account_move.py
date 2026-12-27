@@ -515,7 +515,7 @@ class AccountMove(models.Model):
             self.partner_id._l10n_do_fiscal_check_buyer_policy(
                 self.l10n_latam_document_type_id,
                 self.currency_id,
-                self.amount_total,
+                self.amount_untaxed,
             )
         eligible_type = self.env["l10n_latam.document.type"].search_count(
             Domain(self._get_l10n_latam_documents_domain()) & Domain("id", "=", self.l10n_latam_document_type_id.id),
