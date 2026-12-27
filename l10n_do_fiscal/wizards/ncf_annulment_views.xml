@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ncf_annulment_view_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ncf.annulment.view.form</field>
+        <field name="model">l10n_do_fiscal.ncf.annulment</field>
+        <field name="arch" type="xml">
+            <form string="Void Fiscal Numbers">
+                <group>
+                    <field name="company_id" readonly="1" force_save="1" groups="base.group_multi_company"
+                           options="{'no_open': True}"/>
+                    <field name="mode" widget="radio" options="{'horizontal': true}" nolabel="1" colspan="2"/>
+                </group>
+                <group>
+                    <group>
+                        <field name="move_id" invisible="mode != 'invoice'" required="mode == 'invoice'"
+                               options="{'no_create': True}"/>
+                        <field name="fiscal_number" class="fw-bold"
+                               invisible="mode != 'invoice' or not fiscal_number"/>
+                        <field name="authorization_id" invisible="mode != 'unused_range'"
+                               required="mode == 'unused_range'" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="sequence_start" invisible="mode != 'unused_range'"
+                               required="mode == 'unused_range'"/>
+                        <field name="sequence_end" invisible="mode != 'unused_range'"
+                               required="mode == 'unused_range'"/>
+                        <field name="preview_range" class="fw-bold"
+                               invisible="mode != 'unused_range' or not preview_range"/>
+                    </group>
+                    <group>
+                        <field name="annulled_on" required="1" options="{'numeric': true}"/>
+                        <field name="annulment_reason" widget="filterable_selection" required="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_annul" type="object" string="Void Fiscal Numbers" class="btn-primary"
+                            confirm="Voided fiscal numbers cannot be reused. Continue?"
+                            data-hotkey="q"/>
+                    <button special="cancel" string="Discard" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ncf_annulment" model="ir.actions.act_window">
+        <field name="name">Void Fiscal Numbers</field>
+        <field name="res_model">l10n_do_fiscal.ncf.annulment</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_ncf_annulment" action="action_ncf_annulment" parent="menu_l10n_do_fiscal_root"
+              groups="account.group_account_manager" sequence="30"/>
+</odoo>

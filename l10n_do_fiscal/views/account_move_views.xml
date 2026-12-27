@@ -5,12 +5,42 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="l10n_do_fiscal_ncf_state" invisible="1"/>
+                <button name="%(l10n_do_fiscal.action_ncf_annulment)d"
+                        type="action"
+                        string="Void Fiscal Number"
+                        groups="account.group_account_manager"
+                        invisible="country_code != 'DO' or state != 'posted' or l10n_do_fiscal_ncf_state != 'assigned'"
+                        context="{'default_mode': 'invoice', 'default_move_id': id}"/>
+            </xpath>
             <xpath expr="//field[@name='invoice_date']" position="after">
+                <field name="l10n_do_fiscal_ncf_number_ids" invisible="1"/>
                 <field name="l10n_do_fiscal_income_type"
                        invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund']"
                        readonly="state != 'draft' or posted_before"/>
                 <field name="l10n_do_fiscal_cancellation_type"
-                       invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund'] or state != 'cancel'"/>
+                       invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund'] or state != 'cancel' or l10n_do_fiscal_ncf_number_ids or not l10n_latam_document_number"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_move_form_ncf_annulled" model="ir.ui.view">
+        <field name="name">account.move.form.dominican.ncf.annulled</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_latam_invoice_document.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger" role="alert" name="l10n_do_fiscal_ncf_annulled_banner"
+                     invisible="l10n_do_fiscal_ncf_state != 'annulled'">
+                    This fiscal number was voided on
+                    <field name="l10n_do_fiscal_ncf_annulled_on" class="fw-bold d-inline" nolabel="1"/>.
+                    It is reported in Format 608 and cannot be sent as a valid receipt.
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='l10n_latam_document_type_id']" position="after">
+                <field name="l10n_do_fiscal_ncf_state" widget="badge"
+                       decoration-danger="l10n_do_fiscal_ncf_state == 'annulled'"
+                       invisible="l10n_do_fiscal_ncf_state != 'annulled'"/>
             </xpath>
         </field>
     </record>

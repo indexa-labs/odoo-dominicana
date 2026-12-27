@@ -11,6 +11,7 @@
                 <field name="sequence_end" string="To"/>
                 <field name="next_number" string="Next"/>
                 <field name="numbers_left" decoration-warning="needs_next_authorization"/>
+                <field name="usage_percent" widget="progressbar"/>
                 <field name="needs_next_authorization" column_invisible="1"/>
                 <field name="effective_valid_through" string="Valid Through" widget="relative_date"/>
                 <field name="valid_through" optional="hide"/>

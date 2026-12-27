@@ -41,7 +41,7 @@
         <field name="context">{'default_report_type': '607'}</field>
     </record>
     <record id="action_dgii_report_608" model="ir.actions.act_window">
-        <field name="name">608 Cancelled Numbers</field>
+        <field name="name">608 Voided Numbers</field>
         <field name="res_model">l10n_do_fiscal.dgii.report</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>

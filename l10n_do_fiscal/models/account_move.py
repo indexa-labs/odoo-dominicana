@@ -89,6 +89,14 @@ class AccountMove(models.Model):
         string="Valid Through",
         related="l10n_do_fiscal_ncf_number_id.authorization_id.valid_through",
     )
+    l10n_do_fiscal_ncf_state = fields.Selection(
+        string="Fiscal Number Status",
+        related="l10n_do_fiscal_ncf_number_id.state",
+    )
+    l10n_do_fiscal_ncf_annulled_on = fields.Date(
+        string="Voided On",
+        related="l10n_do_fiscal_ncf_number_id.annulled_on",
+    )
 
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_l10n_do_fiscal_ncf_number_id(self):
@@ -103,6 +111,31 @@ class AccountMove(models.Model):
     def _compute_show_reset_to_draft_button(self):
         result = super()._compute_show_reset_to_draft_button()
         self._l10n_do_fiscal_with_ncf().show_reset_to_draft_button = False
+        if self.ids:
+            void_ids = set(
+                self.env["l10n_do_fiscal.ncf.number"]
+                .sudo()
+                .search_fetch([("void_move_id", "in", self.ids)], ["void_move_id"])
+                .mapped("void_move_id")
+                .ids
+            )
+            if void_ids:
+                self.filtered(lambda move: move.id in void_ids).show_reset_to_draft_button = False
+        return result
+
+    def _l10n_do_fiscal_is_void_reversal(self):
+        """Return True if any move in self is the offsetting reversal of a voided B-series NCF."""
+        if not self.ids:
+            return False
+        return bool(
+            self.env["l10n_do_fiscal.ncf.number"].sudo().search_count([("void_move_id", "in", self.ids)], limit=1)
+        )
+
+    @api.depends("l10n_do_fiscal_ncf_number_ids.state")
+    def _compute_display_send_button(self):
+        result = super()._compute_display_send_button()
+        for move in self.filtered(lambda record: record.l10n_do_fiscal_ncf_state == "annulled"):
+            move.display_send_button = False
         return result
 
     def _l10n_do_fiscal_with_ncf(self):
@@ -517,7 +550,16 @@ class AccountMove(models.Model):
                     "An invoice with an assigned NCF cannot be changed or reset to draft. To correct it, issue a credit note."
                 )
             )
+        if vals.get("state") in {"draft", "cancel"} and self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(
+                self.env._("The offsetting entry for a voided fiscal number cannot be changed to draft or cancelled.")
+            )
         return super().write(vals)
+
+    def _reverse_moves(self, default_values_list=None, cancel=False):
+        if self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be reversed."))
+        return super()._reverse_moves(default_values_list=default_values_list, cancel=cancel)
 
     def _check_draftable(self):
         if self._l10n_do_fiscal_with_ncf():
@@ -526,12 +568,16 @@ class AccountMove(models.Model):
                     "An invoice with an assigned NCF cannot be reset to draft. To correct it, issue a credit note."
                 )
             )
+        if self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be reset to draft."))
         return super()._check_draftable()
 
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_assigned_ncf_invoice(self):
         if self._l10n_do_fiscal_with_ncf():
             raise UserError(self.env._("An invoice with an assigned NCF cannot be deleted."))
+        if self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be deleted."))
 
     def _l10n_do_fiscal_ensure_exchange_rate(self):
         """Refuse a foreign-currency document whose rate is Odoo's placeholder rather than a real rate.
@@ -580,6 +626,15 @@ class AccountMove(models.Model):
             )
 
     def _post(self, soft=True):
+        for move in self.filtered(lambda record: record.country_code == "DO"):
+            origin = move.reversed_entry_id or move.debit_origin_id
+            if origin and origin.l10n_do_fiscal_ncf_state == "annulled":
+                raise UserError(
+                    self.env._(
+                        "Cannot issue a credit or debit note for invoice %(invoice)s because its fiscal number was voided.",
+                        invoice=origin.display_name,
+                    )
+                )
         self._l10n_do_fiscal_ensure_exchange_rate()
         b_invoices = self.filtered(lambda move: move._l10n_do_fiscal_is_b_invoice())
         unissued = (

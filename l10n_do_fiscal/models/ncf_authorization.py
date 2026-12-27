@@ -103,6 +103,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         index=True,
     )
     numbers_left = fields.Integer(compute="_compute_numbers_left")
+    usage_percent = fields.Float(string="Used", compute="_compute_usage_percent")
     needs_next_authorization = fields.Boolean(compute="_compute_needs_next_authorization")
 
     @api.depends("authorized_on")
@@ -155,10 +156,41 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     @api.depends("sequence_end", "next_number")
     def _compute_numbers_left(self):
+        annulled_ahead = {}
+        real_auths = self.filtered("id")
+        if real_auths:
+            for auth_id, count in (
+                self.env["l10n_do_fiscal.ncf.number"]
+                .sudo()
+                ._read_group(
+                    [("authorization_id", "in", real_auths.ids), ("state", "=", "annulled")],
+                    ["authorization_id"],
+                    ["sequence_number:array_agg"],
+                )
+            ):
+                annulled_ahead[auth_id.id] = count or []
         for authorization in self:
-            authorization.numbers_left = authorization.sequence_end and (
-                authorization.sequence_end - authorization.next_number + 1
+            if not authorization.sequence_end:
+                authorization.numbers_left = 0
+                continue
+            raw_left = max(0, authorization.sequence_end - authorization.next_number + 1)
+            future_annulled = sum(
+                1
+                for num in annulled_ahead.get(authorization.id, ())
+                if authorization.next_number <= num <= authorization.sequence_end
             )
+            authorization.numbers_left = max(0, raw_left - future_annulled)
+
+    @api.depends("sequence_start", "sequence_end", "starting_number", "numbers_left", "state")
+    def _compute_usage_percent(self):
+        for authorization in self:
+            start = authorization.starting_number or authorization.sequence_start
+            total = authorization.sequence_end - start + 1 if authorization.sequence_end and start else 0
+            if total <= 0 or authorization.state == "draft":
+                authorization.usage_percent = 0.0
+            else:
+                used = max(0, min(total, total - authorization.numbers_left))
+                authorization.usage_percent = round(used * 100.0 / total, 1)
 
     def _compute_needs_next_authorization(self):
         due = {}
@@ -703,6 +735,82 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         if effective_valid_through and max(invoice_date, assignment_date) > effective_valid_through:
             return None
         return candidate
+
+    def _l10n_do_fiscal_reserve_unused_annulment(self, sequence_start, sequence_end, annulled_on):
+        """Lock this active authorization, validate an unused sub-range for 608 annulment, and advance next_number
+        when the annulled sub-range covers next_number."""
+        self.ensure_one()
+        if not self._l10n_do_fiscal_lock_row():
+            raise UserError(self.env._("Only active authorizations can record spoiled or lost unused numbers."))
+        if (
+            not isinstance(sequence_start, int)
+            or isinstance(sequence_start, bool)
+            or not isinstance(sequence_end, int)
+            or isinstance(sequence_end, bool)
+            or sequence_start > sequence_end
+            or sequence_start < self.starting_number
+            or sequence_end > self.sequence_end
+        ):
+            raise ValidationError(
+                self.env._(
+                    "The numbers to void must be a valid range inside %(start)s–%(end)s.",
+                    start=self.starting_number,
+                    end=self.sequence_end,
+                )
+            )
+        if self.authorized_on and annulled_on < self.authorized_on:
+            raise ValidationError(
+                self.env._(
+                    "The void date cannot precede the authorization date (%(date)s).",
+                    date=format_date(self.env, self.authorized_on),
+                )
+            )
+        effective_valid_through = self._l10n_do_fiscal_effective_valid_through()
+        if effective_valid_through and annulled_on > effective_valid_through:
+            raise UserError(
+                self.env._(
+                    "Unused numbers from an expired authorization (valid through %(date)s) lapse passively and must "
+                    "not be reported as voided in Format 608.",
+                    date=format_date(self.env, effective_valid_through),
+                )
+            )
+        if sequence_start < self.next_number:
+            raise ValidationError(
+                self.env._(
+                    "Only unused numbers starting from %(next_number)s can be recorded as spoiled or lost. "
+                    "To void a posted invoice, use the invoice void mode.",
+                    next_number=self.next_number,
+                )
+            )
+        existing = (
+            self.env["l10n_do_fiscal.ncf.number"]
+            .sudo()
+            .search(
+                [
+                    ("issuer_rnc", "=", self.issuer_rnc),
+                    ("document_type_id", "=", self.document_type_id.id),
+                    ("sequence_number", ">=", sequence_start),
+                    ("sequence_number", "<=", sequence_end),
+                ],
+                limit=1,
+            )
+        )
+        if existing:
+            raise ValidationError(
+                self.env._(
+                    "Fiscal number %(ncf)s is already recorded and cannot be voided again.",
+                    ncf=existing.fiscal_number,
+                )
+            )
+        if sequence_start == self.next_number:
+            following = self._l10n_do_fiscal_next_available_number(sequence_end + 1)
+            new_next = following if following else self.sequence_end + 1
+            self.sudo().with_context(l10n_do_fiscal_authorization_internal=True).write(
+                {
+                    "next_number": new_next,
+                    "state": "exhausted" if not following else self.state,
+                }
+            )
 
     def action_open_expiry_override(self):
         self.ensure_one()

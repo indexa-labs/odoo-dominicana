@@ -112,6 +112,18 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "%(first)s (1 number)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "%(first)s – %(last)s (%(count)s numbers)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid ""
 "%(ncf)s: the customer's identification does not match the original document "
@@ -138,13 +150,20 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
-msgid "%s: choose its cancellation reason."
+msgid "%s: choose its void reason."
 msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "%s: the customer needs an RNC, cédula, or passport number."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
+msgid ""
+".\n"
+"                    It is reported in Format 608 and cannot be sent as a valid receipt."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -163,13 +182,9 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.actions.act_window,name:l10n_do_fiscal.action_dgii_report_608
-#: model:ir.ui.menu,name:l10n_do_fiscal.menu_dgii_report_608
-msgid "608 Cancelled Numbers"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__report_type__608
-msgid "608 Cancelled numbers"
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_dgii_report_608
+msgid "608 Voided Numbers"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -399,6 +414,13 @@ msgid "An accepted authorization cannot be deleted."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.constraint,message:l10n_do_fiscal.constraint_l10n_do_fiscal_ncf_number_disposition_consistency
+msgid ""
+"An assigned NCF must link to an invoice without void details, and a voided "
+"NCF must record its date and reason."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_number.py:0
 msgid "An assigned fiscal number cannot be deleted or made available again."
@@ -454,13 +476,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__assigned_at
-msgid "Assigned on"
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__state__assigned
+msgid "Assigned"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__state__assigned
-msgid "Assigned to a posted invoice"
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__assigned_at
+msgid "Assigned on"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -479,6 +501,7 @@ msgid "August"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__authorization_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__authorization_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__authorization_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
@@ -631,12 +654,30 @@ msgid "Cancellation Reason"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot issue a credit or debit note for invoice %(invoice)s because its "
+"fiscal number was voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"Cannot void fiscal numbers on %(date)s because the period is locked through "
+"%(lock_date)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__cash
 msgid "Cash"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__09
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__09
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__09
 msgid "Cessation of operations"
 msgstr ""
 
@@ -713,6 +754,7 @@ msgstr ""
 #: model:ir.model,name:l10n_do_fiscal.model_res_company
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__company_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__company_id
@@ -792,6 +834,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__04
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__04
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__04
 msgid "Correction of the information"
 msgstr ""
 
@@ -800,6 +844,14 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Create Invoice"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid ""
+"Create a Miscellaneous journal in %(company)s to post the offsetting "
+"reversal entry."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -813,6 +865,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_uid
@@ -822,6 +875,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_date
@@ -898,12 +952,17 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_dgii_report
-msgid "DGII sales and cancelled numbers report"
+msgid "DGII sales and voided numbers report"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.actions.server,name:l10n_do_fiscal.ir_cron_ncf_authorization_alerts_ir_actions_server
 msgid "DGII: remind to register the next NCF authorization"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__annulled_on
+msgid "Date"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -956,11 +1015,15 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__03
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__03
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__03
 msgid "Defective printing"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__01
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__01
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__01
 msgid "Deterioration of a pre-printed invoice"
 msgstr ""
 
@@ -973,6 +1036,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_annulment_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_expiry_override_view_form
 msgid "Discard"
 msgstr ""
@@ -991,6 +1055,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
@@ -1109,6 +1174,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "Enter a valid void date."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "Enter the company's RNC before generating a DGII report."
 msgstr ""
@@ -1133,6 +1204,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__08
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__08
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__08
 msgid "Errors in the NCF sequence"
 msgstr ""
 
@@ -1168,6 +1241,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__05
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__05
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__05
 msgid "Exchange of products"
 msgstr ""
 
@@ -1276,6 +1351,17 @@ msgid "First Number to Issue"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__fiscal_number
+msgid "Fiscal Number"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_state
+msgid "Fiscal Number Status"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_line.py:0
 msgid "Fiscal invoice lines cannot be changed after an NCF has been assigned."
@@ -1284,6 +1370,27 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__fiscal_number
 msgid "Fiscal number"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Fiscal number %(ncf)s is already recorded and cannot be voided again."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "Fiscal number %(ncf)s is already voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid ""
+"Fiscal number %(ncf)s was voided on %(date)s (%(reason)s). Offsetting entry:"
+" %(reversal)s."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1318,6 +1425,14 @@ msgid "Format"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
+msgid ""
+"Format 608 accepts at most %(limit)s rows per file, but %(count)s voided "
+"numbers were found for this period."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
 msgid "From"
 msgstr ""
@@ -1336,6 +1451,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 msgid "From %(date)s, you can only issue electronic invoices"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__sequence_start
+msgid "From Number"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1405,6 +1525,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
@@ -1513,6 +1634,7 @@ msgid "Income from sale of depreciable assets"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__move_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__move_id
 msgid "Invoice"
 msgstr ""
@@ -1583,6 +1705,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_uid
@@ -1592,6 +1715,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
@@ -1637,6 +1761,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__10
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__10
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__10
 msgid "Loss or theft of NCF books"
 msgstr ""
 
@@ -1672,6 +1798,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_company_state__missing
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_numbering_state__missing
 msgid "Missing"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__mode
+msgid "Mode"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1855,6 +1986,11 @@ msgid "Numbers to Issue"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__preview_range
+msgid "Numbers to Void"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__10
 msgid "October"
 msgstr ""
@@ -1907,6 +2043,11 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__void_move_id
+msgid "Offsetting Entry"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
 msgid "Oficina Virtual reference"
@@ -1914,6 +2055,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__07
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__07
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__07
 msgid "Omission of products"
 msgstr ""
 
@@ -1933,6 +2076,13 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "Only accounting managers can void fiscal numbers."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Only active authorizations can be suspended."
 msgstr ""
@@ -1941,6 +2091,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Only active authorizations can receive a DGII expiry override."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Only active authorizations can record spoiled or lost unused numbers."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1955,6 +2111,22 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Only draft authorizations can be activated."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid ""
+"Only posted B-series invoices with an assigned NCF can be voided with this "
+"wizard."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Only unused numbers starting from %(next_number)s can be recorded as spoiled"
+" or lost. To void a posted invoice, use the invoice void mode."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2090,6 +2262,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__02
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__02
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__02
 msgid "Printing errors (pre-printed invoice)"
 msgstr ""
 
@@ -2136,6 +2310,11 @@ msgid "Ready to invoice message"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__annulment_reason
+msgid "Reason"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
@@ -2153,6 +2332,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ncf_expiry_override
 msgid "Record DGII expiry override"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__mode__unused_range
+msgid "Record spoiled or lost numbers"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2213,6 +2397,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_cancellation_type__06
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__annulment_reason__06
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__annulment_reason__06
 msgid "Return of products"
 msgstr ""
 
@@ -2291,6 +2477,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "Select a valid DGII void reason."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Select a valid company and document type."
 msgstr ""
@@ -2299,6 +2491,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid "Select one customer before applying the B-series buyer policy."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "Select the active NCF authorization."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "Select the posted B-series invoice to void."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2660,6 +2864,39 @@ msgid "The next number must be inside the authorized range."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The numbers to void must be a valid range inside %(start)s–%(end)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The offsetting entry for a voided fiscal number cannot be changed to draft "
+"or cancelled."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The offsetting entry for a voided fiscal number cannot be deleted."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The offsetting entry for a voided fiscal number cannot be reset to draft."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The offsetting entry for a voided fiscal number cannot be reversed."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_dgii_electronic_issuer
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_dgii_electronic_issuer
@@ -2732,6 +2969,37 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__withholding_total_amount_currency
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__withholding_total_amount_currency
 msgid "The total withholding amount to be deducted."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "The void date cannot be in the future."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The void date cannot precede the authorization date (%(date)s)."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "The void date cannot precede the authorization date of %(ncf)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid "The void date cannot precede the invoice date of %(ncf)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"The voided fiscal number does not match its authorization or void details."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2831,6 +3099,23 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
+msgid "This fiscal number was voided on"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "This invoice already has a posted credit note and cannot be voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "This invoice already has a posted debit note and cannot be voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
@@ -2915,6 +3200,11 @@ msgid "To"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__sequence_end
+msgid "To Number"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 msgid "To invoice, connect an electronic invoicing service."
@@ -2936,6 +3226,14 @@ msgstr ""
 msgid ""
 "Unused 2025 Factura de Consumo and Nota de Crédito ranges without an expiry date lapse on\n"
 "                        January 1, 2027 unless you record a DGII override."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Unused numbers from an expired authorization (valid through %(date)s) lapse "
+"passively and must not be reported as voided in Format 608."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2965,6 +3263,11 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__usage_percent
+msgid "Used"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_consumer_id_valid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_consumer_id_valid
 msgid "Valid Consumer Identification"
@@ -2983,6 +3286,64 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_list
 msgid "Valid Through"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_income_type
+msgid "Void Fiscal Number"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_ncf_annulment
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_ncf_annulment
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_annulment_view_form
+msgid "Void Fiscal Numbers"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__annulment_reason
+msgid "Void Reason"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ncf_annulment
+msgid "Void fiscal numbers"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__mode__invoice
+msgid "Void posted invoice"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__state__annulled
+msgid "Voided"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_annulled_on
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_annulled_on
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__annulled_on
+msgid "Voided On"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+msgid "Voided fiscal number %s"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_annulment_view_form
+msgid "Voided fiscal numbers cannot be reused. Continue?"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"Voiding %(new)s number(s) would bring %(period)s to %(total)s voided "
+"numbers, exceeding the DGII Format 608 limit of %(limit)s per month."
 msgstr ""
 
 #. module: l10n_do_fiscal

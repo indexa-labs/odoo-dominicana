@@ -1,8 +1,11 @@
+from unittest.mock import patch
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests.common import HttpCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
 
+from ..wizards import dgii_report
 from .common import record_ecf_only_date
 
 RNC = "131793916"
@@ -523,20 +526,103 @@ class DgiiReportTests(HttpCase):
         )
 
     def test_608_cancelled_numbers_validation_row_and_empty_month(self):
-        # Empty month produces header with 0 count.
+        # Empty month produces header with 0 count ("en cero").
         empty_content, _wizard = self._report("608", 7, 2026)
         self.assertEqual(empty_content, f"608|{RNC}|202607|0")
 
-        draft = self._invoice(date="2026-09-10", post=False)
-        draft.l10n_latam_document_number = "B0100000099"
-        draft.button_cancel()
+        # Posted B-series invoice voided via the manager annulment wizard appears in 608 and leaves 607.
+        posted = self._invoice(date="2026-09-05")
+        posted_ncf = posted._l10n_do_get_ncf()
+        (
+            self.env["l10n_do_fiscal.ncf.annulment"]
+            .with_user(self.manager)
+            .with_context(active_model="account.move", active_id=posted.id)
+            .create({"annulled_on": "2026-09-10", "annulment_reason": "02"})
+            .action_annul()
+        )
 
-        with self.assertRaisesRegex(UserError, "choose its cancellation reason"):
+        # Spoiled unused B-series number also appears in 608 on its annulment date.
+        b01_auth = self.env["l10n_do_fiscal.ncf.authorization"].search(
+            [
+                ("company_id", "=", self.company.id),
+                ("document_type_id", "=", self.env.ref("l10n_do_fiscal.b01_ncf").id),
+                ("state", "=", "active"),
+            ],
+            limit=1,
+        )
+        spoiled_seq = b01_auth.next_number
+        spoiled_ncf = f"B01{spoiled_seq:08d}"
+        (
+            self.env["l10n_do_fiscal.ncf.annulment"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "mode": "unused_range",
+                    "company_id": self.company.id,
+                    "authorization_id": b01_auth.id,
+                    "sequence_start": spoiled_seq,
+                    "sequence_end": spoiled_seq,
+                    "annulled_on": "2026-09-12",
+                    "annulment_reason": "01",
+                }
+            )
+            .action_annul()
+        )
+
+        # Annulled number in October must not appear in September's 608.
+        oct_seq = b01_auth.next_number
+        (
+            self.env["l10n_do_fiscal.ncf.annulment"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "mode": "unused_range",
+                    "company_id": self.company.id,
+                    "authorization_id": b01_auth.id,
+                    "sequence_start": oct_seq,
+                    "sequence_end": oct_seq,
+                    "annulled_on": "2026-10-02",
+                    "annulment_reason": "01",
+                }
+            )
+            .action_annul()
+        )
+
+        content, _wizard = self._report("608", 9, 2026)
+        self.assertEqual(
+            content,
+            f"608|{RNC}|202609|2\r\n{posted_ncf}|20260910|02\r\n{spoiled_ncf}|20260912|01",
+        )
+        # Voided invoice must not be emitted in 607.
+        sales_content, _wizard = self._report("607", 9, 2026)
+        self.assertEqual(sales_content, f"607|{RNC}|202609|0")
+
+        # Exceeding the 4,999-row DGII Format 608 limit raises a clear UserError.
+        with (
+            patch.object(dgii_report, "MAX_608_ROWS", 1),
+            self.assertRaisesRegex(UserError, "at most 1 rows per file"),
+        ):
             self._report("608", 9, 2026)
 
-        draft.l10n_do_fiscal_cancellation_type = "02"
-        content, _wizard = self._report("608", 9, 2026)
-        self.assertEqual(content, f"608|{RNC}|202609|1\r\nB0100000099|20260910|02")
+        # Legacy pre-upgrade cancelled B-series draft without a reason stops the 608 report with an actionable error.
+        legacy_draft = self._invoice(date="2026-09-14", post=False)
+        legacy_draft.l10n_latam_document_number = "B0100000099"
+        legacy_draft.button_cancel()
+        with self.assertRaisesRegex(UserError, "B0100000099: choose its void reason"):
+            self._report("608", 9, 2026)
+
+        # Once its void reason is set, the legacy cancelled draft exports cleanly in 608.
+        legacy_draft.l10n_do_fiscal_cancellation_type = "05"
+        # A legacy cancelled draft whose NCF is already covered by an ncf.number record is deduplicated.
+        duplicate_draft = self._invoice(date="2026-09-13", post=False)
+        duplicate_draft.l10n_latam_document_number = spoiled_ncf
+        duplicate_draft.button_cancel()
+
+        legacy_content, _wizard = self._report("608", 9, 2026)
+        self.assertEqual(
+            legacy_content,
+            f"608|{RNC}|202609|3\r\n{posted_ncf}|20260910|02\r\n{spoiled_ncf}|20260912|01\r\nB0100000099|20260914|05",
+        )
 
     def test_607_electronic_invoice_exclusion_and_opt_in(self):
         e31 = self.env["l10n_latam.document.type"].search(

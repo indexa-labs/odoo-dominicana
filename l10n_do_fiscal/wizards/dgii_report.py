@@ -10,6 +10,7 @@ from odoo.fields import Domain
 from odoo.tools import date_utils, float_repr
 from odoo.tools.binary import BinaryBytes
 
+from ..models.ncf_number import MAX_608_ROWS
 from ..models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
 
 # Norma General 10-18: a consumer invoice is reported in the 607 only from this value, with the buyer's identity.
@@ -52,11 +53,11 @@ MAX_LISTED_ISSUES = 15
 
 class L10nDoFiscalDgiiReport(models.TransientModel):
     _name = "l10n_do_fiscal.dgii.report"
-    _description = "DGII sales and cancelled numbers report"
+    _description = "DGII sales and voided numbers report"
 
     company_id = fields.Many2one("res.company", required=True, readonly=True, default=lambda self: self.env.company)
     report_type = fields.Selection(
-        [("607", "607 Sales"), ("608", "608 Cancelled numbers")],
+        [("607", "607 Sales"), ("608", "608 Voided Numbers")],
         string="Format",
         required=True,
         default="607",
@@ -163,7 +164,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 ("invoice_date", "<=", self.date_to),
                 ("l10n_latam_document_type_id", "!=", False),
             ]
-        )
+        ) & ~Domain("l10n_do_fiscal_ncf_number_ids.state", "=", "annulled")
         if not self.include_electronic:
             domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%")
         return domain
@@ -200,6 +201,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                             self.include_electronic
                             or not (counterpart.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
                         )
+                        and counterpart.l10n_do_fiscal_ncf_state != "annulled"
                     ):
                         prior_moves |= counterpart
 
@@ -218,6 +220,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                     ("l10n_latam_document_type_id", "!=", False),
                 ]
             )
+            & ~Domain("l10n_do_fiscal_ncf_number_ids.state", "=", "annulled")
             & tax_domain
         )
         if not self.include_electronic:
@@ -456,11 +459,34 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     # ------------------------------------------------------------------
 
     def _cancelled_rows(self):
-        """One 608 detail row per cancelled fiscal number dated in the month: number, date, and reason code."""
+        """One 608 detail row per voided B-series fiscal number dated in the month: number, date, and reason code."""
+        annulled = self.env["l10n_do_fiscal.ncf.number"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("state", "=", "annulled"),
+                ("annulled_on", ">=", self.date_from),
+                ("annulled_on", "<=", self.date_to),
+                ("document_type_id.doc_code_prefix", "not =like", "E%"),
+            ]
+        )
+        issues, entries, seen_ncfs = [], [], set()
+        for number in annulled:
+            ncf = number.fiscal_number
+            if not ncf:
+                continue
+            seen_ncfs.add(ncf)
+            if not number.annulment_reason:
+                issues.append(self.env._("%s: choose its void reason.", ncf))
+                continue
+            entries.append((number.annulled_on, ncf, number.annulment_reason))
+
         document_date = Domain("invoice_date", ">=", self.date_from) & Domain("invoice_date", "<=", self.date_to)
-        accounting_date = Domain("invoice_date", "=", False) & Domain("date", ">=", self.date_from)
-        accounting_date &= Domain("date", "<=", self.date_to)
-        moves = self.env["account.move"].search(
+        accounting_date = (
+            Domain("invoice_date", "=", False)
+            & Domain("date", ">=", self.date_from)
+            & Domain("date", "<=", self.date_to)
+        )
+        legacy_cancelled = self.env["account.move"].search(
             Domain(
                 [
                     ("company_id", "=", self.company_id.id),
@@ -468,19 +494,40 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                     ("state", "=", "cancel"),
                     ("l10n_latam_document_type_id", "!=", False),
                     ("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%"),
+                    ("l10n_do_fiscal_ncf_number_ids", "=", False),
                 ]
             )
             & (document_date | accounting_date)
         )
-        issues, entries = [], []
-        for move in moves:
-            ncf = move._l10n_do_get_ncf()
-            if not ncf:
-                continue
-            if not move.l10n_do_fiscal_cancellation_type:
-                issues.append(self.env._("%s: choose its cancellation reason.", ncf))
-                continue
-            date = move.invoice_date or move.date
-            entries.append((date, ncf, move.l10n_do_fiscal_cancellation_type))
+        legacy_with_ncf = [(move, ncf) for move in legacy_cancelled if (ncf := move._l10n_do_get_ncf())]
+        if legacy_with_ncf:
+            covered_ncfs = seen_ncfs | set(
+                self.env["l10n_do_fiscal.ncf.number"]
+                .search(
+                    [
+                        ("company_id", "=", self.company_id.id),
+                        ("fiscal_number", "in", [ncf for _move, ncf in legacy_with_ncf]),
+                    ]
+                )
+                .mapped("fiscal_number")
+            )
+            for move, ncf in legacy_with_ncf:
+                if ncf in covered_ncfs:
+                    continue
+                covered_ncfs.add(ncf)
+                if not move.l10n_do_fiscal_cancellation_type:
+                    issues.append(self.env._("%s: choose its void reason.", ncf))
+                    continue
+                entries.append((move.invoice_date or move.date, ncf, move.l10n_do_fiscal_cancellation_type))
+
         self._raise_issues(issues)
-        return [[ncf, date.strftime("%Y%m%d"), code] for date, ncf, code in sorted(entries)]
+        if len(entries) > MAX_608_ROWS:
+            raise UserError(
+                self.env._(
+                    "Format 608 accepts at most %(limit)s rows per file, but %(count)s voided numbers were found for "
+                    "this period.",
+                    limit=MAX_608_ROWS,
+                    count=len(entries),
+                )
+            )
+        return [[ncf, annulled_on.strftime("%Y%m%d"), code] for annulled_on, ncf, code in sorted(entries)]

@@ -4,7 +4,7 @@ from datetime import date
 
 from freezegun import freeze_time
 from odoo import Command
-from odoo.exceptions import AccessError, RedirectWarning, ValidationError
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
@@ -248,3 +248,252 @@ class NcfExpiryFutureGrantAndAnnulmentTests(TransactionCase):
         help_text = self.env["l10n_do_fiscal.ncf.authorization"]._fields["valid_through"].help
         self.assertIn("articles 6 and 7(c)", help_text)
         self.assertNotIn("article 9", help_text)
+
+    # ── D8: Format 608 annulment dispositions & manager wizard ──────────────────
+
+    def test_void_posted_b_series_invoice_preserves_immutability_and_posts_offsetting_entry(self):
+        b01_auth = self._authorize(self.b01, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        b04_auth = self._authorize(self.b04, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-10-16 16:00:00"):
+            invoice = self._invoice(self.b01, date(2026, 10, 15))
+            invoice.action_post()
+            ncf_number = invoice.l10n_do_fiscal_ncf_number_id
+            self.assertEqual((ncf_number.state, ncf_number.fiscal_number), ("assigned", "B0100000001"))
+
+            # Billing clerk without manager rights cannot void.
+            with self.assertRaises(AccessError):
+                ncf_number.with_user(self.billing_user)._l10n_do_fiscal_annul(date(2026, 10, 16), "04")
+
+            wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .with_context(active_model="account.move", active_id=invoice.id)
+                .create({"annulled_on": date(2026, 10, 16), "annulment_reason": "04"})
+            )
+            self.assertEqual((wizard.mode, wizard.move_id, wizard.fiscal_number), ("invoice", invoice, "B0100000001"))
+            wizard.action_annul()
+
+            # NCF number transitioned to voided; invoice stays posted & immutable; no B04 consumed.
+            self.assertEqual(ncf_number.state, "annulled")
+            self.assertEqual(ncf_number.annulled_on, date(2026, 10, 16))
+            self.assertEqual(ncf_number.annulment_reason, "04")
+            self.assertEqual(invoice.state, "posted")
+            self.assertFalse(invoice.show_reset_to_draft_button)
+            self.assertEqual(invoice.payment_state, "paid")
+            self.assertEqual((b01_auth.next_number, b04_auth.next_number), (2, 1))
+            reversal = ncf_number.void_move_id
+            self.assertTrue(reversal)
+            self.assertEqual(reversal.ref, "Voided fiscal number B0100000001")
+            self.assertIn("10/16/2026", invoice.message_ids[0].body)
+            self.assertIn("Correction of the information", invoice.message_ids[0].body)
+
+            # S1: Offsetting reversal cannot be reset to draft or deleted.
+            with self.assertRaises(UserError):
+                reversal.button_draft()
+            with self.assertRaises(UserError):
+                reversal.unlink()
+
+            with self.assertRaises(UserError):
+                invoice.button_draft()
+            with self.assertRaises(UserError):
+                ncf_number.write({"annulment_reason": "05"})
+            with self.assertRaises(UserError):
+                ncf_number.unlink()
+            with self.assertRaisesRegex(UserError, "already voided"):
+                ncf_number.with_user(self.manager)._l10n_do_fiscal_annul(date(2026, 10, 16), "04")
+
+            # S2 (direction 2): Posting a credit note against a voided invoice is refused.
+            credit_note = invoice._reverse_moves([{"l10n_latam_document_type_id": self.b04.id}])
+            with self.assertRaises(UserError):
+                credit_note.action_post()
+
+    def test_cannot_void_invoice_that_already_has_posted_credit_note(self):
+        self._authorize(self.b01, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        self._authorize(self.b04, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-10-16 16:00:00"):
+            invoice = self._invoice(self.b01, date(2026, 10, 15))
+            invoice.action_post()
+            credit_note = invoice._reverse_moves([{"l10n_latam_document_type_id": self.b04.id}])
+            credit_note.action_post()
+            wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "mode": "invoice",
+                        "move_id": invoice.id,
+                        "annulled_on": date(2026, 10, 16),
+                        "annulment_reason": "04",
+                    }
+                )
+            )
+            with self.assertRaisesRegex(UserError, "posted credit note"):
+                wizard.action_annul()
+
+    def test_void_date_rejects_future_and_locked_period(self):
+        auth = self._authorize(self.b01, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-11-05 16:00:00"):
+            invoice = self._invoice(self.b01, date(2026, 10, 15))
+            invoice.action_post()
+            # Future date rejected.
+            future_wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "mode": "invoice",
+                        "move_id": invoice.id,
+                        "annulled_on": date(2026, 11, 6),
+                        "annulment_reason": "04",
+                    }
+                )
+            )
+            with self.assertRaisesRegex(ValidationError, "future"):
+                future_wizard.action_annul()
+
+            # Locked period rejected.
+            self.company.fiscalyear_lock_date = date(2026, 10, 31)
+            locked_wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "mode": "invoice",
+                        "move_id": invoice.id,
+                        "annulled_on": date(2026, 10, 20),
+                        "annulment_reason": "04",
+                    }
+                )
+            )
+            with self.assertRaisesRegex(UserError, "locked"):
+                locked_wizard.action_annul()
+            self.assertEqual(invoice.l10n_do_fiscal_ncf_number_id.state, "assigned")
+
+            # Unused range in locked period (fiscalyear_lock_date and hard_lock_date) also rejected (F3).
+            for lock_field in ("fiscalyear_lock_date", "hard_lock_date"):
+                self.company.write(
+                    {"fiscalyear_lock_date": False, "hard_lock_date": False, lock_field: date(2026, 10, 31)}
+                )
+                locked_range = (
+                    self.env["l10n_do_fiscal.ncf.annulment"]
+                    .with_user(self.manager)
+                    .create(
+                        {
+                            "mode": "unused_range",
+                            "authorization_id": auth.id,
+                            "sequence_start": 2,
+                            "sequence_end": 3,
+                            "annulled_on": date(2026, 10, 20),
+                            "annulment_reason": "01",
+                        }
+                    )
+                )
+                with self.assertRaisesRegex(UserError, "locked"):
+                    locked_range.action_annul()
+
+    def test_unused_range_exceeding_608_monthly_cap_is_blocked(self):
+        auth = self._authorize(self.b01, 1, 6000, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-10-15 16:00:00"):
+            wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "mode": "unused_range",
+                        "authorization_id": auth.id,
+                        "sequence_start": 1,
+                        "sequence_end": 5000,
+                        "annulled_on": date(2026, 10, 15),
+                        "annulment_reason": "10",
+                    }
+                )
+            )
+            with self.assertRaisesRegex(UserError, "4999"):
+                wizard.action_annul()
+            self.assertEqual(auth.next_number, 1)
+
+    def test_annul_spoiled_unused_sub_ranges_contiguous_and_non_contiguous(self):
+        auth = self._authorize(self.b01, 1, 10, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-10-15 16:00:00"):
+            # Annul contiguous range 1..2 starting at next_number -> advances next_number to 3.
+            wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "mode": "unused_range",
+                        "authorization_id": auth.id,
+                        "sequence_start": 1,
+                        "sequence_end": 2,
+                        "annulled_on": date(2026, 10, 15),
+                        "annulment_reason": "01",
+                    }
+                )
+            )
+            self.assertEqual(wizard.preview_range, "B0100000001 – B0100000002 (2 numbers)")
+            wizard.action_annul()
+            self.assertEqual(auth.next_number, 3)
+
+            annulled = self.env["l10n_do_fiscal.ncf.number"].search(
+                [("authorization_id", "=", auth.id), ("state", "=", "annulled")], order="sequence_number"
+            )
+            self.assertEqual(annulled.mapped("fiscal_number"), ["B0100000001", "B0100000002"])
+            self.assertEqual(annulled.mapped("move_id"), self.env["account.move"])
+
+            # Annul non-contiguous spoiled forms 5..6 ahead of next_number (3) -> invoices issue 3, 4, then skip to 7!
+            self.env["l10n_do_fiscal.ncf.annulment"].with_user(self.manager).create(
+                {
+                    "mode": "unused_range",
+                    "authorization_id": auth.id,
+                    "sequence_start": 5,
+                    "sequence_end": 6,
+                    "annulled_on": date(2026, 10, 15),
+                    "annulment_reason": "10",
+                }
+            ).action_annul()
+            self.assertEqual(auth.next_number, 3)
+            self.assertEqual(auth.numbers_left, 6)
+            self.assertEqual(auth.usage_percent, 40.0)
+
+            invs = (
+                self._invoice(self.b01, date(2026, 10, 15))
+                | self._invoice(self.b01, date(2026, 10, 15))
+                | self._invoice(self.b01, date(2026, 10, 15))
+            )
+            invs.action_post()
+            self.assertEqual([inv._l10n_do_get_ncf() for inv in invs], ["B0100000003", "B0100000004", "B0100000007"])
+            self.assertEqual(auth.next_number, 8)
+
+            # Annul remaining 8..10 -> exhausts authorization.
+            self.env["l10n_do_fiscal.ncf.annulment"].with_user(self.manager).create(
+                {
+                    "mode": "unused_range",
+                    "authorization_id": auth.id,
+                    "sequence_start": 8,
+                    "sequence_end": 10,
+                    "annulled_on": date(2026, 10, 15),
+                    "annulment_reason": "09",
+                }
+            ).action_annul()
+            self.assertEqual((auth.state, auth.numbers_left, auth.usage_percent), ("exhausted", 0, 100.0))
+
+    def test_passively_expired_unused_stock_cannot_be_annulled(self):
+        auth = self._authorize(self.b01, 1, 10, authorized_on="2025-01-01", valid_through="2026-12-31")
+        with freeze_time("2027-01-05 16:00:00"):
+            wizard = (
+                self.env["l10n_do_fiscal.ncf.annulment"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "mode": "unused_range",
+                        "authorization_id": auth.id,
+                        "sequence_start": 1,
+                        "sequence_end": 5,
+                        "annulled_on": date(2027, 1, 5),
+                        "annulment_reason": "01",
+                    }
+                )
+            )
+            with self.assertRaisesRegex(UserError, "lapse passively"):
+                wizard.action_annul()
+            self.assertEqual(auth.next_number, 1)
