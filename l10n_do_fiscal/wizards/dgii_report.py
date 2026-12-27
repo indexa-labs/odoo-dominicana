@@ -110,11 +110,9 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 continue
             domain = report._sales_domain() & Domain("l10n_latam_document_type_id.code", "in", CONSUMER_DOCUMENT_CODES)
             domain &= Domain("move_type", "=", "out_invoice") & Domain("debit_origin_id", "=", False)
-            [(count, amount)] = self.env["account.move"]._read_group(
-                domain, aggregates=["__count", "amount_untaxed_signed:sum"]
-            )
-            report.consumer_count = count
-            report.consumer_amount = amount or 0.0
+            moves = self.env["account.move"].search(domain).filtered(lambda move: move._l10n_do_get_ncf())
+            report.consumer_count = len(moves)
+            report.consumer_amount = report.company_id.currency_id.round(sum(moves.mapped("amount_untaxed_signed")))
 
     # ------------------------------------------------------------------
     # Download
@@ -170,10 +168,89 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%")
         return domain
 
+    def _prior_month_withheld_moves(self, kinds):
+        """Return prior-month posted sales invoices that received a withholding in [date_from, date_to]."""
+        prior_moves = self.env["account.move"]
+        payments = self.env["account.payment"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("move_id.state", "=", "posted"),
+                ("date", ">=", self.date_from),
+                ("date", "<=", self.date_to),
+                ("withhold", "!=", "payment"),
+                ("withholding_line_ids", "!=", False),
+            ]
+        )
+        for payment in payments:
+            if not any(self._tax_kind(w.tax_id, kinds) in WITHHELD_KINDS for w in payment.withholding_line_ids):
+                continue
+            for line in payment.move_id.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            ):
+                for partial in line.matched_debit_ids | line.matched_credit_ids:
+                    counterpart = (partial.debit_move_id + partial.credit_move_id - line).move_id
+                    if (
+                        counterpart.company_id == self.company_id
+                        and counterpart.move_type == "out_invoice"
+                        and counterpart.state == "posted"
+                        and counterpart.invoice_date
+                        and counterpart.invoice_date < self.date_from
+                        and counterpart.l10n_latam_document_type_id
+                        and (
+                            self.include_electronic
+                            or not (counterpart.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
+                        )
+                    ):
+                        prior_moves |= counterpart
+
+        withholding_classifications = [k for k, v in CLASSIFICATION_KINDS.items() if v in WITHHELD_KINDS]
+        withholding_group_ids = [gid for gid, v in kinds.items() if v in WITHHELD_KINDS]
+        tax_domain = Domain("line_ids.tax_line_id.l10n_do_tax_classification", "in", withholding_classifications)
+        if withholding_group_ids:
+            tax_domain |= Domain("line_ids.tax_line_id.tax_group_id", "in", withholding_group_ids)
+        inv_domain = (
+            Domain(
+                [
+                    ("company_id", "=", self.company_id.id),
+                    ("move_type", "=", "out_invoice"),
+                    ("state", "=", "posted"),
+                    ("invoice_date", "<", self.date_from),
+                    ("l10n_latam_document_type_id", "!=", False),
+                ]
+            )
+            & tax_domain
+        )
+        if not self.include_electronic:
+            inv_domain &= Domain("l10n_latam_document_type_id.doc_code_prefix", "not =like", "E%")
+        for move in self.env["account.move"].search(inv_domain):
+            if move in prior_moves:
+                continue
+            amounts = self._tax_amounts(move, kinds)
+            if not amounts["invoice_withheld"]:
+                continue
+            settlements = self._settlements(move)
+            if not settlements:
+                continue
+            currency = move.company_id.currency_id
+            total = currency.round(abs(move.amount_total_signed))
+            paid_up_to_end = sum(amt for _line, amt, _direct in settlements)
+            paid_before_start = sum(amt for line, amt, _direct in settlements if line.date < self.date_from)
+            has_period_real_payment = any(
+                self.date_from <= line.date <= self.date_to and not line.move_id.is_invoice(include_receipts=True)
+                for line, _amt, _direct in settlements
+            )
+            if (
+                has_period_real_payment
+                and not currency.compare_amounts(total, paid_up_to_end)
+                and currency.compare_amounts(total, paid_before_start) > 0
+            ):
+                prior_moves |= move
+        return prior_moves
+
     def _sales_rows(self):
-        """One 607 detail row per fiscal document dated in the month, as lists of the 23 fields in file order."""
-        moves = self.env["account.move"].search(self._sales_domain())
+        """One 607 detail row per fiscal document dated in the month (plus prior-month withheld invoices)."""
         kinds = self._tax_group_kinds()
+        moves = self.env["account.move"].search(self._sales_domain()) | self._prior_month_withheld_moves(kinds)
         issues, entries = [], []
         for move in moves:
             ncf = move._l10n_do_get_ncf()
@@ -196,42 +273,84 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     def _sales_row(self, move, ncf, total, kinds, issues):
         company_currency = move.company_id.currency_id
         is_refund = move.move_type == "out_refund"
+        is_prior_month = move.invoice_date < self.date_from
         original = move.reversed_entry_id or move.debit_origin_id
         amounts = self._tax_amounts(move, kinds)
         untaxed = company_currency.round(abs(move.amount_untaxed_signed))
+        gross_total = company_currency.round(
+            untaxed + amounts["itbis"] + amounts["isc"] + amounts["other"] + amounts["tip"]
+        )
 
         buyer_id, id_type = self._buyer_identity(move)
-        original_is_consumer = original.l10n_latam_document_type_id.code in CONSUMER_DOCUMENT_CODES
-        id_optional = (
-            (is_refund or move.debit_origin_id) and original_is_consumer and untaxed < CONSUMER_IDENTITY_THRESHOLD_DOP
+        if original:
+            original_buyer_id, original_id_type = self._buyer_identity(original)
+            if not buyer_id:
+                buyer_id, id_type = original_buyer_id, original_id_type
+            elif original_buyer_id and buyer_id != original_buyer_id:
+                issues.append(
+                    self.env._(
+                        "%(ncf)s: the customer's identification does not match the original document %(original)s.",
+                        ncf=ncf,
+                        original=original._l10n_do_get_ncf() or original.display_name,
+                    )
+                )
+                return None
+        original_is_consumer = bool(original and original.l10n_latam_document_type_id.code in CONSUMER_DOCUMENT_CODES)
+        original_total = company_currency.round(abs(original.amount_total_signed)) if original else 0.0
+        id_optional = bool(
+            (is_refund or move.debit_origin_id)
+            and original_is_consumer
+            and original_total < CONSUMER_IDENTITY_THRESHOLD_DOP
         )
         if not buyer_id and not id_optional:
             issues.append(self.env._("%s: the customer needs an RNC, cédula, or passport number.", ncf))
             return None
 
-        settlements = [] if is_refund else self._settlements(move)
+        all_settlements = [] if is_refund else self._settlements(move)
+        period_settlements = [s for s in all_settlements if self.date_from <= s[0].date <= self.date_to]
+        active_settlements = period_settlements if is_prior_month else all_settlements
         forms = dict.fromkeys(PAYMENT_FORMS, 0.0)
         withheld = {"itbis_withheld": 0.0, "isr_withheld": 0.0}
         withholding_dates = []
-        for counterpart, amount, direct in settlements:
+        for counterpart, amount, direct in active_settlements:
             retained = 0.0
             if direct:
                 for kind, retained_amount, retained_date in self._payment_withholdings(counterpart, amount, kinds):
-                    withheld[kind] += retained_amount
+                    if self.date_from <= retained_date <= self.date_to:
+                        withheld[kind] += retained_amount
+                        withholding_dates.append(retained_date)
                     retained += retained_amount
-                    withholding_dates.append(retained_date)
             forms[self._payment_form(counterpart)] += amount - retained
             forms["other"] += retained
-        paid = sum(forms.values())
         if not is_refund:
-            forms["credit"] += max(total - paid, 0.0)
-            if settlements and amounts["invoice_withheld"] and not company_currency.compare_amounts(total, paid):
-                # A withholding on the invoice itself is withheld when the customer settles it.
+            paid_net = sum(amount for _counterpart, amount, _direct in all_settlements)
+            paid_before_start = sum(
+                amount for counterpart, amount, _direct in all_settlements if counterpart.date < self.date_from
+            )
+            real_payment_settlements = [
+                (counterpart, amount, direct)
+                for counterpart, amount, direct in active_settlements
+                if not counterpart.move_id.is_invoice(include_receipts=True)
+            ]
+            recognize_invoice_withholding = (
+                bool(real_payment_settlements)
+                and amounts["invoice_withheld"]
+                and not company_currency.compare_amounts(total, paid_net)
+                and (not is_prior_month or company_currency.compare_amounts(total, paid_before_start) > 0)
+            )
+            if recognize_invoice_withholding:
+                # A withholding on the invoice itself is withheld when a real payment settles it.
                 for kind in WITHHELD_KINDS:
                     withheld[kind] += amounts[kind]
-                withholding_dates.append(max(counterpart.date for counterpart, _amount, _direct in settlements))
+                forms["other"] += amounts["itbis_withheld"] + amounts["isr_withheld"]
+                withholding_dates.append(
+                    max(counterpart.date for counterpart, _amount, _direct in real_payment_settlements)
+                )
+            forms["credit"] += max(gross_total - sum(forms.values()), 0.0)
         forms = {form: company_currency.round(amount) for form, amount in forms.items()}
         withheld = {kind: company_currency.round(amount) for kind, amount in withheld.items()}
+        if is_prior_month and not any(withheld.values()):
+            return None
 
         def optional(amount):
             return float_repr(amount, 2) if amount else ""

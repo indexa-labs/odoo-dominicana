@@ -112,6 +112,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
+msgid ""
+"%(ncf)s: the customer's identification does not match the original document "
+"%(original)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
 "%(partner)s cannot have %(document)s as the default fiscal document. A "
@@ -540,6 +548,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_config_settings__l10n_do_fiscal_ncf_alert_days_left
 msgid "B01 Expiry Alert Days"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__swap
+msgid "Barter"
 msgstr ""
 
 #. module: l10n_do_fiscal
