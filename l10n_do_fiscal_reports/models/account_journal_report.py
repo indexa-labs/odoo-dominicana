@@ -1,9 +1,12 @@
 from odoo import api, fields, models
 from odoo.addons.l10n_do_reports.models.account_journal_report import ISR_WITHHELD_TAGS, ITBIS_WITHHELD_TAGS
+from odoo.tools import float_repr
 
 # 606 payment types of the journals' DGII payment forms; gift vouchers and other forms have none.
 PAYMENT_TYPES = {"cash": "1", "bank": "2", "card": "3", "swap": "5"}
 CREDIT_PURCHASE, CREDIT_NOTE, MIXED = "4", "6", "7"
+FOREIGN_VOUCHER_CODES = ("17", "47")
+FOREIGN_VOUCHER_PREFIXES = ("B17", "E47")
 
 
 class JournalReportCustomHandler(models.AbstractModel):
@@ -15,27 +18,112 @@ class JournalReportCustomHandler(models.AbstractModel):
         return super(JournalReportCustomHandler, handler).l10n_do_export_606_to_txt(options)
 
     @api.model
+    def _l10n_do_is_foreign_payment_voucher(self, move):
+        """Return True for posted non-reversed B17/E47 foreign-payment purchase vouchers."""
+        if move.move_type != "in_invoice" or move.state != "posted":
+            return False
+        ncf = (move._l10n_do_get_ncf() or "").strip().upper()
+        if not ncf:
+            return False
+        if move.reversal_move_ids.filtered(lambda rev: rev.state == "posted"):
+            return False
+        doc_type = move.l10n_latam_document_type_id
+        return (
+            (doc_type.code or "") in FOREIGN_VOUCHER_CODES
+            or (doc_type.doc_code_prefix or "").upper() in FOREIGN_VOUCHER_PREFIXES
+            or ncf.startswith(FOREIGN_VOUCHER_PREFIXES)
+        )
+
+    @api.model
+    def _l10n_do_is_eligible_foreign_bill(self, move):
+        return move.partner_id.country_code != "DO" and self._l10n_do_is_foreign_payment_voucher(move)
+
+    @api.model
+    def _l10n_do_build_foreign_606_row(self, move, data, date_to):
+        """Build a 23-column 606 row for a foreign B17/E47 bill under the company's RNC without ISR."""
+        currency = move.company_id.currency_id
+
+        def amt(value, factor=1):
+            return currency.round(factor * (value or 0.0))
+
+        service_amount = amt(data.get("service_amount"))
+        good_amount = amt(data.get("good_amount"))
+        itbis_invoiced = amt(data.get("itbis_invoiced"))
+        itbis_cost = amt(data.get("itbis_cost"))
+        payment_date = data.get("payment_date")
+        payment_type = (
+            self._l10n_do_zfill_optional(move.l10n_do_payment_type)
+            if move.l10n_do_payment_type
+            else self._l10n_do_606_payment_type(move, date_to)
+        )
+        return [
+            self._l10n_do_format_rnc(move.company_id.vat),
+            "1",
+            self._l10n_do_zfill_optional(move.l10n_do_purchase_type),
+            move._l10n_do_get_ncf(),
+            "",
+            move.invoice_date.strftime("%Y%m%d"),
+            payment_date.strftime("%Y%m%d") if payment_date else "",
+            float_repr(service_amount, 2),
+            float_repr(good_amount, 2),
+            float_repr(service_amount + good_amount, 2),
+            float_repr(itbis_invoiced, 2),
+            self._l10n_do_format_optional(amt(data.get("itbis_withheld"), -1)),
+            "",
+            self._l10n_do_format_optional(itbis_cost),
+            float_repr(itbis_invoiced - itbis_cost, 2),
+            "",
+            "",
+            "",
+            "",
+            self._l10n_do_format_optional(amt(data.get("isc_amount"))),
+            "",
+            self._l10n_do_format_optional(amt(data.get("tip_amount"))),
+            payment_type,
+        ]
+
+    @api.model
     def _l10n_do_get_606_rows(self, moves):
-        """Re-send a bill of an earlier month in the month its supplier was withheld, as the DGII asks, and fill in the
-        payment type of the bills that do not state one."""
+        """Re-send earlier-month bills withheld at payment, emit foreign B17/E47 bills without ISR, and fill
+        missing payment types while preserving move order."""
         if "l10n_do_606_period" not in self.env.context:
             return super()._l10n_do_get_606_rows(moves)
         date_from, date_to = self.env.context["l10n_do_606_period"]
         withholdings = self._l10n_do_606_payment_withholdings(date_from, date_to)
         moves |= self.env["account.move"].browse(list(withholdings)).filtered(lambda bill: bill.date < date_from)
-        rows = super(
-            JournalReportCustomHandler, self.with_context(l10n_do_606_withholdings=withholdings)
-        )._l10n_do_get_606_rows(moves)
-        # The parent reports every move of a Dominican supplier, in order, and raises for any it cannot report.
-        reported = moves.filtered(lambda move: move.partner_id.country_code == "DO")
-        for move, row in zip(reported, rows, strict=True):
+
+        domestic = moves.filtered(lambda move: move.partner_id.country_code == "DO")
+        foreign_vouchers = moves.filtered(self._l10n_do_is_eligible_foreign_bill)
+
+        handler = self.with_context(l10n_do_606_withholdings=withholdings)
+        domestic_rows = super(JournalReportCustomHandler, handler)._l10n_do_get_606_rows(domestic) if domestic else []
+        rows_by_move = {}
+        for move, row in zip(domestic, domestic_rows, strict=True):
             if not move.l10n_do_payment_type:
                 row[22] = self._l10n_do_606_payment_type(move, date_to)
-        return rows
+            rows_by_move[move.id] = row
+
+        if foreign_vouchers:
+            foreign_amounts = handler._l10n_do_get_606_amounts(foreign_vouchers)
+            for move in foreign_vouchers:
+                rows_by_move[move.id] = self._l10n_do_build_foreign_606_row(move, foreign_amounts[move.id], date_to)
+
+        return [rows_by_move[move.id] for move in moves if move.id in rows_by_move]
 
     @api.model
     def _l10n_do_get_606_amounts(self, moves):
         amounts = super()._l10n_do_get_606_amounts(moves)
+        if "l10n_do_606_period" in self.env.context:
+            _date_from, date_to = self.env.context["l10n_do_606_period"]
+            for move in moves:
+                data = amounts.get(move.id)
+                if data and data.get("payment_date") and data["payment_date"] > date_to:
+                    in_period_dates = [
+                        line.move_id.date
+                        for _partial, _amount, line in move._get_reconciled_invoices_partials()[0]
+                        if line.move_id.date <= date_to
+                    ]
+                    data["payment_date"] = max(in_period_dates, default=None)
         for bill_id, paid in self.env.context.get("l10n_do_606_withholdings", {}).items():
             if data := amounts.get(bill_id):
                 data["itbis_withheld"] = (data.get("itbis_withheld") or 0.0) + paid["itbis_withheld"]
@@ -67,16 +155,19 @@ class JournalReportCustomHandler(models.AbstractModel):
             ]
         )
         withholdings = {}
+        currency = self.env.company.currency_id
         for payment, lines in withholding_lines.grouped("move_id").items():
             withheld = {
                 column: sum(lines.filtered(lambda line, grid=grid: line.tax_tag_ids & grid).mapped("balance"))
                 for column, grid in grids.items()
             }
+            if not any(currency.round(amount) for amount in withheld.values()):
+                continue
             isr_type = min(filter(None, lines.tax_line_id.mapped("l10n_do_isr_type")), default=False)
             for counterpart in payment.line_ids.filtered("balance"):
                 for partial in counterpart.matched_debit_ids | counterpart.matched_credit_ids:
                     bill = (partial.debit_move_id + partial.credit_move_id - counterpart).move_id
-                    if bill.move_type != "in_invoice":
+                    if bill.move_type != "in_invoice" or self._l10n_do_is_foreign_payment_voucher(bill):
                         continue
                     share = partial.amount / abs(counterpart.balance)
                     paid = withholdings.setdefault(
