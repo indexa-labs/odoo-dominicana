@@ -16,4 +16,5 @@ class ResPartner(models.Model):
             "l10n_do_dgii_status",
             "l10n_do_document_prefixes",
             "l10n_do_tax_id_valid",
+            "l10n_do_consumer_id_valid",
         ]

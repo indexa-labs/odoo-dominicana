@@ -248,10 +248,10 @@ patch(PosOrder.prototype, {
         }
         if (
             prefix === "B02" &&
-            !partner?.l10n_do_tax_id_valid &&
-            this.currency.round(this.priceIncl) >= this.config._l10n_do_consumer_identity_threshold
+            !partner?.l10n_do_consumer_id_valid &&
+            this.currency.round(this.priceExcl) >= this.config._l10n_do_consumer_identity_threshold
         ) {
-            return _t("For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula.");
+            return _t("For sales of RD$ 250,000.00 or more before taxes, add the customer's RNC, cédula, or passport.");
         }
         return false;
     },

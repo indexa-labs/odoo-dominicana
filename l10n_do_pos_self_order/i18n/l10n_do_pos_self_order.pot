@@ -32,13 +32,14 @@ msgid ""
 "\n"
 "Before the customer pays, the kiosk refuses an order in two cases:\n"
 "\n"
-"- The order totals RD$ 250,000.00 or more, and the DGII then asks for the buyer's\n"
-"  RNC or cédula.\n"
+"- The order reaches RD$ 250,000.00 or more before taxes on a B-series register\n"
+"  (or total on an E-series register), where the DGII asks for the buyer's RNC,\n"
+"  cédula, or passport.\n"
 "- A B-series register cannot number a B02 today, because no authorization is\n"
 "  left, or because the company issues only e-CF outside a declared contingency.\n"
 "\n"
 "The kiosk then tells the customer to order and pay at the counter, where the\n"
-"cashier can ask for the RNC or cédula.\n"
+"cashier can ask for the RNC, cédula, or passport.\n"
 "\n"
 "Mobile self-ordering keeps its behavior: an order paid at the register follows\n"
 "the register's rules. When a B-series register's session cannot open for one of\n"
@@ -61,8 +62,16 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_pos_self_order/models/pos_order.py:0
 msgid ""
-"For orders of RD$ 250,000.00 or more, we need your RNC or cédula. You can "
-"order and pay at the counter."
+"For orders of RD$ 250,000.00 or more before taxes, we need your RNC, cédula,"
+" or passport. You can order and pay at the counter."
+msgstr ""
+
+#. module: l10n_do_pos_self_order
+#. odoo-python
+#: code:addons/l10n_do_pos_self_order/models/pos_order.py:0
+msgid ""
+"For orders of RD$ 250,000.00 or more, we need your RNC, cédula, or passport."
+" You can order and pay at the counter."
 msgstr ""
 
 #. module: l10n_do_pos_self_order

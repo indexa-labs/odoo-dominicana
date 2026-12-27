@@ -365,6 +365,20 @@ class BSeriesPosTourTests(BSeriesPosCommon):
             self.main_pos_config.open_ui()
             self.assertEqual(self._sync("b-without-a-date").l10n_do_pos_fiscal_number, "B0200000001")
 
+    def test_pos_loads_consumer_id_valid_for_domestic_and_foreign_passport_buyers(self):
+        foreign_buyer = self.env["res.partner"].create(
+            {"name": "Turista", "country_id": self.env.ref("base.us").id, "vat": "US-P12345"}
+        )
+        self.main_pos_config.open_ui()
+        data = self.main_pos_config.current_session_id.load_data({"models": ["res.partner"], "only_records": True})
+        by_id = {row["id"]: row for row in data["res.partner"]}
+        self.assertTrue(by_id[self.rnc_customer.id]["l10n_do_consumer_id_valid"])
+        self.assertTrue(by_id[foreign_buyer.id]["l10n_do_consumer_id_valid"])
+        self.assertFalse(by_id[foreign_buyer.id]["l10n_do_tax_id_valid"])
+        self.assertFalse(
+            by_id[self.main_pos_config.company_id.l10n_do_final_consumer_partner_id.id]["l10n_do_consumer_id_valid"]
+        )
+
     def test_a_company_without_e_cf_does_not_send_the_cashier_to_an_e_series_register(self):
         self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = date(2020, 1, 1)
         with self.assertRaises(UserError) as refusal:

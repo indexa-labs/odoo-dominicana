@@ -33,17 +33,26 @@ class PosOrder(models.Model):
         """Refuse a kiosk sale that could not be invoiced once paid; the register can still sell it."""
         self.ensure_one()
         threshold = self.config_id._l10n_do_consumer_identity_threshold()
+        is_b_series = self.l10n_do_pos_fiscal_family == "b"
+        checked_amount = self.amount_total - self.amount_tax if is_b_series else self.amount_total
         if (
-            self.currency_id.compare_amounts(self.amount_total, threshold) >= 0
-            and not self.partner_id._l10n_do_valid_domestic_tax_id()
+            self.currency_id.compare_amounts(checked_amount, threshold) >= 0
+            and not self.partner_id.l10n_do_consumer_id_valid
         ):
+            if is_b_series:
+                raise UserError(
+                    self.env._(
+                        "For orders of RD$ 250,000.00 or more before taxes, we need your RNC, cédula, or passport. "
+                        "You can order and pay at the counter."
+                    )
+                )
             raise UserError(
                 self.env._(
-                    "For orders of RD$ 250,000.00 or more, we need your RNC or cédula. You can order and pay at the "
-                    "counter."
+                    "For orders of RD$ 250,000.00 or more, we need your RNC, cédula, or passport. "
+                    "You can order and pay at the counter."
                 )
             )
-        if self.l10n_do_pos_fiscal_family == "b":
+        if is_b_series:
             self._l10n_do_pos_check_self_order_numbering(self.config_id)
 
     @api.model
