@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -59,6 +61,23 @@ class L10nDoFiscalNcfNumber(models.Model):
         if not (self.env.su and self.env.context.get("l10n_do_fiscal_internal_create")):
             raise AccessError(self.env._("NCF assignments can only be created by the invoice posting workflow."))
         prepared_values = [self._l10n_do_fiscal_prepare_create_values(vals) for vals in vals_list]
+        numbers_by_auth = defaultdict(list)
+        for vals in prepared_values:
+            numbers_by_auth[vals["authorization_id"]].append(vals["sequence_number"])
+        authorizations = self.env["l10n_do_fiscal.ncf.authorization"].browse(list(numbers_by_auth))
+        for authorization in authorizations:
+            nums = numbers_by_auth[authorization.id]
+            sorted_nums = sorted(nums)
+            expected = list(range(authorization.next_number - len(nums), authorization.next_number))
+            if (
+                len(set(nums)) != len(nums)
+                or sorted_nums != expected
+                or sorted_nums[0] < authorization.starting_number
+                or sorted_nums[-1] > authorization.sequence_end
+            ):
+                raise ValidationError(
+                    self.env._("The assigned number does not match its authorization and posted invoice.")
+                )
         return super().create(prepared_values)
 
     @api.model
@@ -79,9 +98,8 @@ class L10nDoFiscalNcfNumber(models.Model):
             or move.move_type not in ("out_invoice", "out_refund")
             or not isinstance(sequence_number, int)
             or isinstance(sequence_number, bool)
-            or sequence_number < authorization.sequence_start
+            or sequence_number < authorization.starting_number
             or sequence_number > authorization.sequence_end
-            or sequence_number + 1 != authorization.next_number
             or move.l10n_latam_document_number != f"{sequence_number:08d}"
             or authorization.issuer_rnc != authorization._validated_company_rnc(authorization.company_id)
         ):
