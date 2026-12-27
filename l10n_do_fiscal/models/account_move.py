@@ -639,14 +639,19 @@ class AccountMove(models.Model):
         posted_ids = set(posted_moves.ids)
         if reservations.keys() - posted_ids:
             raise UserError(self.env._("The invoice was not posted, so its NCF is still available. Try again later."))
+        vals_list = []
         for move_id, reservation in reservations.items():
             move = posted_moves.browse(move_id)
             move.invalidate_recordset()
-            self.env["l10n_do_fiscal.ncf.number"].sudo().with_context(l10n_do_fiscal_internal_create=True).create(
+            vals_list.append(
                 {
                     "authorization_id": reservation["authorization_id"],
                     "move_id": move.id,
                     "sequence_number": reservation["sequence_number"],
                 }
+            )
+        if vals_list:
+            self.env["l10n_do_fiscal.ncf.number"].sudo().with_context(l10n_do_fiscal_internal_create=True).create(
+                vals_list
             )
         return posted_moves
