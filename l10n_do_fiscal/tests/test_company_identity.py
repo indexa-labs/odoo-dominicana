@@ -1,3 +1,5 @@
+from datetime import date
+
 from lxml import etree
 from odoo.tests.common import TransactionCase, tagged
 
@@ -79,3 +81,10 @@ class CompanyIdentityTests(TransactionCase):
                 self.assertTrue(arch.xpath("//div[@name='l10n_do_dgii_payment_regime_hint']"))
                 view_fields = {node.get("name") for node in arch.xpath("//field")}
                 self.assertTrue(set(LOOKUP_FIELDS) <= view_fields)
+
+    def test_blank_ecf_only_from_means_unannounced_and_never_blocks_b_series(self):
+        self.company.l10n_do_fiscal_ecf_only_from = False
+        self.assertFalse(self.company._l10n_do_fiscal_ecf_only_date())
+        self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal(date(2027, 1, 15), date(2027, 1, 15)))
+        self.assertEqual(self.company._l10n_do_fiscal_b_series_allowed_through(), date.max)
+        self.assertEqual(self.company.l10n_do_fiscal_setup_ecf_only, "No e-CF only date recorded")

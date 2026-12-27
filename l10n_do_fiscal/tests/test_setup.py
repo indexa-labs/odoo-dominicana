@@ -517,7 +517,7 @@ class DominicanSetupTests(TransactionCase):
 
     @freeze_time("2026-11-20 16:00:00")
     def test_the_setup_alert_and_the_date_alert_do_not_stack(self):
-        self.company.l10n_do_fiscal_ecf_only_from = False
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
         invoice = self._draft_invoice()
         self.assertTrue(invoice._l10n_do_fiscal_is_b_invoice())
         alerts = invoice._get_alerts()
@@ -563,6 +563,9 @@ class DominicanSetupTests(TransactionCase):
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
         self.company.l10n_do_fiscal_ecf_only_from = False
         self.assertEqual(self.company.l10n_do_fiscal_setup_next_step, "done")
+        self.assertEqual(self.company.l10n_do_fiscal_setup_ecf_only, "No e-CF only date recorded")
+        self.assertEqual(self.company.l10n_do_fiscal_setup_ready_message, "Your company is ready to invoice")
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
         self.assertEqual(
             self.company.l10n_do_fiscal_setup_ready_message,
             "Your company can invoice with B-series NCFs through 11/14/2026. From 11/15/2026, you will need "
@@ -583,6 +586,8 @@ class DominicanSetupTests(TransactionCase):
         self._complete_company_details()
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
         self.company.l10n_do_fiscal_ecf_only_from = False
+        self.assertFalse(self.company.l10n_do_fiscal_setup_b_series_refused)
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
         self.assertTrue(self.company.l10n_do_fiscal_setup_b_series_refused)
         self.assertEqual(self.company.l10n_do_fiscal_setup_b02_state, "ready")
         self.assertEqual(

@@ -65,14 +65,14 @@ class BSeriesDateTests(TransactionCase):
         return company
 
     @classmethod
-    def _authorize(cls, company):
+    def _authorize(cls, company, sequence_start=1):
         for document_type, valid_through in ((cls.b01, "2099-12-31"), (cls.b02, False), (cls.b04, False)):
             authorization = cls.env["l10n_do_fiscal.ncf.authorization"].create(
                 {
                     "company_id": company.id,
                     "document_type_id": document_type.id,
-                    "sequence_start": 1,
-                    "sequence_end": 100,
+                    "sequence_start": sequence_start,
+                    "sequence_end": sequence_start + 99,
                     "authorized_on": "2020-01-01",
                     "valid_through": valid_through,
                     "authority_reference": "DGII-TEST",
@@ -157,15 +157,13 @@ class BSeriesDateTests(TransactionCase):
     def _credit_note(self, invoice):
         return invoice._reverse_moves([{"l10n_latam_document_type_id": self.b04.id}])
 
-    def test_without_a_date_of_its_own_a_company_uses_the_dgii_general_date(self):
+    def test_without_a_date_of_its_own_a_company_allows_b_series(self):
         self.assertFalse(self.company.l10n_do_fiscal_ecf_only_from)
-        self._assert_refused(self._invoice(), f"From 11/15/2026 {ELECTRONIC_ONLY}")
-        self.assertEqual(self._next_number(self.b01), 1)
-        with freeze_time("2026-11-14 16:00:00"):
-            invoice = self._invoice(invoice_date=date(2026, 11, 14))
-            invoice.action_post()
-            self._assert_numbered(invoice)
-            self._assert_date_refused(self._invoice(invoice_date=date(2026, 11, 15)), ON_OR_AFTER_THE_DATE)
+        self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal())
+        invoice = self._invoice()
+        invoice.action_post()
+        self._assert_numbered(invoice)
+        self.assertEqual(self._next_number(self.b01), 2)
 
     def test_a_date_of_its_own_comes_before_the_dgii_general_date(self):
         # A company classified as Grande Local or Mediano issues only e-CF from 1 November 2026.
@@ -300,8 +298,8 @@ class BSeriesDateTests(TransactionCase):
         for invoice in invoices:
             invoice.action_post()
         states = (
-            (invoices[0], {"l10n_do_fiscal_ecf_only_from": False}),
-            (invoices[1], {"l10n_do_fiscal_ecf_only_from": days_ago(30)}),
+            (invoices[0], {"l10n_do_fiscal_ecf_only_from": False, "l10n_do_fiscal_contingency_start": False}),
+            (invoices[1], {"l10n_do_fiscal_ecf_only_from": days_ago(30), "l10n_do_fiscal_contingency_start": False}),
             (
                 invoices[2],
                 {
@@ -345,22 +343,25 @@ class BSeriesDateTests(TransactionCase):
         )
         self.env.user.company_ids |= branch
         branch = branch.with_env(self.env(context=dict(self.env.context, allowed_company_ids=branch.ids)))
-        self._authorize(branch)
+        self._authorize(branch, sequence_start=101)
         self.buyer.with_company(branch).property_account_receivable_id = self.buyer.with_company(
             self.company
         ).property_account_receivable_id
-        self._record(days_ago(-30))
-        # Without a date of its own, the branch uses the DGII's general date, not its root's.
-        self.assertIn(f"From 11/15/2026 {ELECTRONIC_ONLY}", branch._l10n_do_fiscal_b_series_refusal())
+        self._record(days_ago(30))
+        # Without a date of its own, the branch is not blocked by its root's e-CF only date.
+        self.assertFalse(branch._l10n_do_fiscal_b_series_refusal())
         invoice = self._invoice(company=branch)
         self.assertEqual(invoice.company_id, branch)
-        self._assert_refused(invoice, ELECTRONIC_ONLY)
-
-        branch.l10n_do_fiscal_ecf_only_from = days_ago(-30)
-        self.company.l10n_do_fiscal_ecf_only_from = days_ago(30)
         invoice.action_post()
-        self._assert_numbered(invoice)
+        self._assert_numbered(invoice, "B0100000101")
         self._assert_refused(self._invoice(), ELECTRONIC_ONLY)
+
+        branch.l10n_do_fiscal_ecf_only_from = days_ago(30)
+        self.company.l10n_do_fiscal_ecf_only_from = days_ago(-30)
+        self._assert_refused(self._invoice(company=branch), ELECTRONIC_ONLY)
+        root_invoice = self._invoice()
+        root_invoice.action_post()
+        self._assert_numbered(root_invoice)
 
     def test_an_invoice_that_holds_its_number_is_untouched(self):
         self._record(days_ago(-1))
@@ -430,19 +431,14 @@ class BSeriesDateTests(TransactionCase):
         self._assert_numbered(allowed)
 
     def test_confirm_entries_refuses_an_undated_invoice_with_a_future_accounting_date(self):
-        for state, message in (
-            ({"l10n_do_fiscal_ecf_only_from": False}, f"From 11/15/2026 {ELECTRONIC_ONLY}"),
-            ({"l10n_do_fiscal_ecf_only_from": days_ago(30)}, ELECTRONIC_ONLY),
-        ):
-            with self.subTest(state=state):
-                self.company.write(state)
-                invoice = self._invoice(invoice_date=False)
-                invoice.date = days_ago(-5)
-                with self.assertRaisesRegex(UserError, message):
-                    self._confirm_entries(invoice, self.billing_user)
-                self.assertEqual(invoice.state, "draft")
-                self.assertFalse(invoice.l10n_latam_document_number)
-                self.assertEqual(self._next_number(self.b01), 1)
+        self.company.write({"l10n_do_fiscal_ecf_only_from": days_ago(30)})
+        invoice = self._invoice(invoice_date=False)
+        invoice.date = days_ago(-5)
+        with self.assertRaisesRegex(UserError, ELECTRONIC_ONLY):
+            self._confirm_entries(invoice, self.billing_user)
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(invoice.l10n_latam_document_number)
+        self.assertEqual(self._next_number(self.b01), 1)
 
     def test_confirm_entries_numbers_an_undated_invoice_with_a_future_accounting_date(self):
         self._record(days_ago(-30))
@@ -466,11 +462,13 @@ class BSeriesDateTests(TransactionCase):
         self.assertFalse(invoice.l10n_latam_document_number)
 
     def test_soft_posting_never_raises_the_redirect(self):
+        self._record(days_ago(30))
         invoice = self._invoice()
         with self.assertRaisesRegex(UserError, ELECTRONIC_ONLY):
             invoice._post(soft=True)
 
     def test_a_manager_gets_a_button_to_the_wizard_of_the_invoices_company(self):
+        self._record(days_ago(30), company=self.other_company)
         self.manager.company_ids |= self.other_company
         invoice = (
             self._invoice(company=self.other_company)
@@ -531,6 +529,7 @@ class BSeriesDateTests(TransactionCase):
             self.assertNotIn("l10n_do_fiscal_b_series_date", form.alerts or {})
 
     def test_a_billing_user_gets_only_the_message(self):
+        self._record(days_ago(30))
         invoice = self._as(self.billing_user, self._invoice())
         with self.assertRaisesRegex(UserError, ELECTRONIC_ONLY):
             invoice.action_post()
@@ -572,17 +571,16 @@ class BSeriesDateTests(TransactionCase):
         with Form(window.with_context(default_company_id=self.other_company.id)) as form:
             self.assertEqual(form.ecf_only_from, days_ago(1))
 
-    def test_the_wizard_shows_the_dgii_general_date_until_the_company_records_its_own(self):
+    def test_the_wizard_starts_blank_and_saves_contingency_cleanly(self):
         with Form(self.env["l10n_do_fiscal.ecf.contingency"]) as form:
             self.assertFalse(form.ecf_only_from)
-            self.assertEqual(form.general_ecf_only_from, date(2026, 11, 15))
+            form.ecf_only_from = days_ago(30)
             form.contingency_start = days_ago(1)
             form.contingency_reference = "OFV contingencia total"
         self.assertEqual(form.record.action_save(), {"type": "ir.actions.act_window_close"})
         # Opened from an invoice's alert or refusal, saving reloads the invoice, whose alert the date changes.
         reloading = form.record.with_context(form.record.env.context, l10n_do_fiscal_reload_on_save=True)
         self.assertEqual(reloading.action_save(), {"type": "ir.actions.client", "tag": "soft_reload"})
-        # A contingency counts without a date of its own, from the general date.
         self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal())
 
     def test_the_last_allowed_day_follows_the_date_and_the_contingency(self):
@@ -637,9 +635,11 @@ class BSeriesDateTests(TransactionCase):
 
     def test_the_setup_page_says_which_date_applies_and_whether_b_series_is_allowed_today(self):
         company = self.company
+        self.assertEqual(company.l10n_do_fiscal_setup_ecf_only, "No e-CF only date recorded")
+        self._record(days_ago(30))
         self.assertEqual(
             company.l10n_do_fiscal_setup_ecf_only,
-            "Since November 15, 2026, you can only issue electronic invoices. You can use B-series NCFs only during "
+            "Since October 21, 2026, you can only issue electronic invoices. You can use B-series NCFs only during "
             "a contingency you declared to the DGII.",
         )
         self._record(days_ago(30), contingency_start=days_ago(1))
@@ -652,12 +652,6 @@ class BSeriesDateTests(TransactionCase):
         self.assertEqual(
             company.l10n_do_fiscal_setup_ecf_only, "From November 21, 2026, you can only issue electronic invoices"
         )
-        with freeze_time("2026-11-01 16:00:00"):
-            self._record(False)
-            self.assertEqual(
-                company.l10n_do_fiscal_setup_ecf_only,
-                "From November 15, 2026, the DGII's date for most companies, you can only issue electronic invoices",
-            )
         action = company.action_l10n_do_fiscal_setup_ecf_contingency()
         self.assertEqual(action["res_model"], "l10n_do_fiscal.ecf.contingency")
         self.assertEqual(action["target"], "new")

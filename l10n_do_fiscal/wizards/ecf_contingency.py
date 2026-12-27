@@ -1,7 +1,5 @@
 from odoo import api, fields, models
 
-from ..models.res_company import DGII_ECF_ONLY_FROM
-
 
 class EcfContingency(models.TransientModel):
     """Record a company's e-CF only date and its DGII contingency."""
@@ -20,32 +18,22 @@ class EcfContingency(models.TransientModel):
         compute="_compute_recorded_values",
         store=True,
         readonly=False,
-        help="From this date, you can number B-series invoices, in Invoicing and at registers, only during a DGII "
-        "contingency recorded here. Leave it empty to use the DGII's general date.",
-    )
-    general_ecf_only_from = fields.Date(
-        string="DGII general date",
-        compute="_compute_general_ecf_only_from",
-        help="The date the DGII set for small, micro, and unclassified taxpayers. A company without a date of its "
-        "own issues only e-CF from it.",
+        help="From this date, B-series numbering is allowed only during a recorded DGII contingency.",
     )
     contingency_start = fields.Date(
         string="Contingency start",
         compute="_compute_recorded_values",
         store=True,
         readonly=False,
-        help="The day the company declared, in the Oficina Virtual, that it cannot issue e-CF.",
+        help="Date declared in the Oficina Virtual.",
     )
     contingency_reference = fields.Char(
         string="Oficina Virtual reference",
         compute="_compute_recorded_values",
         store=True,
         readonly=False,
-        help="Identifies the declaration in the Oficina Virtual's contingency history.",
+        help="Declaration reference from the Oficina Virtual.",
     )
-
-    def _compute_general_ecf_only_from(self):
-        self.general_ecf_only_from = DGII_ECF_ONLY_FROM
 
     @api.depends("company_id")
     def _compute_recorded_values(self):

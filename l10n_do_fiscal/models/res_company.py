@@ -8,9 +8,6 @@ from .res_partner import LOOKUP_FIELDS
 
 # A contingency without e-CF lasts at most 15 calendar days (Decreto 587-24, art. 40); its start day is the first.
 CONTINGENCY_CALENDAR_DAYS = 15
-# The DGII's extension for small, micro, and unclassified taxpayers ends on 15 November 2026 (DGII notice of
-# 26 August 2026), the latest date it has published. A company without a date of its own uses it.
-DGII_ECF_ONLY_FROM = date(2026, 11, 15)
 
 INCOME_TYPES = [
     ("01", "Operating income (non-financial)"),
@@ -279,9 +276,9 @@ class ResCompany(models.Model):
         return today if not soft else min(today, fields.Date.context_today(self))
 
     def _l10n_do_fiscal_ecf_only_date(self):
-        """The date from which the company issues only e-CF: its own, or the DGII's general date."""
+        """The date from which the company issues only e-CF, or False when none is recorded."""
         self.ensure_one()
-        return self.l10n_do_fiscal_ecf_only_from or DGII_ECF_ONLY_FROM
+        return self.l10n_do_fiscal_ecf_only_from or False
 
     def _l10n_do_fiscal_contingency_days(self):
         """The first and last day of the company's recorded contingency, or (False, False) without one.
@@ -302,6 +299,8 @@ class ResCompany(models.Model):
         """
         self.ensure_one()
         ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
+        if not ecf_only_from:
+            return False
         numbered_on = numbered_on or self._l10n_do_fiscal_today()
         days = {numbered_on, document_date or numbered_on}
         if max(days) < ecf_only_from:
@@ -349,6 +348,8 @@ class ResCompany(models.Model):
         if self._l10n_do_fiscal_b_series_refusal():
             return False
         ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
+        if not ecf_only_from:
+            return date.max
         start, end = self._l10n_do_fiscal_contingency_days()
         if self._l10n_do_fiscal_today() >= ecf_only_from:
             return end
@@ -544,7 +545,7 @@ class ResCompany(models.Model):
         """Say that the company can invoice and, while it invoices with B-series NCFs, through which day."""
         self.ensure_one()
         through = not self._l10n_do_fiscal_issues_ecf() and self._l10n_do_fiscal_b_series_allowed_through()
-        if not through:
+        if not through or through == date.max:
             return self.env._("Your company is ready to invoice")
         return self.env._(
             "Your company can invoice with B-series NCFs through %(date)s. From %(next)s, you will need electronic "
@@ -557,25 +558,23 @@ class ResCompany(models.Model):
         """Say from when the company issues only e-CF, and until when it can use B-series NCFs."""
         self.ensure_one()
         ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
-        date = format_date(self.env, ecf_only_from, date_format="long")
+        if not ecf_only_from:
+            return self.env._("No e-CF only date recorded")
+        formatted_date = format_date(self.env, ecf_only_from, date_format="long")
         if self._l10n_do_fiscal_b_series_refusal():
             return self.env._(
                 "Since %(date)s, you can only issue electronic invoices. You can use B-series NCFs only during a "
                 "contingency you declared to the DGII.",
-                date=date,
+                date=formatted_date,
             )
         if self._l10n_do_fiscal_today() >= ecf_only_from:
             return self.env._(
                 "Since %(date)s, you can only issue electronic invoices. Because of your contingency, you can use "
                 "B-series NCFs until %(end)s.",
-                date=date,
+                date=formatted_date,
                 end=format_date(self.env, self._l10n_do_fiscal_contingency_days()[1], date_format="long"),
             )
-        if self.l10n_do_fiscal_ecf_only_from:
-            return self.env._("From %(date)s, you can only issue electronic invoices", date=date)
-        return self.env._(
-            "From %(date)s, the DGII's date for most companies, you can only issue electronic invoices", date=date
-        )
+        return self.env._("From %(date)s, you can only issue electronic invoices", date=formatted_date)
 
     @api.model
     def _l10n_do_fiscal_setup_allowed(self):

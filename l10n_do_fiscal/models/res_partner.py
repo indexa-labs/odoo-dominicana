@@ -12,7 +12,8 @@ from odoo.tools.partner_identifiers import is_identifier_void
 from ..tools import taxpayer_directory
 
 _B_DOCUMENT_PREFIXES = {"B01", "B02"}
-# DGII asks for the buyer's identity on a consumer invoice whose total reaches DOP 250,000.
+# DGII asks for the buyer's identity on a B02 consumer invoice from DOP 250,000 untaxed (607 / CA3465),
+# and on an E32 consumer invoice from DOP 250,000 total (RFCE).
 CONSUMER_IDENTITY_THRESHOLD_DOP = 250000
 
 TAXPAYER_DIRECTORY_URL_PARAMETER = "l10n_do_fiscal.taxpayer_directory_url"
@@ -95,6 +96,14 @@ class ResPartner(models.Model):
         string="Valid RNC or Cédula",
         compute="_compute_l10n_do_document_prefixes",
     )
+    l10n_do_consumer_id_valid = fields.Boolean(
+        string="Valid Consumer Identification",
+        compute="_compute_l10n_do_document_prefixes",
+    )
+    l10n_do_is_foreign_buyer = fields.Boolean(
+        string="Foreign Buyer",
+        compute="_compute_l10n_do_is_foreign_buyer",
+    )
 
     l10n_do_dgii_status = fields.Char(
         string="DGII Status",
@@ -158,7 +167,9 @@ class ResPartner(models.Model):
             partner.l10n_do_document_prefixes = {
                 family: partner._l10n_do_document_prefixes(family) for family in ("b", "e")
             }
-            partner.l10n_do_tax_id_valid = bool(partner._l10n_do_valid_domestic_tax_id())
+            valid_domestic = bool(partner._l10n_do_valid_domestic_tax_id())
+            partner.l10n_do_tax_id_valid = valid_domestic
+            partner.l10n_do_consumer_id_valid = valid_domestic or bool(partner._l10n_do_foreign_tax_id())
 
     @api.depends("country_id")
     def _compute_is_company(self):
@@ -278,6 +289,11 @@ class ResPartner(models.Model):
                 )
             )
 
+    @api.depends("commercial_partner_id.country_id", "commercial_partner_id.l10n_do_buyer_identity")
+    def _compute_l10n_do_is_foreign_buyer(self):
+        for partner in self:
+            partner.l10n_do_is_foreign_buyer = partner._l10n_do_is_foreign_buyer()
+
     def _l10n_do_is_foreign_buyer(self):
         """Whether the buyer's tax ID is foreign rather than a Dominican RNC or cédula."""
         self.ensure_one()
@@ -314,10 +330,13 @@ class ResPartner(models.Model):
         issued = commercial.l10n_do_dgii_issued_exception and compact == _compact_tax_id(commercial.vat)
         return compact if issued or Partner._check_vat_number("DO", compact) else ""
 
-    def _l10n_do_has_rnc(self):
-        # Odoo files the tax ID under DO_RNC only for a Dominican address. Apply the buyer rule instead, so
-        # that the invoice and the point of sale offer the same documents to a contact without a country.
-        return bool(self._l10n_do_domestic_tax_id())
+    def _l10n_do_foreign_tax_id(self):
+        """Return the foreign buyer's non-empty passport or foreign identification, or an empty string."""
+        self.ensure_one()
+        partner = self.commercial_partner_id
+        if not partner._l10n_do_is_foreign_buyer() or is_identifier_void(partner.vat):
+            return ""
+        return partner.vat.strip()
 
     def _l10n_do_eligible_documents(self):
         """Return the default fiscal documents this buyer can receive, the one its facts suggest first."""
@@ -342,8 +361,12 @@ class ResPartner(models.Model):
             documents.insert(0, default)
         return [L10N_DO_DOCUMENTS[document][family] for document in documents]
 
-    def _l10n_do_fiscal_check_buyer_policy(self, document_type, currency, amount_total):
-        """Apply the shared, explicit B01/B02 buyer-purpose and identity policy."""
+    def _l10n_do_fiscal_check_buyer_policy(self, document_type, currency, amount_untaxed):
+        """Apply the shared, explicit B01/B02 buyer-purpose and identity policy.
+
+        B02 buyer identity follows DGII Format 607 / CA3465: required from DOP 250,000 untaxed, accepting either a
+        valid Dominican RNC/cédula or a foreign buyer's non-empty passport / foreign identification.
+        """
         if len(self) > 1:
             raise UserError(self.env._("Select one customer before applying the B-series buyer policy."))
         prefix = document_type.doc_code_prefix
@@ -365,12 +388,22 @@ class ResPartner(models.Model):
         if prefix == "B02":
             if currency.name != "DOP":
                 raise UserError(self.env._("A Factura de Consumo (B02) cannot be issued in a foreign currency yet."))
-            if currency.compare_amounts(amount_total, CONSUMER_IDENTITY_THRESHOLD_DOP) >= 0 and not tax_id:
-                raise UserError(
-                    self.env._(
-                        "A Factura de Consumo (B02) of RD$ 250,000.00 or more requires a valid Dominican RNC or cédula; it cannot be issued to a customer with a foreign ID."
+            if currency.compare_amounts(amount_untaxed, CONSUMER_IDENTITY_THRESHOLD_DOP) >= 0:
+                if self and self._l10n_do_is_foreign_buyer():
+                    foreign_id = self._l10n_do_foreign_tax_id()
+                    if foreign_id:
+                        return foreign_id
+                    raise UserError(
+                        self.env._(
+                            "A Factura de Consumo (B02) of RD$ 250,000.00 or more before taxes requires the customer's passport or foreign identification."
+                        )
                     )
-                )
+                if not tax_id:
+                    raise UserError(
+                        self.env._(
+                            "A Factura de Consumo (B02) of RD$ 250,000.00 or more before taxes requires a valid Dominican RNC or cédula, or a passport or foreign identification for a foreign customer."
+                        )
+                    )
         return tax_id
 
     @api.model

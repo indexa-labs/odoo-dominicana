@@ -354,16 +354,15 @@ class BSeriesPosTourTests(BSeriesPosCommon):
             with self.assertRaisesRegex(UserError, "this company issues only electronic invoices"):
                 self.main_pos_config.open_ui()
 
-    def test_without_a_date_of_its_own_a_register_uses_the_dgii_general_date(self):
-        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = False
+    def test_without_a_date_of_its_own_a_register_is_not_blocked_until_a_date_is_recorded(self):
         with freeze_time(NOON):
+            self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
             with self.assertRaisesRegex(UserError, "From 11/15/2026 this company issues only electronic invoices"):
                 self.main_pos_config.with_user(self.pos_user).open_ui()
             self.assertFalse(self.main_pos_config.current_session_id)
-        # Noon on 14 November in Santo Domingo.
-        with freeze_time("2026-11-14 16:00:00"):
+            self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = False
             self.main_pos_config.open_ui()
-            self.assertEqual(self._sync("b-before-the-general-date").l10n_do_pos_fiscal_number, "B0200000001")
+            self.assertEqual(self._sync("b-without-a-date").l10n_do_pos_fiscal_number, "B0200000001")
 
     def test_a_company_without_e_cf_does_not_send_the_cashier_to_an_e_series_register(self):
         self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = date(2020, 1, 1)

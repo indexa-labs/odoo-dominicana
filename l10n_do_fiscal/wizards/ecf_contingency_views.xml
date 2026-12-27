@@ -6,17 +6,16 @@
         <field name="arch" type="xml">
             <form string="e-CF Only Date and Contingency">
                 <div class="text-muted mb-3">
-                    You can number B-series invoices, in Invoicing and at registers, before your company's e-CF only date. Without a date of its own, your company uses the DGII's general date. Taxpayers classified as Grandes Locales and Medianos issue only e-CF from 1 November 2026, so record that date if your company is one of them. Confirm your company's date with the DGII or your accountant.
+                    Grandes Locales and Medianos issue only e-CF from 1 November 2026. Leave blank if the DGII has not announced a date for your company.
                 </div>
                 <group>
                     <field name="company_id" readonly="1" force_save="1" groups="base.group_multi_company"
                            options="{'no_open': True}"/>
-                    <field name="ecf_only_from"/>
-                    <field name="general_ecf_only_from" invisible="ecf_only_from" options="{'numeric': true}"/>
+                    <field name="ecf_only_from" placeholder="Not yet announced"/>
                 </group>
                 <group string="DGII contingency">
                     <div class="text-muted" colspan="2">
-                        Record the contingency you declared in the Oficina Virtual. You can number B-series invoices, in Invoicing and at registers, for 15 calendar days from its start.
+                        Allows B-series numbering for 15 calendar days from the declared start date.
                     </div>
                     <field name="contingency_start" required="contingency_reference"/>
                     <field name="contingency_reference" required="contingency_start"/>

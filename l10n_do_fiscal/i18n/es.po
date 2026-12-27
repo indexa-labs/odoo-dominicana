@@ -625,12 +625,23 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
-"A Factura de Consumo (B02) of RD$ 250,000.00 or more requires a valid "
-"Dominican RNC or cédula; it cannot be issued to a customer with a foreign ID."
+"A Factura de Consumo (B02) of RD$ 250,000.00 or more before taxes requires a "
+"valid Dominican RNC or cédula, or a passport or foreign identification for a "
+"foreign customer."
 msgstr ""
-"La Factura de Consumo (B02) de RD$ 250,000.00 o más requiere un RNC o una "
-"cédula dominicanos válidos; no puedes emitirla a un cliente con "
-"identificación extranjera."
+"Una Factura de Consumo (B02) de RD$ 250,000.00 o más antes de impuestos "
+"requiere un RNC o una cédula dominicana que sean válidos, o un pasaporte o "
+"identificación extranjera para un cliente extranjero."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A Factura de Consumo (B02) of RD$ 250,000.00 or more before taxes requires "
+"the customer's passport or foreign identification."
+msgstr ""
+"Una Factura de Consumo (B02) de RD$ 250,000.00 o más antes de impuestos "
+"requiere el pasaporte o identificación extranjera del cliente."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -800,6 +811,14 @@ msgid ""
 msgstr ""
 "Agrega el RNC de tu empresa, o tu cédula. La DGII autoriza tus comprobantes "
 "con ese número."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid ""
+"Allows B-series numbering for 15 calendar days from the declared start date."
+msgstr ""
+"Permite numerar en serie B durante 15 días calendario desde la fecha de "
+"inicio declarada."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
@@ -1333,11 +1352,6 @@ msgid "DGII contingency"
 msgstr "Contingencia ante la DGII"
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__general_ecf_only_from
-msgid "DGII general date"
-msgstr "Fecha general de la DGII"
-
-#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_dgii_report
 msgid "DGII sales and cancelled numbers report"
 msgstr "Reporte de ventas y comprobantes anulados de la DGII"
@@ -1358,6 +1372,11 @@ msgid "Date To"
 msgstr "Hasta"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_start
+msgid "Date declared in the Oficina Virtual."
+msgstr "Fecha declarada en la Oficina Virtual."
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
 msgid "Dates"
 msgstr "Fechas"
@@ -1371,6 +1390,11 @@ msgstr "Tarjeta de débito o crédito"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__12
 msgid "December"
 msgstr "Diciembre"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
+msgid "Declaration reference from the Oficina Virtual."
+msgstr "Referencia de declaración de la Oficina Virtual."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_document
@@ -1743,6 +1767,12 @@ msgid "Foreign"
 msgstr "Extranjero"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_is_foreign_buyer
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_is_foreign_buyer
+msgid "Foreign Buyer"
+msgstr "Comprador extranjero"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__foreign_diplomat
 msgid "Foreign Diplomat (Comprobante para Regímenes Especiales, E44)"
 msgstr "Diplomático extranjero (Comprobante para Regímenes Especiales, E44)"
@@ -1774,34 +1804,31 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
-msgid ""
-"From %(date)s, the DGII's date for most companies, you can only issue "
-"electronic invoices"
-msgstr ""
-"Desde el %(date)s, la fecha general de la DGII, solo podrás emitir facturas "
-"electrónicas"
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
 msgid "From %(date)s, you can only issue electronic invoices"
 msgstr "Desde el %(date)s solo podrás emitir facturas electrónicas"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__ecf_only_from
 msgid ""
-"From this date, you can number B-series invoices, in Invoicing and at "
-"registers, only during a DGII contingency recorded here. Leave it empty to "
-"use the DGII's general date."
+"From this date, B-series numbering is allowed only during a recorded DGII "
+"contingency."
 msgstr ""
-"Desde esta fecha, solo puedes numerar facturas de la serie B, en Facturación "
-"y en las cajas, durante una contingencia ante la DGII registrada aquí. "
-"Déjala vacía para usar la fecha general de la DGII."
+"A partir de esta fecha, solo se permite numerar en serie B durante una "
+"contingencia de la DGII registrada."
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__gift
 msgid "Gift voucher or certificate"
 msgstr "Bono o certificado de regalo"
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid ""
+"Grandes Locales and Medianos issue only e-CF from 1 November 2026. Leave "
+"blank if the DGII has not announced a date for your company."
+msgstr ""
+"Los Grandes Locales y Medianos emiten solo e-CF desde el 1 de noviembre de "
+"2026. Déjalo vacío si la DGII no ha anunciado una fecha para tu empresa."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1929,7 +1956,6 @@ msgid "Icon to indicate an exception activity."
 msgstr "Icono que indica una actividad de excepción."
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
 msgid ""
 "Identifies the declaration in the Oficina Virtual's contingency history."
@@ -2253,6 +2279,12 @@ msgstr ""
 "empresa. Agrega los NCF que autorizó la DGII para numerar este documento."
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "No e-CF only date recorded"
+msgstr "Sin fecha de solo e-CF registrada"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__non_billable
 msgid "Not Billable"
 msgstr "No facturable"
@@ -2262,6 +2294,11 @@ msgstr "No facturable"
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid "Not found in the taxpayer directory."
 msgstr "No aparece en el directorio de contribuyentes."
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid "Not yet announced"
+msgstr "Aún no anunciada"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2462,6 +2499,11 @@ msgstr ""
 "En los abonos no se retiene. La retención completa se aplica al saldo final."
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_partner_tax_regime
+msgid "Passport / Foreign ID"
+msgstr "Pasaporte / ID extranjero"
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_register
 msgid "Pay"
 msgstr "Pagar"
@@ -2494,6 +2536,18 @@ msgstr "Diarios de cobro y pago"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_payment_regime
 msgid "Payment Regime (Directory)"
 msgstr "Régimen de pago (directorio)"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_payment_type
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_payment_type
+msgid "Payment Type"
+msgstr "Forma de pago"
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_payment_type
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_payment_type
+msgid "Payment method, as expected on the DGII 606 report"
+msgstr "Forma de pago, según se espera en el reporte 606 de la DGII"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_dgii_payment_regime
@@ -2607,17 +2661,6 @@ msgid ""
 "payment."
 msgstr ""
 "Concilia el pago existente con esta factura antes de registrar otro pago."
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
-msgid ""
-"Record the contingency you declared in the Oficina Virtual. You can number B-"
-"series invoices, in Invoicing and at registers, for 15 calendar days from "
-"its start."
-msgstr ""
-"Registra la contingencia que declaraste en la Oficina Virtual. Puedes "
-"numerar facturas de la serie B, en Facturación y en las cajas, durante 15 "
-"días calendario desde su inicio."
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
@@ -2759,11 +2802,6 @@ msgstr "Ver mis NCF"
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
 msgid "See What's Missing"
 msgstr "Ver lo que falta"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
-msgid "See what your company still needs to invoice"
-msgstr "Revisa lo que le falta a tu empresa para facturar"
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3087,16 +3125,6 @@ msgid "The authorized range must be between 1 and 99,999,999."
 msgstr "La secuencia autorizada debe estar entre 1 y 99,999,999."
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__general_ecf_only_from
-msgid ""
-"The date the DGII set for small, micro, and unclassified taxpayers. A "
-"company without a date of its own issues only e-CF from it."
-msgstr ""
-"La fecha que la DGII fijó para los contribuyentes pequeños, micro y no "
-"clasificados. Una empresa sin fecha propia emite solo e-CF desde ella."
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_start
 #: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_start
 msgid ""
 "The day the company declared, in the Oficina Virtual, that it cannot issue e-"
@@ -3566,6 +3594,12 @@ msgstr ""
 "ITBIS y una de ISR."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_consumer_id_valid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_consumer_id_valid
+msgid "Valid Consumer Identification"
+msgstr "Identificación de consumidor válida"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_tax_id_valid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_tax_id_valid
 msgid "Valid RNC or Cédula"
@@ -3682,22 +3716,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__year
 msgid "Year"
 msgstr "Año"
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
-msgid ""
-"You can number B-series invoices, in Invoicing and at registers, before your "
-"company's e-CF only date. Without a date of its own, your company uses the "
-"DGII's general date. Taxpayers classified as Grandes Locales and Medianos "
-"issue only e-CF from 1 November 2026, so record that date if your company is "
-"one of them. Confirm your company's date with the DGII or your accountant."
-msgstr ""
-"Puedes numerar facturas de la serie B, en Facturación y en las cajas, antes "
-"de la fecha de solo e-CF de tu empresa. Sin una fecha propia, tu empresa usa "
-"la fecha general de la DGII. Los contribuyentes clasificados como Grandes "
-"Locales y Medianos emiten solo e-CF desde el 1 de noviembre de 2026, así que "
-"registra esa fecha si tu empresa es uno de ellos. Confirma la fecha de tu "
-"empresa con la DGII o con tu contador."
 
 #. module: l10n_do_fiscal
 #. odoo-python
