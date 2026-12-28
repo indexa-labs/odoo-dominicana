@@ -286,12 +286,22 @@ class NcfExpiryFutureGrantAndAnnulmentTests(TransactionCase):
             self.assertEqual(reversal.ref, "Voided fiscal number B0100000001")
             self.assertIn("10/16/2026", invoice.message_ids[0].body)
             self.assertIn("Correction of the information", invoice.message_ids[0].body)
+            self.assertEqual(
+                invoice.l10n_do_fiscal_ncf_annulled_banner,
+                "Fiscal number voided on 10/16/2026. Reported on Format 608 and excluded from Format 607.",
+            )
 
-            # S1: Offsetting reversal cannot be reset to draft or deleted.
+            # S1: Offsetting reversal cannot be reset to draft, deleted, or manually unreconciled.
             with self.assertRaises(UserError):
                 reversal.button_draft()
             with self.assertRaises(UserError):
                 reversal.unlink()
+            with self.assertRaisesRegex(UserError, "unreconcile"):
+                reversal.line_ids.remove_move_reconcile()
+            partials = reversal.line_ids.matched_debit_ids | reversal.line_ids.matched_credit_ids
+            self.assertTrue(partials)
+            with self.assertRaisesRegex(UserError, "unreconcile"):
+                partials.unlink()
 
             with self.assertRaises(UserError):
                 invoice.button_draft()

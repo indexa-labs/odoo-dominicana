@@ -5,6 +5,7 @@ from . import (
     account_move,
     account_move_line,
     account_move_withholding,
+    account_partial_reconcile,
     account_payment_method_line,
     account_payment_withholding,
     account_tax,

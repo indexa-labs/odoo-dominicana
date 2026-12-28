@@ -390,3 +390,166 @@ class DominicanBuyerDocumentTests(TransactionCase):
         b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
         self.assertTrue(b01.display_name.endswith("(B01)"))
         self.assertFalse(b01.display_name.startswith("(B01)"))
+
+    def test_cross_series_paper_credit_and_debit_notes_on_ecf_blocked(self):
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        b03 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "B03")], limit=1
+        ) or self.env["l10n_latam.document.type"].create(
+            {
+                "name": "Nota de Débito",
+                "code": "03",
+                "doc_code_prefix": "B03",
+                "internal_type": "debit_note",
+                "country_id": self.env.ref("base.do").id,
+            }
+        )
+        b04 = self.env.ref("l10n_do_fiscal.b04_ncf")
+        e31 = self.env.ref("l10n_do.ecf_31")
+        e34 = self.env.ref("l10n_do.ecf_34")
+        partner = self._buyer(vat="101850043")
+
+        # Sales cross-series B04 / B03 referencing an E31 invoice are blocked and guide to E34 / E33.
+        sale_e31 = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": partner.id,
+                "invoice_date": date(2026, 10, 15),
+                "l10n_latam_document_type_id": e31.id,
+                "l10n_latam_document_number": "E310000000001",
+                "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 100.0, "tax_ids": []})],
+            }
+        )
+        sale_b04 = self.env["account.move"].create(
+            {
+                "move_type": "out_refund",
+                "partner_id": partner.id,
+                "reversed_entry_id": sale_e31.id,
+                "invoice_date": date(2026, 10, 16),
+                "l10n_latam_document_type_id": b04.id,
+                "invoice_line_ids": [Command.create({"name": "Ajuste", "price_unit": 100.0, "tax_ids": []})],
+            }
+        )
+        with self.assertRaisesRegex(UserError, "E34"):
+            sale_b04.action_post()
+
+        sale_b03 = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": partner.id,
+                "debit_origin_id": sale_e31.id,
+                "invoice_date": date(2026, 10, 16),
+                "l10n_latam_document_type_id": b03.id,
+                "invoice_line_ids": [Command.create({"name": "Cargo", "price_unit": 50.0, "tax_ids": []})],
+            }
+        )
+        # B03 is excluded from sales available_document_types; force it directly to test the _post() guard.
+        if sale_b03.l10n_latam_document_type_id != b03:
+            sale_b03.write({"l10n_latam_document_type_id": b03.id})
+        self.assertEqual(sale_b03.l10n_latam_document_type_id, b03)
+        with self.assertRaisesRegex(UserError, "E33"):
+            sale_b03.action_post()
+
+        # Purchase cross-series B04 / B03 referencing an E31 vendor bill are blocked and guide to E34 / E33.
+        electronic_supplier = self._buyer(
+            name="Proveedor Electrónico", vat="101850043", l10n_do_dgii_electronic_issuer=True
+        )
+        bill_e31 = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": electronic_supplier.id,
+                "invoice_date": date(2026, 10, 15),
+                "l10n_latam_document_type_id": e31.id,
+                "l10n_latam_document_number": "E310000000002",
+                "l10n_do_purchase_type": "2",
+                "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 100.0, "tax_ids": []})],
+            }
+        )
+        bill_e31.action_post()
+
+        purch_b04 = self.env["account.move"].create(
+            {
+                "move_type": "in_refund",
+                "partner_id": electronic_supplier.id,
+                "reversed_entry_id": bill_e31.id,
+                "invoice_date": date(2026, 10, 16),
+                "l10n_latam_document_type_id": b04.id,
+                "l10n_latam_document_number": "B0400000001",
+                "l10n_do_purchase_type": "2",
+                "invoice_line_ids": [Command.create({"name": "Ajuste", "price_unit": 100.0, "tax_ids": []})],
+            }
+        )
+        with self.assertRaisesRegex(UserError, "E34"):
+            purch_b04.action_post()
+
+        purch_b03 = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": electronic_supplier.id,
+                "debit_origin_id": bill_e31.id,
+                "invoice_date": date(2026, 10, 16),
+                "l10n_latam_document_type_id": b03.id,
+                "l10n_latam_document_number": "B0300000001",
+                "l10n_do_purchase_type": "2",
+                "invoice_line_ids": [Command.create({"name": "Cargo", "price_unit": 50.0, "tax_ids": []})],
+            }
+        )
+        self.assertEqual(purch_b03.l10n_latam_document_type_id, b03)
+        with self.assertRaisesRegex(UserError, "E33"):
+            purch_b03.action_post()
+
+        # E34 modifying a B01 invoice remains allowed (DGII fn. 79).
+        self.company.vat = "131793916"
+        auth = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": b01.id,
+                "sequence_start": 1,
+                "sequence_end": 10,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+            }
+        )
+        auth.action_activate()
+        sale_b01 = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": partner.id,
+                "invoice_date": date(2026, 10, 15),
+                "l10n_latam_document_type_id": b01.id,
+                "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 100.0, "tax_ids": []})],
+            }
+        )
+        sale_b01.action_post()
+        with patch.object(type(sale_b01), "_l10n_do_fiscal_e_document_types", lambda self: e34):
+            sale_e34 = self.env["account.move"].create(
+                {
+                    "move_type": "out_refund",
+                    "partner_id": partner.id,
+                    "reversed_entry_id": sale_b01.id,
+                    "invoice_date": date(2026, 10, 16),
+                    "l10n_latam_document_type_id": e34.id,
+                    "l10n_latam_document_number": "E340000000001",
+                    "invoice_line_ids": [Command.create({"name": "Ajuste", "price_unit": 100.0, "tax_ids": []})],
+                }
+            )
+            sale_e34.action_post()
+        self.assertEqual(sale_e34.state, "posted")
+
+        # Paper B04 modifying a B01 invoice also remains allowed pre-cutover.
+        auth_b04 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": b04.id,
+                "sequence_start": 1,
+                "sequence_end": 10,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+            }
+        )
+        auth_b04.action_activate()
+        b04_on_b01 = sale_b01._reverse_moves(
+            [{"l10n_latam_document_type_id": b04.id, "invoice_date": date(2026, 10, 16)}]
+        )
+        b04_on_b01.action_post()
+        self.assertEqual(b04_on_b01._l10n_do_get_ncf(), "B0400000001")

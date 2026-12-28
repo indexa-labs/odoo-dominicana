@@ -6,7 +6,7 @@
                  name="l10n_do_fiscal_voided_watermark">
                 VOIDED FISCAL NUMBER
                 <t t-if="o.l10n_do_fiscal_ncf_annulled_on">
-                    — <span t-field="o.l10n_do_fiscal_ncf_annulled_on"/>
+                    · <span t-field="o.l10n_do_fiscal_ncf_annulled_on"/>
                 </t>
             </div>
             <div t-if="o.is_sale_document() and o.country_code == 'DO'" class="mb-3" name="l10n_do_fiscal_issuer">

@@ -44,9 +44,7 @@
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-danger" role="alert" name="l10n_do_fiscal_ncf_annulled_banner"
                      invisible="l10n_do_fiscal_ncf_state != 'annulled'">
-                    This fiscal number was voided on
-                    <field name="l10n_do_fiscal_ncf_annulled_on" class="fw-bold d-inline" nolabel="1"/>.
-                    It is reported in Format 608 and cannot be sent as a valid receipt.
+                    <field name="l10n_do_fiscal_ncf_annulled_banner" nolabel="1"/>
                 </div>
                 <div class="alert alert-warning" role="alert" name="l10n_do_fiscal_credit_note_over_30_days_banner"
                      invisible="not l10n_do_fiscal_is_credit_note_over_30_days">
@@ -59,11 +57,6 @@
             <xpath expr="//widget[@name='web_ribbon'][contains(@invisible, &quot;payment_state != 'paid'&quot;)]" position="after">
                 <widget name="web_ribbon" title="Voided" bg_color="text-bg-danger"
                         invisible="l10n_do_fiscal_ncf_state != 'annulled'"/>
-            </xpath>
-            <xpath expr="//field[@name='l10n_latam_document_type_id']" position="after">
-                <field name="l10n_do_fiscal_ncf_state" widget="badge"
-                       decoration-danger="l10n_do_fiscal_ncf_state == 'annulled'"
-                       invisible="l10n_do_fiscal_ncf_state != 'annulled'"/>
             </xpath>
             <xpath expr="//field[@name='l10n_latam_document_number']" position="attributes">
                 <attribute name="widget">char_with_placeholder_field</attribute>

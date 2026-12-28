@@ -252,6 +252,22 @@ class AccountMove(models.Model):
         string="Voided On",
         related="l10n_do_fiscal_ncf_number_id.annulled_on",
     )
+    l10n_do_fiscal_ncf_annulled_banner = fields.Char(
+        string="Voided Notice",
+        compute="_compute_l10n_do_fiscal_ncf_annulled_banner",
+    )
+
+    @api.depends("l10n_do_fiscal_ncf_state", "l10n_do_fiscal_ncf_annulled_on")
+    @api.depends_context("lang")
+    def _compute_l10n_do_fiscal_ncf_annulled_banner(self):
+        for move in self:
+            if move.l10n_do_fiscal_ncf_state == "annulled" and move.l10n_do_fiscal_ncf_annulled_on:
+                move.l10n_do_fiscal_ncf_annulled_banner = self.env._(
+                    "Fiscal number voided on %(date)s. Reported on Format 608 and excluded from Format 607.",
+                    date=format_date(self.env, move.l10n_do_fiscal_ncf_annulled_on),
+                )
+            else:
+                move.l10n_do_fiscal_ncf_annulled_banner = False
 
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_l10n_do_fiscal_ncf_number_id(self):
@@ -361,6 +377,7 @@ class AccountMove(models.Model):
                 and record.country_code == "DO"
                 and record.l10n_latam_use_documents
                 and record.move_type == "in_invoice"
+                and not record.debit_origin_id
                 and record.partner_id
                 and (record.l10n_latam_document_type_id.doc_code_prefix or "") not in ("B11", "B13", "B17")
             )
@@ -478,7 +495,6 @@ class AccountMove(models.Model):
             alerts["l10n_do_fiscal_setup"] = setup_alert
         elif (
             self.state == "draft"
-            and self.move_type != "out_refund"
             and self._l10n_do_fiscal_is_b_invoice()
             and (
                 refusal := self.company_id._l10n_do_fiscal_b_series_refusal(
@@ -487,8 +503,16 @@ class AccountMove(models.Model):
                 )
             )
         ):
-            # The same refusal that confirming the invoice raises, shown before anyone tries.
-            alerts["l10n_do_fiscal_b_series_date"] = {"level": "danger", "message": refusal}
+            # Post-cutover manual B04 credit notes outside contingency must use E34; B-series invoices show the refusal.
+            message = (
+                self.env._(
+                    "%(refusal)s Use an electronic Nota de Crédito (E34) outside a declared contingency.",
+                    refusal=refusal,
+                )
+                if self.move_type == "out_refund"
+                else refusal
+            )
+            alerts["l10n_do_fiscal_b_series_date"] = {"level": "danger", "message": message}
             if action := self._l10n_do_fiscal_b_series_date_action():
                 alerts["l10n_do_fiscal_b_series_date"].update(
                     action=action, action_text=self._l10n_do_fiscal_b_series_date_action_text()
@@ -679,6 +703,15 @@ class AccountMove(models.Model):
                 raise UserError(
                     self.env._("Post the original invoice with its B-series NCF before its Nota de Crédito (B04).")
                 )
+            if refusal := self.company_id._l10n_do_fiscal_b_series_refusal(
+                self.invoice_date, self._l10n_do_fiscal_numbered_on()
+            ):
+                raise UserError(
+                    self.env._(
+                        "%(refusal)s Use an electronic Nota de Crédito (E34) outside a declared contingency.",
+                        refusal=refusal,
+                    )
+                )
         else:
             self._l10n_do_fiscal_check_b_series_date(soft)
             self.partner_id._l10n_do_fiscal_check_buyer_policy(
@@ -832,6 +865,23 @@ class AccountMove(models.Model):
                         invoice=origin.display_name,
                     )
                 )
+            move_prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+            if origin and move_prefix in ("B04", "B03"):
+                origin_prefix = (origin.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+                origin_ncf = (origin._l10n_do_get_ncf() or origin.l10n_latam_document_number or "").strip().upper()
+                if origin_prefix.startswith("E") or origin_ncf.startswith("E"):
+                    target_code = "E34" if move_prefix == "B04" else "E33"
+                    note_name = self.env._("Nota de Crédito") if move_prefix == "B04" else self.env._("Nota de Débito")
+                    raise UserError(
+                        self.env._(
+                            "A %(note)s (%(paper)s) cannot modify an electronic document (%(origin)s). "
+                            "Use an electronic %(note)s (%(electronic)s) instead.",
+                            note=note_name,
+                            paper=move_prefix,
+                            origin=origin_ncf or origin.display_name,
+                            electronic=target_code,
+                        )
+                    )
         self._l10n_do_fiscal_ensure_exchange_rate()
         b_invoices = self.filtered(lambda move: move._l10n_do_fiscal_is_b_invoice())
         unissued = (

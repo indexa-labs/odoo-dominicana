@@ -86,6 +86,7 @@ class TestEnterprise606Bridge(TransactionCase):
         cls.doc_b13 = cls._doc_type("B13")
         cls.doc_b17 = cls._doc_type("B17")
         cls.doc_e31 = cls._doc_type("E31")
+        cls.doc_e34 = cls._doc_type("E34")
         cls.doc_e47 = cls._doc_type("E47")
 
         cls.supplier = cls.env["res.partner"].create(
@@ -369,8 +370,8 @@ class TestEnterprise606Bridge(TransactionCase):
         self._bill(
             self.anchor,
             self.foreign_supplier,
-            self.doc_b04,
-            "B0400000011",
+            self.doc_e34,
+            "E340000000011",
             date(2026, 6, 15),
             taxes=remittance,
             price_unit=1000.0,
