@@ -404,3 +404,45 @@ class DominicanTaxTagsAndRulesTests(TransactionCase):
             }
         )
         self.assertEqual((inv.amount_tax, inv.withholding_total_amount_currency), (180.0, 50.0))
+
+    def test_sync_tax_tags_on_used_tax_avoids_cross_language_tracking_keyerror(self):
+        # Odoo 20 stores translated dict keys in account.tax.repartition_lines_str, so a write in a
+        # different language crashes _message_log_repartition_lines with KeyError on precommit.
+        if not self.env["res.lang"]._lang_get("es_DO"):
+            self.env["res.lang"]._activate_lang("es_DO")
+        tax = self.chart.ref("tax_18_sale")
+        self.sale_journal.l10n_latam_use_documents = False
+        inv = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "journal_id": self.sale_journal.id,
+                "partner_id": self.supplier.id,
+                "invoice_date": "2026-10-15",
+                "invoice_line_ids": [
+                    Command.create({"name": "Servicio", "price_unit": 100.0, "tax_ids": [Command.set(tax.ids)]})
+                ],
+            }
+        )
+        inv.action_post()
+        self.assertTrue(tax.is_used)
+
+        base_tag = self.env.ref("l10n_do_fiscal.tag_base_itbis_18_sale")
+        base_rep = tax.repartition_line_ids.filtered(lambda line: line.repartition_type == "base")[:1]
+        base_rep.with_context(tracking_disable=True).write({"tag_ids": [Command.unlink(base_tag.id)]})
+        self.assertNotIn(base_tag, base_rep.tag_ids)
+
+        # Automated sync/update calls must not queue mail.tracking on used taxes, preventing
+        # Odoo 20's cross-language KeyError in account.tax._message_log_repartition_lines.
+        self.env.cr.precommit.run()
+        self.env.cr.precommit.data.pop("mail.tracking.account.tax", None)
+        self.env["account.chart.template"].with_context(lang="es_DO")._l10n_do_fiscal_sync_tax_policy_flags(
+            self.company
+        )
+        self.assertNotIn(tax.id, self.env.cr.precommit.data.get("mail.tracking.account.tax", {}))
+        self.assertIn(base_tag, base_rep.tag_ids)
+
+        base_rep.with_context(tracking_disable=True).write({"tag_ids": [Command.unlink(base_tag.id)]})
+        self.env["account.chart.template"].with_context(lang="en_US")._l10n_do_fiscal_update_existing_companies()
+        self.assertNotIn(tax.id, self.env.cr.precommit.data.get("mail.tracking.account.tax", {}))
+        self.env.cr.precommit.run()
+        self.assertIn(base_tag, base_rep.tag_ids)
