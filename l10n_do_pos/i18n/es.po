@@ -425,6 +425,19 @@ msgid "<strong>Valid until: </strong>"
 msgstr "<strong>Válido hasta: </strong>"
 
 #. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_style_responsive
+msgid ""
+"@media screen and (max-width: 511px) {\n"
+"                #pos-receipt { width: 100% !important; max-width: 512px !"
+"important; }\n"
+"            }"
+msgstr ""
+"@media screen and (max-width: 511px) {\n"
+"                #pos-receipt { width: 100% !important; max-width: 512px !"
+"important; }\n"
+"            }"
+
+#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order.py:0
 msgid "A B-series document type requires a B-series sale."

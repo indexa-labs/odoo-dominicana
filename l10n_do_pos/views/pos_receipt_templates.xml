@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <template id="pos_order_receipt_style_responsive" inherit_id="point_of_sale.pos_order_receipt_style">
+        <xpath expr="//style" position="inside">
+            @media screen and (max-width: 511px) {
+                #pos-receipt { width: 100% !important; max-width: 512px !important; }
+            }
+        </xpath>
+    </template>
     <template id="pos_order_receipt_header_b_series" inherit_id="point_of_sale.pos_order_receipt_header">
         <xpath expr="//div[@name='header']" position="after">
             <div t-if="extra_data.get('l10n_do_pos_fiscal_number')" class="w-100 text-center text-break" name="do_b_ncf_number">
