@@ -95,7 +95,22 @@ class AccountMove(models.Model):
             return False
         prefix = (self.l10n_latam_document_type_id.doc_code_prefix or "").upper()
         number = (self.l10n_latam_document_number or "").strip().upper()
-        return prefix.startswith("E") or number.startswith("E")
+        if not (prefix.startswith("E") or number.startswith("E")):
+            return False
+        gov_pos = (
+            self.env["account.chart.template"]
+            .with_company(self.company_id)
+            .ref("position_gov", raise_if_not_found=False)
+        )
+        partner = self.commercial_partner_id
+        return bool(
+            prefix == "E45"
+            or number.startswith("E45")
+            or (gov_pos and self.fiscal_position_id == gov_pos)
+            or self.l10n_do_government_entity_kind
+            or partner.l10n_do_default_document == "government"
+            or partner.l10n_do_government_entity_kind
+        )
 
     def _l10n_do_fiscal_is_credit_note_over_30_days(self):
         """Art. 338 CT: credit notes issued more than 30 days after the original invoice date do not return ITBIS.
@@ -536,10 +551,14 @@ class AccountMove(models.Model):
 
     @api.depends(
         "invoice_date",
+        "fiscal_position_id",
+        "l10n_do_government_entity_kind",
         "l10n_latam_document_type_id.doc_code_prefix",
         "l10n_latam_document_number",
         "commercial_partner_id.is_company",
         "commercial_partner_id.l10n_do_fiscal_tax_regime",
+        "commercial_partner_id.l10n_do_default_document",
+        "commercial_partner_id.l10n_do_government_entity_kind",
         "line_ids.tax_ids.l10n_do_exempt_ng0226",
         "line_ids.tax_ids.children_tax_ids.l10n_do_exempt_ng0226",
         "line_ids.tax_ids.l10n_do_exempt_state_ecf",

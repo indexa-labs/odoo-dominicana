@@ -214,6 +214,172 @@ class DominicanTaxClassificationTests(TransactionCase):
         self.assertEqual(sum(register.withholding_line_ids.mapped("amount")), 54)
         self.assertEqual(register.withholding_net_amount, 1126)
 
+    def test_phase2_concept_tags_and_inactive_statutory_taxes(self):
+        expected_inactive = {
+            "l10n_do_fiscal_tax_9_sale": {"amount": 9.0, "type_tax_use": "sale", "active": False},
+            "l10n_do_fiscal_tax_8_sale": {"amount": 8.0, "type_tax_use": "sale", "active": False},
+            "l10n_do_fiscal_ret_30_income_foreign_1b": {
+                "amount": -30.0,
+                "type_tax_use": "purchase",
+                "active": False,
+                "is_withholding_tax": True,
+                "l10n_do_isr_type": False,
+            },
+            "l10n_do_fiscal_tax_cdt_purchase": {
+                "amount": 2.0,
+                "type_tax_use": "purchase",
+                "active": False,
+                "l10n_do_additional_tax_code": "002",
+            },
+        }
+        for xmlid, vals in expected_inactive.items():
+            tax = self.chart.ref(xmlid, raise_if_not_found=False)
+            self.assertTrue(tax, f"Missing {xmlid}")
+            self.assertRecordValues(tax, [vals])
+
+        # Re-running the upgrade hook restores missing inactive taxes without changing active ones.
+        cdt = self.chart.ref("l10n_do_fiscal_tax_cdt_purchase")
+        self.env["ir.model.data"].search([("model", "=", "account.tax"), ("res_id", "=", cdt.id)]).unlink()
+        cdt.unlink()
+        self.env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
+        self.assertTrue(self.chart.ref("l10n_do_fiscal_tax_cdt_purchase", raise_if_not_found=False))
+
+        # Verify concept tags and preserved upstream tags on key taxes.
+        for xmlid, base_tags, tax_tags in (
+            ("tax_18_sale", {"base.itbis.18.sale"}, {"tax.itbis.18.sale"}),
+            ("tax_18_of_10", set(), {"tax.itbis.18.sale"}),
+            ("tax_16_sale", {"base.itbis.16.sale"}, {"tax.itbis.16.sale"}),
+            ("l10n_do_fiscal_tax_9_sale", {"base.itbis.9.sale"}, {"tax.itbis.9.sale"}),
+            ("l10n_do_fiscal_tax_8_sale", {"base.itbis.8.sale"}, {"tax.itbis.8.sale"}),
+            ("tax_0_sale_itbis", {"base.itbis.0.sale"}, {"tax.itbis.0.sale"}),
+            ("tax_0_sale", {"base.itbis.exempt.sale"}, set()),
+            (
+                "tax_18_purch",
+                {"base.itbis.18.purchase.goods"},
+                {"tax.itbis.purchase.goods", "tax.paid.purchase"},
+            ),
+            (
+                "tax_18_purch_serv",
+                {"base.itbis.18.purchase.services"},
+                {"tax.itbis.purchase.services", "tax.paid.service"},
+            ),
+            ("tax_18_10_total_mount", set(), {"tax.itbis.purchase.services"}),
+            (
+                "tax_18_importation",
+                {"base.itbis.18.purchase.imports"},
+                {"tax.itbis.purchase.imports", "tax.paid.imports"},
+            ),
+            ("tax_18_serv_cost", set(), {"tax.itbis.cost.purchase", "tax.cost.purchase"}),
+            ("tax_2_telco", set(), {"tax.cdt.purchase", "tax.other.purchase"}),
+            ("l10n_do_fiscal_tax_cdt_purchase", set(), {"tax.cdt.purchase", "tax.other.purchase"}),
+            ("tax_10_telco", set(), {"tax.isc.purchase"}),
+            ("tax_tip_purch", set(), {"tax.tip.purchase"}),
+            ("l10n_do_fiscal_ret_30_income_foreign_1b", {"base.wh.isr.foreign_30"}, {"tax.wh.isr.foreign_30"}),
+        ):
+            tax = self.chart.ref(xmlid)
+            found_base = set(
+                tax.repartition_line_ids.filtered(lambda line: line.repartition_type == "base").tag_ids.mapped("name")
+            )
+            found_tax = set(
+                tax.repartition_line_ids.filtered(lambda line: line.repartition_type == "tax").tag_ids.mapped("name")
+            )
+            self.assertTrue(base_tags.issubset(found_base), f"{xmlid} missing base tags {base_tags - found_base}")
+            self.assertTrue(tax_tags.issubset(found_tax), f"{xmlid} missing tax tags {tax_tags - found_tax}")
+
+        # Verify standalone Phase 2 tags exist in the catalog.
+        for tag_xmlid, tag_name in (
+            ("l10n_do_fiscal.tag_base_wh_itbis_rst_18", "base.wh.itbis.rst_18"),
+            ("l10n_do_fiscal.tag_tax_wh_itbis_rst_18", "tax.wh.itbis.rst_18"),
+            ("l10n_do_fiscal.tag_base_wh_itbis_rst_16", "base.wh.itbis.rst_16"),
+            ("l10n_do_fiscal.tag_tax_wh_itbis_rst_16", "tax.wh.itbis.rst_16"),
+            ("l10n_do_fiscal.tag_base_wh_itbis_informal_16", "base.wh.itbis.informal_16"),
+            ("l10n_do_fiscal.tag_tax_wh_itbis_informal_16", "tax.wh.itbis.informal_16"),
+            ("l10n_do_fiscal.tag_tax_itbis_prop_purchase", "tax.itbis.prop.purchase"),
+            ("l10n_do_fiscal.tag_base_wh_isr_treaty_es", "base.wh.isr.treaty_es"),
+            ("l10n_do_fiscal.tag_tax_wh_isr_treaty_es", "tax.wh.isr.treaty_es"),
+            ("l10n_do_fiscal.tag_base_wh_isr_treaty_ca", "base.wh.isr.treaty_ca"),
+            ("l10n_do_fiscal.tag_tax_wh_isr_treaty_ca", "tax.wh.isr.treaty_ca"),
+        ):
+            self.assertEqual(self.env.ref(tag_xmlid).name, tag_name)
+
+    def test_state_ecf_isr_exempt_requires_government_context(self):
+        sale_journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "sale")], limit=1
+        )
+        sale_journal.l10n_latam_use_documents = False
+        e31 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "E31")], limit=1
+        )
+        e45 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "E45")], limit=1
+        )
+        private_buyer = self.env["res.partner"].create(
+            {"name": "Empresa Privada SRL", "vat": "101010101", "country_id": self.env.ref("base.do").id}
+        )
+        gov_buyer = self.env["res.partner"].create(
+            {
+                "name": "Ministerio Demo",
+                "vat": "401000016",
+                "country_id": self.env.ref("base.do").id,
+                "l10n_do_default_document": "government",
+            }
+        )
+        inv_private = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "journal_id": sale_journal.id,
+                "partner_id": private_buyer.id,
+                "l10n_latam_document_type_id": e31.id,
+                "l10n_latam_document_number": "E310000000001",
+            }
+        )
+        inv_gov_e31 = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "journal_id": sale_journal.id,
+                "partner_id": gov_buyer.id,
+                "l10n_latam_document_type_id": e31.id,
+                "l10n_latam_document_number": "E310000000002",
+            }
+        )
+        inv_gov_e45 = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "journal_id": sale_journal.id,
+                "partner_id": private_buyer.id,
+                "l10n_latam_document_type_id": e45.id,
+                "l10n_latam_document_number": "E450000000001",
+            }
+        )
+        self.assertFalse(inv_private._l10n_do_fiscal_is_state_ecf_isr_exempt())
+        self.assertTrue(inv_gov_e31._l10n_do_fiscal_is_state_ecf_isr_exempt())
+        self.assertTrue(inv_gov_e45._l10n_do_fiscal_is_state_ecf_isr_exempt())
+
+    def test_reconfirming_posted_payment_keeps_saved_payment_form(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "cash")], limit=1
+        )
+        if not journal:
+            journal = self.env["account.journal"].create(
+                {"name": "Caja Test", "type": "cash", "company_id": self.company.id, "l10n_do_payment_form": "cash"}
+            )
+        else:
+            journal.l10n_do_payment_form = "cash"
+        payment = self.env["account.payment"].create(
+            {
+                "amount": 100.0,
+                "payment_type": "inbound",
+                "partner_type": "customer",
+                "partner_id": self.env["res.partner"].create({"name": "Cliente Cash"}).id,
+                "journal_id": journal.id,
+            }
+        )
+        payment.action_post()
+        self.assertEqual(payment.l10n_do_payment_form, "cash")
+        journal.l10n_do_payment_form = "bank"
+        payment.action_post()
+        self.assertEqual(payment.l10n_do_payment_form, "cash")
+
 
 @tagged("post_install", "-at_install")
 class DominicanSpanishTests(TransactionCase):

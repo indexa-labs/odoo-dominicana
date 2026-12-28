@@ -18,6 +18,76 @@ from .account_tax import (
 # Concept-named base and tax tags applied strictly in-place via Command.set on repartition_line.tag_ids.
 # Preserves all existing upstream tags (such as A.50 and tax.isr.purchase) on every tax.
 DO_CONCEPT_TAG_MAP = {
+    "tax_18_sale": (
+        ("l10n_do_fiscal.tag_base_itbis_18_sale",),
+        ("l10n_do_fiscal.tag_tax_itbis_18_sale",),
+    ),
+    "tax_18_of_10": (
+        (),
+        ("l10n_do_fiscal.tag_tax_itbis_18_sale",),
+    ),
+    "tax_16_sale": (
+        ("l10n_do_fiscal.tag_base_itbis_16_sale",),
+        ("l10n_do_fiscal.tag_tax_itbis_16_sale",),
+    ),
+    "l10n_do_fiscal_tax_9_sale": (
+        ("l10n_do_fiscal.tag_base_itbis_9_sale",),
+        ("l10n_do_fiscal.tag_tax_itbis_9_sale",),
+    ),
+    "l10n_do_fiscal_tax_8_sale": (
+        ("l10n_do_fiscal.tag_base_itbis_8_sale",),
+        ("l10n_do_fiscal.tag_tax_itbis_8_sale",),
+    ),
+    "tax_0_sale_itbis": (
+        ("l10n_do_fiscal.tag_base_itbis_0_sale",),
+        ("l10n_do_fiscal.tag_tax_itbis_0_sale",),
+    ),
+    "tax_0_sale": (
+        ("l10n_do_fiscal.tag_base_itbis_exempt_sale",),
+        (),
+    ),
+    "l10n_do_fiscal_tax_0_sale_takeout": (
+        ("l10n_do_fiscal.tag_base_itbis_exempt_sale",),
+        (),
+    ),
+    "tax_18_purch": (
+        ("l10n_do_fiscal.tag_base_itbis_18_purchase_goods",),
+        ("l10n_do_fiscal.tag_tax_itbis_purchase_goods",),
+    ),
+    "tax_16_purch": (
+        ("l10n_do_fiscal.tag_base_itbis_18_purchase_goods",),
+        ("l10n_do_fiscal.tag_tax_itbis_purchase_goods",),
+    ),
+    "tax_18_purch_serv": (
+        ("l10n_do_fiscal.tag_base_itbis_18_purchase_services",),
+        ("l10n_do_fiscal.tag_tax_itbis_purchase_services",),
+    ),
+    "tax_18_10_total_mount": (
+        (),
+        ("l10n_do_fiscal.tag_tax_itbis_purchase_services",),
+    ),
+    "tax_18_importation": (
+        ("l10n_do_fiscal.tag_base_itbis_18_purchase_imports",),
+        ("l10n_do_fiscal.tag_tax_itbis_purchase_imports",),
+    ),
+    "tax_18_property_cost": (
+        (),
+        ("l10n_do_fiscal.tag_tax_itbis_cost_purchase",),
+    ),
+    "tax_18_serv_cost": (
+        (),
+        ("l10n_do_fiscal.tag_tax_itbis_cost_purchase",),
+    ),
+    "tax_10_telco": ((), ("l10n_do_fiscal.tag_tax_isc_purchase",)),
+    "tax_2_telco": (
+        (),
+        ("l10n_do_fiscal.tag_tax_cdt_purchase", "l10n_do_fiscal.tag_tax_other_purchase"),
+    ),
+    "l10n_do_fiscal_tax_cdt_purchase": (
+        (),
+        ("l10n_do_fiscal.tag_tax_cdt_purchase", "l10n_do_fiscal.tag_tax_other_purchase"),
+    ),
+    "tax_tip_purch": ((), ("l10n_do_fiscal.tag_tax_tip_purchase",)),
     "tax_tip_sale": ((), ("l10n_do_fiscal.tag_tax_tip_sale",)),
     "ret_100_tax_person": (
         ("l10n_do_fiscal.tag_base_wh_itbis_individual",),
@@ -86,6 +156,10 @@ DO_CONCEPT_TAG_MAP = {
     "l10n_do_fiscal_ret_15_income_foreign_tech": (
         ("l10n_do_fiscal.tag_base_wh_isr_foreign_tech_15",),
         ("l10n_do_fiscal.tag_tax_wh_isr_foreign_tech_15", "l10n_do.tag_tax_isr_purchase"),
+    ),
+    "l10n_do_fiscal_ret_30_income_foreign_1b": (
+        ("l10n_do_fiscal.tag_base_wh_isr_foreign_30",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_foreign_30", "l10n_do.tag_tax_isr_purchase"),
     ),
     "ret_100_tax_person_sale": (
         ("l10n_do_fiscal.tag_base_wh_itbis_sale",),
@@ -553,12 +627,143 @@ class AccountChartTemplate(models.AbstractModel):
             },
         }
 
+    def _l10n_do_fiscal_phase2_new_tax_defs(self):
+        """Return template definitions for inactive Phase 2 statutory taxes (never altering existing active taxes)."""
+        return {
+            "l10n_do_fiscal_tax_9_sale": {
+                "name": "9% ITBIS (Ley 690-16)",
+                "description": "9% ITBIS Sales (Ley 690-16)",
+                "description@es": "9% ITBIS Ventas (Ley 690-16)",
+                "invoice_label": "9% ITBIS",
+                "invoice_label@es": "9% ITBIS",
+                "amount": 9.0,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": "tax_group_itbis_18",
+                "active": False,
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": "l10n_do_21030102",
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": "l10n_do_21030102",
+                        }
+                    ),
+                ],
+            },
+            "l10n_do_fiscal_tax_8_sale": {
+                "name": "8% ITBIS (Ley 690-16)",
+                "description": "8% ITBIS Sales (Ley 690-16)",
+                "description@es": "8% ITBIS Ventas (Ley 690-16)",
+                "invoice_label": "8% ITBIS",
+                "invoice_label@es": "8% ITBIS",
+                "amount": 8.0,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": "tax_group_itbis_18",
+                "active": False,
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": "l10n_do_21030102",
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": "l10n_do_21030102",
+                        }
+                    ),
+                ],
+            },
+            "l10n_do_fiscal_ret_30_income_foreign_1b": {
+                "name": "-30% ISR Ext. >RD$1B (Ley 30-26)",
+                "description": "Withholding 30% ISR Foreign Remittance >RD$1B (Ley 30-26)",
+                "description@es": "Retención 30% ISR Remesas al Exterior >RD$1,000M (Ley 30-26)",
+                "invoice_label": "-30% ISR (Ley 30-26)",
+                "invoice_label@es": "-30% ISR (Ley 30-26)",
+                "amount": -30.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": "tax_group_isr",
+                "is_withholding_tax": True,
+                "l10n_do_isr_type": False,
+                "l10n_do_tax_classification": "isr_withholding",
+                "active": False,
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": "l10n_do_21030307",
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": "l10n_do_21030307",
+                        }
+                    ),
+                ],
+            },
+            "l10n_do_fiscal_tax_cdt_purchase": {
+                "name": "2% CDT Telecom",
+                "description": "2% CDT Telecom Contribution",
+                "description@es": "2% CDT Contribución Telecomunicaciones",
+                "invoice_label": "2% CDT Telecom",
+                "invoice_label@es": "2% CDT Telecom",
+                "amount": 2.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": "tax_group_other_tax",
+                "l10n_do_additional_tax_code": "002",
+                "active": False,
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": "l10n_do_61020200",
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": "l10n_do_61020200",
+                        }
+                    ),
+                ],
+            },
+        }
+
     @template("do", "account.tax")
     def _get_do_fiscal_phase1_statutory_taxes(self):
         """Seed Ley 30-26 0.20% bank transfer tax, Norma 04-25 1% bovine ISR, Art. 305-2 15% foreign tech ISR,
         and a government sales tax group that keeps 18% ITBIS alongside -5% State ISR."""
         template = self._l10n_do_fiscal_template_taxes()
-        new_taxes = self._l10n_do_fiscal_new_records(self._l10n_do_fiscal_phase1_new_tax_defs())
+        new_taxes = self._l10n_do_fiscal_new_records(
+            self._l10n_do_fiscal_phase1_new_tax_defs() | self._l10n_do_fiscal_phase2_new_tax_defs()
+        )
         updates = {}
         if "ret_5_income_gov" in template:
             updates["ret_5_income_gov"] = {"l10n_do_exempt_state_ecf": True}
@@ -726,7 +931,9 @@ class AccountChartTemplate(models.AbstractModel):
                 [("company_id", "=", company.id)], limit=1
             ):
                 chart = self.with_company(company)
-                missing = chart._l10n_do_fiscal_new_records(chart._l10n_do_fiscal_phase1_new_tax_defs())
+                missing = chart._l10n_do_fiscal_new_records(
+                    chart._l10n_do_fiscal_phase1_new_tax_defs() | chart._l10n_do_fiscal_phase2_new_tax_defs()
+                )
                 if missing:
                     chart._load_data({"account.tax": missing})
             self._l10n_do_fiscal_sync_tax_policy_flags(company)

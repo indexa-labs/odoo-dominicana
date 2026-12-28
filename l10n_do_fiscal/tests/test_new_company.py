@@ -84,4 +84,4 @@ class NewCompanyTests(TransactionCase):
 
     def test_a_dominican_company_leaves_the_enterprise_606_bridge_alone(self):
         # Odoo installs a new company's country modules; this one depends on Enterprise's l10n_do_reports.
-        self.assertNotIn("l10n_do_fiscal_reports", self.company.uninstalled_l10n_module_ids.mapped("name"))
+        self.assertNotIn("l10n_do_dgii_reports_enterprise", self.company.uninstalled_l10n_module_ids.mapped("name"))

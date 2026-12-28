@@ -182,7 +182,7 @@ class ResCompany(models.Model):
         return [*active_ids, *archived_ids] if include_archived else active_ids
 
     def _l10n_do_tax_unit_companies(self):
-        """Return all active companies in the same database whose Tax-Unit Anchor equals this company's Anchor."""
+        """Return all active and archived companies in the same database whose Tax-Unit Anchor equals this company's Anchor."""
         self.ensure_one()
         return self.browse(self._l10n_do_tax_unit_company_ids())
 
@@ -490,6 +490,7 @@ class ResCompany(models.Model):
             "views": [(self.env.ref("l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup").id, "form")],
             "target": "current",
             "path": "dominican-setup",
+            "context": {"default_company_id": self.id},
         }
 
     def action_l10n_do_fiscal_setup_company(self):

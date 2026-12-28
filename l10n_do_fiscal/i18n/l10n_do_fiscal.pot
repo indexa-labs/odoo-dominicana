@@ -913,6 +913,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid ""
+"Cannot change this contingency's type because B-series fiscal numbers were "
+"issued during its window."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/migrations/20.0.4.0.0/post-migrate.py:0
 msgid ""
 "Cannot consolidate Tax Filing Unit for %(anchor)s: %(b1)s has tax regime "
@@ -3008,9 +3016,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
 msgid ""
-"Reduce the withholding to %(allowed)s. The electronic invoice in this "
-"payment is exempt from ITBIS withholding from September 16, 2026 (Norma "
-"General 02-2026)."
+"Reduce the withholding to at most %(allowed)s. The electronic bill in this "
+"mixed payment is exempt from ITBIS withholding from September 16, 2026 "
+"(Norma General 02-2026)."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4269,6 +4277,51 @@ msgid "and %s more"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_0_sale
+msgid "base.itbis.0.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_16_sale
+msgid "base.itbis.16.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_18_purchase_goods
+msgid "base.itbis.18.purchase.goods"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_18_purchase_imports
+msgid "base.itbis.18.purchase.imports"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_18_purchase_services
+msgid "base.itbis.18.purchase.services"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_18_sale
+msgid "base.itbis.18.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_8_sale
+msgid "base.itbis.8.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_9_sale
+msgid "base.itbis.9.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_itbis_exempt_sale
+msgid "base.itbis.exempt.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_bovine
 msgid "base.wh.isr.bovine"
 msgstr ""
@@ -4286,6 +4339,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_foreign_27
 msgid "base.wh.isr.foreign_27"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_foreign_30
+msgid "base.wh.isr.foreign_30"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4314,6 +4372,16 @@ msgid "base.wh.isr.sale"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_treaty_ca
+msgid "base.wh.isr.treaty_ca"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_treaty_es
+msgid "base.wh.isr.treaty_es"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_individual
 msgid "base.wh.itbis.individual"
 msgstr ""
@@ -4324,8 +4392,23 @@ msgid "base.wh.itbis.informal"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_informal_16
+msgid "base.wh.itbis.informal_16"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_nonprofit
 msgid "base.wh.itbis.nonprofit"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_rst_16
+msgid "base.wh.itbis.rst_16"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_rst_18
+msgid "base.wh.itbis.rst_18"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4403,6 +4486,11 @@ msgid "sales taxes have no DGII classification."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_cdt_purchase
+msgid "tax.cdt.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_isc_purchase
 msgid "tax.isc.purchase"
 msgstr ""
@@ -4410,6 +4498,56 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_isc_sale
 msgid "tax.isc.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_0_sale
+msgid "tax.itbis.0.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_16_sale
+msgid "tax.itbis.16.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_18_sale
+msgid "tax.itbis.18.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_8_sale
+msgid "tax.itbis.8.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_9_sale
+msgid "tax.itbis.9.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_cost_purchase
+msgid "tax.itbis.cost.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_prop_purchase
+msgid "tax.itbis.prop.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_purchase_goods
+msgid "tax.itbis.purchase.goods"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_purchase_imports
+msgid "tax.itbis.purchase.imports"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_itbis_purchase_services
+msgid "tax.itbis.purchase.services"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4425,6 +4563,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_prop_purchase
 msgid "tax.prop.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_tip_purchase
+msgid "tax.tip.purchase"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4453,6 +4596,11 @@ msgid "tax.wh.isr.foreign_27"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_foreign_30
+msgid "tax.wh.isr.foreign_30"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_foreign_royalties_15
 msgid "tax.wh.isr.foreign_royalties_15"
 msgstr ""
@@ -4478,6 +4626,16 @@ msgid "tax.wh.isr.sale"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_treaty_ca
+msgid "tax.wh.isr.treaty_ca"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_treaty_es
+msgid "tax.wh.isr.treaty_es"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_individual
 msgid "tax.wh.itbis.individual"
 msgstr ""
@@ -4488,8 +4646,23 @@ msgid "tax.wh.itbis.informal"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_informal_16
+msgid "tax.wh.itbis.informal_16"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_nonprofit
 msgid "tax.wh.itbis.nonprofit"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_rst_16
+msgid "tax.wh.itbis.rst_16"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_rst_18
+msgid "tax.wh.itbis.rst_18"
 msgstr ""
 
 #. module: l10n_do_fiscal

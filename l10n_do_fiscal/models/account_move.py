@@ -675,7 +675,6 @@ class AccountMove(models.Model):
             self.invoice_date = self.company_id._l10n_do_fiscal_b_series_default_date(soft or self.auto_post != "no")
 
         if self.move_type == "out_refund":
-            # The rule for a Nota de Crédito (B04) after the e-CF only date is unconfirmed, so the date does not gate it.
             if not self.reversed_entry_id.l10n_do_fiscal_ncf_number_id:
                 raise UserError(
                     self.env._("Post the original invoice with its B-series NCF before its Nota de Crédito (B04).")

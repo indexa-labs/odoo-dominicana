@@ -17,7 +17,9 @@ class AccountPayment(models.Model):
 
     def action_post(self):
         for payment in self:
-            if payment.company_id.account_fiscal_country_id.code == "DO":
+            if (
+                not payment.l10n_do_payment_form or payment.state not in ("paid", "reconciled")
+            ) and payment.company_id.account_fiscal_country_id.code == "DO":
                 pos_method = getattr(payment, "pos_payment_method_id", False)
                 form = (
                     resolve_payment_form(pos_method)
@@ -107,8 +109,8 @@ class AccountPayment(models.Model):
                 if self.currency_id.compare_amounts(allowed, 0.0) > 0:
                     raise UserError(
                         self.env._(
-                            "Reduce the withholding to %(allowed)s. The electronic invoice in this payment is "
-                            "exempt from ITBIS withholding from September 16, 2026 (Norma General 02-2026).",
+                            "Reduce the withholding to at most %(allowed)s. The electronic bill in this mixed payment "
+                            "is exempt from ITBIS withholding from September 16, 2026 (Norma General 02-2026).",
                             allowed=self.currency_id.format(allowed),
                         )
                     )

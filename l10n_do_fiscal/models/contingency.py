@@ -108,7 +108,7 @@ class L10nDoFiscalContingency(models.Model):
     def _compute_tax_unit_access_incomplete(self):
         allowed_ids = set(self.env.companies.ids)
         for record in self:
-            unit_ids = set(record.company_id._l10n_do_tax_unit_company_ids())
+            unit_ids = set(record.company_id._l10n_do_tax_unit_company_ids(include_archived=False))
             record.tax_unit_access_incomplete = bool(unit_ids - allowed_ids)
 
     def _compute_pending_replacement_count(self):
@@ -145,15 +145,41 @@ class L10nDoFiscalContingency(models.Model):
                 raise AccessError(self.env._("You do not have access to the tax-unit anchor company."))
             vals = {**vals, "company_id": anchor_id}
         check_dates = "date_start" in vals or "date_end" in vals
-        old_windows = {rec.id: (rec.date_start, rec.date_end) for rec in self} if check_dates else {}
+        check_type = "contingency_type" in vals
+        old_state = (
+            {rec.id: (rec.contingency_type, rec.date_start, rec.date_end) for rec in self}
+            if (check_dates or check_type)
+            else {}
+        )
         result = super().write(vals)
-        if check_dates:
+        if check_dates or check_type:
             NcfNumber = self.env["l10n_do_fiscal.ncf.number"].sudo()
             for record in self:
-                old_start, old_end = old_windows[record.id]
-                if not old_start or not old_end or (record.date_start, record.date_end) == (old_start, old_end):
+                old_type, old_start, old_end = old_state[record.id]
+                if not old_start or not old_end:
                     continue
                 unit_ids = record.company_id._l10n_do_tax_unit_company_ids()
+                if (
+                    old_type == "b_series_15d"
+                    and record.contingency_type != "b_series_15d"
+                    and NcfNumber.search_count(
+                        [
+                            ("company_id", "in", unit_ids),
+                            ("state", "in", ("assigned", "annulled")),
+                            ("move_id.invoice_date", ">=", old_start),
+                            ("move_id.invoice_date", "<=", old_end),
+                        ],
+                        limit=1,
+                    )
+                ):
+                    raise UserError(
+                        self.env._(
+                            "Cannot change this contingency's type because B-series fiscal numbers were issued "
+                            "during its window."
+                        )
+                    )
+                if (record.date_start, record.date_end) == (old_start, old_end):
+                    continue
                 if NcfNumber.search_count(
                     [
                         ("company_id", "in", unit_ids),
