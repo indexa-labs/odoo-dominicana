@@ -104,11 +104,13 @@ class BSeriesKioskTests(KioskCommon, BSeriesPosCommon):
     def test_a_kiosk_behind_dominican_time_passes_its_numbering_check_on_a_contingencys_first_day(self):
         # The kiosk works as its default user.
         self.pos_user.tz = "America/Los_Angeles"
-        self.main_pos_config.company_id.write(
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = "2026-10-01"
+        self.env["l10n_do_fiscal.contingency"].create(
             {
-                "l10n_do_fiscal_ecf_only_from": "2026-10-01",
-                "l10n_do_fiscal_contingency_start": "2026-11-20",
-                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+                "company_id": self.main_pos_config.company_id.id,
+                "contingency_type": "b_series_15d",
+                "date_start": "2026-11-20",
+                "authority_reference": "OFV contingencia total",
             }
         )
         # 00:30 on the 20th in Santo Domingo, the contingency's first day, and 20:30 on the 19th in Los Angeles:

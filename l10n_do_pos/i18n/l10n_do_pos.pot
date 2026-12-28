@@ -190,12 +190,6 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
-msgid "Add customer"
-msgstr ""
-
-#. module: l10n_do_pos
-#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Add the customer's RNC or cédula to issue a Factura de Crédito Fiscal."
 msgstr ""
@@ -243,6 +237,26 @@ msgid "B-series fiscal document"
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__barter
+msgid "Barter"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__cash
+msgid "Cash"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__central_government
+msgid "Central government"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__bank
+msgid "Cheque, transfer, or deposit"
+msgstr ""
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "Choose"
@@ -250,7 +264,7 @@ msgstr ""
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Choose customer"
 msgstr ""
 
@@ -296,9 +310,41 @@ msgid "Contact"
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__country_code
+msgid "Country Code"
+msgstr ""
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Customer details needed"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__l10n_do_payment_form
+msgid "DGII Payment Form"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_payment_method__l10n_do_payment_form
+msgid ""
+"DGII payment form declared for settlements taken with this point-of-sale "
+"payment method."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__card
+msgid "Debit or credit card"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__decentralized_or_autonomous
+msgid "Decentralized or autonomous"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_payment_method_view_form_l10n_do
+msgid "Declared as credit sales (DGII FormaPago 4)."
 msgstr ""
 
 #. module: l10n_do_pos
@@ -309,6 +355,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__display_name
@@ -320,6 +367,12 @@ msgstr ""
 #. module: l10n_do_pos
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
 msgid "Dominican Republic (DGII)"
+msgstr ""
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Edit customer"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -386,6 +439,21 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__gift
+msgid "Gift voucher or certificate"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_government_authority_reference
+msgid "Government Authority Reference"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_government_entity_kind
+msgid "Government Entity"
+msgstr ""
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
@@ -393,6 +461,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__id
@@ -505,6 +574,16 @@ msgid "Original POS session"
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__other
+msgid "Other"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__other_noncommercial_government
+msgid "Other noncommercial government entity"
+msgstr ""
+
+#. module: l10n_do_pos
 #: model:ir.module.module,shortdesc:base.module_l10n_do_pos
 msgid "POS B-series NCF"
 msgstr ""
@@ -520,8 +599,23 @@ msgid "Point of Sale Order"
 msgstr ""
 
 #. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_payment_method
+msgid "Point of Sale Payment Method"
+msgstr ""
+
+#. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_pos_session
 msgid "Point of Sale Session"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_special_regime_basis_kind__ratified_agreement
+msgid "Ratified agreement"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_special_regime_basis_kind__ratified_contract
+msgid "Ratified contract"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -561,6 +655,12 @@ msgid "Searching the taxpayer directory..."
 msgstr ""
 
 #. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Select"
+msgstr ""
+
+#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "Select a valid POS session for this order."
@@ -576,6 +676,26 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "Set up the company's final consumer before using this POS."
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__social_security
+msgid "Social security"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_special_regime_authority_reference
+msgid "Special Regime Authority Reference"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_special_regime_basis_kind
+msgid "Special Regime Legal Basis"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_special_regime_basis_kind__special_law
+msgid "Special law"
 msgstr ""
 
 #. module: l10n_do_pos
@@ -599,6 +719,13 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "The Factura de Consumo (B02) is unavailable in this currency"
+msgstr ""
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_payment_method__country_code
+msgid ""
+"The ISO country code in two chars. \n"
+"You can use this field for quick search."
 msgstr ""
 
 #. module: l10n_do_pos

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from odoo import api, fields, models
+from odoo.addons.l10n_do_fiscal.models.res_partner import GOVERNMENT_ENTITY_KINDS, SPECIAL_REGIME_BASIS_KINDS
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tools import format_date
 
@@ -52,6 +53,24 @@ class PosOrder(models.Model):
         string="NCF valid until",
         related="account_move.l10n_do_fiscal_ncf_valid_through",
         help="The expiry of the B01 sequence that numbered the sale, printed on its ticket.",
+    )
+    l10n_do_government_entity_kind = fields.Selection(
+        selection=GOVERNMENT_ENTITY_KINDS,
+        string="Government Entity",
+        copy=False,
+    )
+    l10n_do_government_authority_reference = fields.Char(
+        string="Government Authority Reference",
+        copy=False,
+    )
+    l10n_do_special_regime_basis_kind = fields.Selection(
+        selection=SPECIAL_REGIME_BASIS_KINDS,
+        string="Special Regime Legal Basis",
+        copy=False,
+    )
+    l10n_do_special_regime_authority_reference = fields.Char(
+        string="Special Regime Authority Reference",
+        copy=False,
     )
 
     @api.depends(

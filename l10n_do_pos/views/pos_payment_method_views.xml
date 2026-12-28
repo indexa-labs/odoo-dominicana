@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="pos_payment_method_view_form_l10n_do" model="ir.ui.view">
+        <field name="name">pos.payment.method.form.l10n_do_pos</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_form"/>
+        <field name="arch" type="xml">
+            <field name="journal_id" position="after">
+                <field name="country_code" invisible="1"/>
+                <field name="l10n_do_payment_form"
+                       widget="badges_selection"
+                       invisible="country_code != 'DO' or type == 'pay_later'"
+                       required="country_code == 'DO' and type != 'pay_later'"/>
+                <div class="text-muted" colspan="2" invisible="country_code != 'DO' or type != 'pay_later'">
+                    Declared as credit sales (DGII FormaPago 4).
+                </div>
+            </field>
+        </field>
+    </record>
+</odoo>
