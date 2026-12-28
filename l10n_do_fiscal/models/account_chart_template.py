@@ -4,6 +4,7 @@ from copy import deepcopy
 from odoo import Command, api, models
 from odoo.addons.account.models.chart_template import template
 from odoo.exceptions import ValidationError
+from odoo.tools import SQL
 
 from .account_tax import (
     DO_ADDITIONAL_TAX_PRESETS,
@@ -908,86 +909,538 @@ class AccountChartTemplate(models.AbstractModel):
         except ValidationError as error:
             _logger.info("%s keeps Odoo's professional-services taxes as they are: %s", company.name, error)
 
+    def _l10n_do_fiscal_bulk_ref_map(self, companies, xmlids):
+        """Resolve ``{company_id: {xmlid: res_id}}`` across ``companies`` with root fallback in one query."""
+        xmlid_set = {x for x in xmlids if x and "." not in x}
+        if not companies or not xmlid_set:
+            return {}
+        company_ids = {company.id for company in companies} | {company.root_id.id for company in companies}
+        names = [f"{cid}_{xmlid}" for cid in company_ids for xmlid in xmlid_set]
+        found = {}
+        self.env.cr.execute(
+            """
+            SELECT name, res_id
+              FROM ir_model_data
+             WHERE module = 'account'
+               AND name = ANY(%s)
+            """,
+            (names,),
+        )
+        for name, res_id in self.env.cr.fetchall():
+            found[name] = res_id
+        result = {}
+        for company in companies:
+            root_id = company.root_id.id
+            company_map = {}
+            for xmlid in xmlid_set:
+                res_id = found.get(f"{company.id}_{xmlid}") or found.get(f"{root_id}_{xmlid}")
+                if res_id:
+                    company_map[xmlid] = res_id
+            result[company.id] = company_map
+        return result
+
+    def _l10n_do_fiscal_create_missing_statutory_taxes(self, companies):
+        """Batch-create missing Phase 1 and Phase 2 statutory taxes across ``companies``."""
+        if not companies:
+            return
+        tax_defs = self._l10n_do_fiscal_phase1_new_tax_defs() | self._l10n_do_fiscal_phase2_new_tax_defs()
+        branch_ids = [company.id for company in companies if company.parent_id]
+        branches_with_taxes = set()
+        if branch_ids:
+            self.env.cr.execute(
+                "SELECT DISTINCT company_id FROM account_tax WHERE company_id = ANY(%s)",
+                (branch_ids,),
+            )
+            branches_with_taxes = {row[0] for row in self.env.cr.fetchall()}
+        eligible = companies.filtered(lambda company: not company.parent_id or company.id in branches_with_taxes)
+        if not eligible:
+            return
+
+        Tax = self.env["account.tax"]
+        m2o_fields = {name for name, field in Tax._fields.items() if field.type == "many2one"}
+        m2m_fields = {
+            name
+            for name, field in Tax._fields.items()
+            if field.type in ("many2many", "one2many") and name != "repartition_line_ids"
+        }
+        needed_xmlids = set(tax_defs)
+        for vals in tax_defs.values():
+            for fname, value in vals.items():
+                if not isinstance(value, str) or "@" in fname:
+                    continue
+                if fname in m2o_fields and value and "." not in value:
+                    needed_xmlids.add(value)
+                elif fname in m2m_fields and value:
+                    needed_xmlids.update(part for part in value.split(",") if part and "." not in part)
+            for cmd in vals.get("repartition_line_ids") or ():
+                if len(cmd) >= 3 and isinstance(cmd[2], dict):
+                    account_ref = cmd[2].get("account_id")
+                    if isinstance(account_ref, str) and account_ref and "." not in account_ref:
+                        needed_xmlids.add(account_ref)
+
+        refs = self._l10n_do_fiscal_bulk_ref_map(eligible, needed_xmlids)
+        ordered = eligible.sorted(key=lambda company: (bool(company.parent_id), company.id))
+        created_for_company = set()
+        records_to_load = []
+
+        for company in ordered:
+            company_refs = refs.get(company.id, {})
+            root_id = company.root_id.id
+            country_id = company.account_fiscal_country_id.id or company.country_id.id
+            for xmlid, raw_vals in tax_defs.items():
+                if company_refs.get(xmlid) or (root_id, xmlid) in created_for_company:
+                    continue
+                vals = {
+                    key: value for key, value in raw_vals.items() if "@" not in key and key != "__translation_module__"
+                }
+                vals["company_id"] = company.id
+                if country_id:
+                    vals["country_id"] = country_id
+                drop_keys = []
+                for fname, value in list(vals.items()):
+                    if fname in m2o_fields and isinstance(value, str):
+                        if value in ("", "False", "None"):
+                            vals[fname] = False
+                        else:
+                            target_id = company_refs.get(value)
+                            if target_id:
+                                vals[fname] = target_id
+                            else:
+                                _logger.warning(
+                                    "Failed when trying to recover %s for field=%s on company=%s",
+                                    value,
+                                    fname,
+                                    company.id,
+                                )
+                                drop_keys.append(fname)
+                    elif fname in m2m_fields and isinstance(value, str):
+                        ids = []
+                        for part in value.split(","):
+                            if not part:
+                                continue
+                            target_id = company_refs.get(part)
+                            if target_id:
+                                ids.append(target_id)
+                            else:
+                                _logger.warning(
+                                    "Failed when trying to recover %s for field=%s on company=%s",
+                                    part,
+                                    fname,
+                                    company.id,
+                                )
+                        vals[fname] = [Command.set(ids)] if ids else [Command.clear()]
+                for fname in drop_keys:
+                    del vals[fname]
+                if "repartition_line_ids" in vals:
+                    rep_commands = []
+                    for cmd in vals["repartition_line_ids"]:
+                        if len(cmd) >= 3 and isinstance(cmd[2], dict):
+                            subvals = dict(cmd[2])
+                            account_ref = subvals.get("account_id")
+                            if isinstance(account_ref, str):
+                                target_id = company_refs.get(account_ref)
+                                if target_id:
+                                    subvals["account_id"] = target_id
+                                else:
+                                    _logger.warning(
+                                        "Failed when trying to recover %s for repartition account_id on company=%s",
+                                        account_ref,
+                                        company.id,
+                                    )
+                                    subvals.pop("account_id", None)
+                            rep_commands.append(Command.create(subvals))
+                        else:
+                            rep_commands.append(cmd)
+                    vals["repartition_line_ids"] = rep_commands
+                records_to_load.append(
+                    {
+                        "xml_id": f"account.{company.id}_{xmlid}",
+                        "values": vals,
+                        "noupdate": True,
+                    }
+                )
+                created_for_company.add((company.id, xmlid))
+
+        if not records_to_load:
+            return
+        loader = (
+            self.env["account.tax"]
+            .sudo()
+            .with_context(
+                lang="en_US",
+                tracking_disable=True,
+                active_test=False,
+                allowed_company_ids=ordered.ids,
+            )
+        )
+        chunk_size = 400
+        for start in range(0, len(records_to_load), chunk_size):
+            loader._load_records(records_to_load[start : start + chunk_size])
+
+    def _l10n_do_fiscal_sync_translations(self, companies):
+        """Fill missing Spanish translations defined by l10n_do_fiscal across ``companies`` in bulk SQL."""
+        if not companies:
+            return
+        es_langs = [
+            code for code, _name in self.env["res.lang"].get_installed() if code == "es" or code.startswith("es_")
+        ]
+        if not es_langs:
+            return
+
+        tax_csv = self._parse_csv("do", "account.tax", module="l10n_do")
+        translations = {
+            "account.tax": {},
+            "account.account": {
+                "l10n_do_fiscal_withholding_base_account": {
+                    "name": "Cuenta puente para bases de retención",
+                },
+            },
+            "account.fiscal.position": {},
+            "account.journal": {
+                "l10n_do_fiscal_cash": {"name": "Caja"},
+                "l10n_do_fiscal_card": {"name": "Cobros con tarjeta"},
+            },
+        }
+        tax_translations = translations["account.tax"]
+        for xmlid in DO_ITBIS_TAX_XMLIDS:
+            if xmlid in tax_csv and tax_csv[xmlid].get("description@es"):
+                tax_translations.setdefault(xmlid, {})["invoice_label"] = tax_csv[xmlid]["description@es"]
+        if "tax_0_sale" in tax_csv and tax_csv["tax_0_sale"].get("description@es"):
+            tax_translations[DO_TAKEAWAY_EXEMPT_TAX] = {
+                "name": "Exento ITBIS (Para Llevar)",
+                "invoice_label": tax_csv["tax_0_sale"]["description@es"],
+            }
+        if "ret_75_tax_nonformal" in tax_csv:
+            tax_translations.setdefault("ret_75_tax_nonformal", {})["description"] = (
+                "Retención 100% ITBIS en Comprobante de Compras (N05-19)"
+            )
+        if "tax_group_nonformal" in tax_csv:
+            tax_translations.setdefault("tax_group_nonformal", {})["description"] = (
+                "Retención en Comprobante de Compras (100%)"
+            )
+        if "tax_0015_bank" in tax_csv:
+            tax_translations.setdefault("tax_0015_bank", {})["description"] = (
+                "0.15% Transferencia Bancaria (hasta 02/07/2026)"
+            )
+        for xmlid, vals in (
+            self._l10n_do_fiscal_phase1_new_tax_defs() | self._l10n_do_fiscal_phase2_new_tax_defs()
+        ).items():
+            for key, value in vals.items():
+                if key.endswith("@es") and value:
+                    tax_translations.setdefault(xmlid, {})[key[:-3]] = value
+        if "position_nonformal" in self._parse_csv("do", "account.fiscal.position", module="l10n_do"):
+            translations["account.fiscal.position"]["position_nonformal"] = {
+                "name": "Proveedor no registrado (Comprobante de Compras)",
+            }
+
+        all_xmlids = {xmlid for model_data in translations.values() for xmlid in model_data}
+        refs = self._l10n_do_fiscal_bulk_ref_map(companies, all_xmlids)
+        for model_name, model_data in translations.items():
+            if not model_data:
+                continue
+            model = self.env[model_name]
+            table = SQL.identifier(model._table)
+            by_field = {}
+            for xmlid, field_map in model_data.items():
+                seen_ids = set()
+                for company in companies:
+                    res_id = refs.get(company.id, {}).get(xmlid)
+                    if not res_id or res_id in seen_ids:
+                        continue
+                    seen_ids.add(res_id)
+                    for fname, value in field_map.items():
+                        field = model._fields.get(fname)
+                        if field and field.translate and value:
+                            by_field.setdefault(fname, []).append((res_id, value))
+            for fname, pairs in by_field.items():
+                col = SQL.identifier(fname)
+                res_ids = [pair[0] for pair in pairs]
+                values = [pair[1] for pair in pairs]
+                for lang in es_langs:
+                    self.env.cr.execute(
+                        SQL(
+                            """
+                            UPDATE %(table)s AS t
+                               SET %(col)s = COALESCE(t.%(col)s, '{}'::jsonb) || jsonb_build_object(%(lang)s, v.val)
+                              FROM UNNEST(%(ids)s::int[], %(vals)s::text[]) AS v(id, val)
+                             WHERE t.id = v.id
+                               AND COALESCE(t.%(col)s ->> %(lang)s, '') = ''
+                            """,
+                            table=table,
+                            col=col,
+                            lang=lang,
+                            ids=res_ids,
+                            vals=values,
+                        )
+                    )
+
     @api.model
     def _l10n_do_fiscal_update_existing_companies(self):
-        """Give Dominican companies whose chart predates them the cash difference accounts and ITBIS labels.
+        """Give Dominican companies whose chart predates them the cash difference accounts, taxes, tags, and labels.
 
-        The install hook runs it. It changes only accounts still on Odoo's defaults and untranslated labels.
+        The install hook and upgrade migration run it once across all Dominican companies in bulk SQL.
         """
         self = self.with_context(tracking_disable=True)
         companies = self.env["res.company"].search([("chart_template", "=", "do")])
         if not companies:
             return
-        for company in companies:
-            self._l10n_do_fiscal_use_cash_difference_accounts(company)
-            if not company.parent_id or self.env["account.tax"].with_context(active_test=False).search_count(
-                [("company_id", "=", company.id)], limit=1
-            ):
-                chart = self.with_company(company)
-                missing = chart._l10n_do_fiscal_new_records(
-                    chart._l10n_do_fiscal_phase1_new_tax_defs() | chart._l10n_do_fiscal_phase2_new_tax_defs()
-                )
-                if missing:
-                    chart._load_data({"account.tax": missing})
-            self._l10n_do_fiscal_sync_tax_policy_flags(company)
-            self._l10n_do_fiscal_seed_account_purchase_types(company)
-        self._load_translations(companies=companies)
+        self.env.flush_all()
+        self._l10n_do_fiscal_use_cash_difference_accounts(companies)
+        self._l10n_do_fiscal_create_missing_statutory_taxes(companies)
+        self.env.flush_all()
+        self._l10n_do_fiscal_sync_tax_policy_flags(companies)
+        self._l10n_do_fiscal_seed_account_purchase_types(companies)
+        self._l10n_do_fiscal_sync_translations(companies)
+        self.env.invalidate_all()
 
-    def _l10n_do_fiscal_seed_account_purchase_types(self, company):
+    def _l10n_do_fiscal_seed_account_purchase_types(self, companies):
         """Seed default Format 606 purchase categories on existing DO accounts where blank (preserving user edits)."""
-        Account = self.env["account.account"].with_context(active_test=False).with_company(company)
-        accounts = Account.search(
-            [
-                ("company_ids", "in", company.id),
-                ("l10n_do_purchase_type", "=", False),
-            ]
+        if not companies:
+            return
+        self.env.flush_all()
+        company_field = self.env["account.account"]._fields["company_ids"]
+        rel_table = SQL.identifier(company_field.relation)
+        account_col = SQL.identifier(company_field.column1)
+        company_col = SQL.identifier(company_field.column2)
+        company_ids = companies.ids
+        root_keys = [str(company.root_id.id) for company in companies]
+        exact_codes = list(_DO_PURCHASE_TYPE_EXACT.keys())
+        exact_types = list(_DO_PURCHASE_TYPE_EXACT.values())
+        prefix_codes = [prefix for prefixes, _ in _DO_PURCHASE_TYPE_PREFIXES for prefix in prefixes]
+        prefix_types = [ptype for prefixes, ptype in _DO_PURCHASE_TYPE_PREFIXES for _prefix in prefixes]
+        self.env.cr.execute(
+            SQL(
+                """
+                WITH company_roots AS (
+                    SELECT company_id, root_key
+                      FROM UNNEST(%(company_ids)s::int[], %(root_keys)s::text[]) AS t(company_id, root_key)
+                ),
+                account_codes AS (
+                    SELECT DISTINCT ON (aa.id)
+                           aa.id,
+                           BTRIM(COALESCE(aa.code_store ->> cr.root_key, '')) AS code
+                      FROM account_account aa
+                      JOIN %(rel_table)s rel ON rel.%(account_col)s = aa.id
+                      JOIN company_roots cr ON cr.company_id = rel.%(company_col)s
+                     WHERE aa.l10n_do_purchase_type IS NULL
+                     ORDER BY aa.id, cr.company_id
+                ),
+                matched AS (
+                    SELECT ac.id,
+                           COALESCE(ex.purchase_type, pr.purchase_type) AS purchase_type
+                      FROM account_codes ac
+                      LEFT JOIN UNNEST(%(exact_codes)s::text[], %(exact_types)s::text[])
+                                AS ex(code, purchase_type)
+                             ON ex.code = ac.code
+                      LEFT JOIN LATERAL (
+                          SELECT p.purchase_type
+                            FROM UNNEST(%(prefix_codes)s::text[], %(prefix_types)s::text[])
+                                 AS p(prefix, purchase_type)
+                           WHERE ex.purchase_type IS NULL
+                             AND starts_with(ac.code, p.prefix)
+                           LIMIT 1
+                      ) AS pr ON TRUE
+                     WHERE ac.code <> ''
+                       AND COALESCE(ex.purchase_type, pr.purchase_type) IS NOT NULL
+                )
+                UPDATE account_account aa
+                   SET l10n_do_purchase_type = m.purchase_type
+                  FROM matched m
+                 WHERE aa.id = m.id
+                """,
+                rel_table=rel_table,
+                account_col=account_col,
+                company_col=company_col,
+                company_ids=company_ids,
+                root_keys=root_keys,
+                exact_codes=exact_codes,
+                exact_types=exact_types,
+                prefix_codes=prefix_codes,
+                prefix_types=prefix_types,
+            )
         )
-        for account in accounts:
-            purchase_type = _l10n_do_fiscal_default_account_purchase_type(account.code)
-            if purchase_type:
-                account.l10n_do_purchase_type = purchase_type
+        self.env.invalidate_all()
 
-    def _l10n_do_fiscal_sync_tax_policy_flags(self, company):
+    def _l10n_do_fiscal_sync_tax_policy_flags(self, companies):
         """Apply NG 02-2026 / State e-CF flags, invoicing indicators, additional codes, foreign ISR cleanup,
-        and in-place concept tax tags via Command.set on repartition_line.tag_ids."""
-        self = self.with_context(tracking_disable=True)
-        chart = self.with_company(company)
-        for xmlid in DO_NG0226_EXEMPT_TAX_XMLIDS:
-            tax = chart.ref(xmlid, raise_if_not_found=False)
-            if tax and not tax.l10n_do_exempt_ng0226:
-                tax.l10n_do_exempt_ng0226 = True
-        for xmlid in DO_STATE_ECF_EXEMPT_TAX_XMLIDS:
-            tax = chart.ref(xmlid, raise_if_not_found=False)
-            if tax and not tax.l10n_do_exempt_state_ecf:
-                tax.l10n_do_exempt_state_ecf = True
-        gov_pos = chart.ref("position_gov", raise_if_not_found=False)
-        gov_ret = chart.ref("ret_5_income_gov", raise_if_not_found=False)
-        gov_group = chart.ref("l10n_do_fiscal_tax_group_gov_sale", raise_if_not_found=False)
-        if gov_pos and gov_ret and gov_group and gov_pos in gov_ret.fiscal_position_ids:
-            gov_ret.write({"fiscal_position_ids": [Command.unlink(gov_pos.id)]})
-        for xmlid in DO_FOREIGN_ISR_TAX_XMLIDS:
-            tax = chart.ref(xmlid, raise_if_not_found=False)
-            if tax and tax.l10n_do_isr_type:
-                tax.l10n_do_isr_type = False
-        for xmlid, code in DO_ADDITIONAL_TAX_PRESETS.items():
-            tax = chart.ref(xmlid, raise_if_not_found=False)
-            if (
-                tax
-                and not tax.l10n_do_additional_tax_code
-                and not tax.l10n_do_invoicing_indicator
-                and not tax.is_withholding_tax
-            ):
-                tax.l10n_do_additional_tax_code = code
-        for xmlid, indicator in DO_TAX_INDICATOR_PRESETS.items():
-            tax = chart.ref(xmlid, raise_if_not_found=False)
-            if (
-                tax
-                and not tax.l10n_do_invoicing_indicator
-                and not tax.l10n_do_additional_tax_code
-                and not tax.is_withholding_tax
-            ):
-                tax.l10n_do_invoicing_indicator = indicator
-        self._l10n_do_fiscal_sync_tax_tags(company)
+        and in-place concept tax tags across ``companies`` in bulk SQL."""
+        if not companies:
+            return
+        self.env.flush_all()
+        all_xmlids = (
+            set(DO_NG0226_EXEMPT_TAX_XMLIDS)
+            | set(DO_STATE_ECF_EXEMPT_TAX_XMLIDS)
+            | {"position_gov", "ret_5_income_gov", "l10n_do_fiscal_tax_group_gov_sale"}
+            | set(DO_FOREIGN_ISR_TAX_XMLIDS)
+            | set(DO_ADDITIONAL_TAX_PRESETS)
+            | set(DO_TAX_INDICATOR_PRESETS)
+            | set(DO_CONCEPT_TAG_MAP)
+        )
+        refs = self._l10n_do_fiscal_bulk_ref_map(companies, all_xmlids)
+
+        ng0226_ids = list(
+            {
+                refs[company.id][xmlid]
+                for company in companies
+                for xmlid in DO_NG0226_EXEMPT_TAX_XMLIDS
+                if refs.get(company.id, {}).get(xmlid)
+            }
+        )
+        if ng0226_ids:
+            self.env.cr.execute(
+                """
+                UPDATE account_tax
+                   SET l10n_do_exempt_ng0226 = TRUE
+                 WHERE id = ANY(%s)
+                   AND l10n_do_exempt_ng0226 IS NOT TRUE
+                """,
+                (ng0226_ids,),
+            )
+
+        state_ecf_ids = list(
+            {
+                refs[company.id][xmlid]
+                for company in companies
+                for xmlid in DO_STATE_ECF_EXEMPT_TAX_XMLIDS
+                if refs.get(company.id, {}).get(xmlid)
+            }
+        )
+        if state_ecf_ids:
+            self.env.cr.execute(
+                """
+                UPDATE account_tax
+                   SET l10n_do_exempt_state_ecf = TRUE
+                 WHERE id = ANY(%s)
+                   AND l10n_do_exempt_state_ecf IS NOT TRUE
+                """,
+                (state_ecf_ids,),
+            )
+
+        gov_unlink_pairs = set()
+        for company in companies:
+            cmap = refs.get(company.id, {})
+            gov_pos_id = cmap.get("position_gov")
+            gov_ret_id = cmap.get("ret_5_income_gov")
+            gov_group_id = cmap.get("l10n_do_fiscal_tax_group_gov_sale")
+            if gov_pos_id and gov_ret_id and gov_group_id:
+                gov_unlink_pairs.add((gov_ret_id, gov_pos_id))
+        if gov_unlink_pairs:
+            fp_field = self.env["account.tax"]._fields["fiscal_position_ids"]
+            fp_rel = SQL.identifier(fp_field.relation)
+            tax_col = SQL.identifier(fp_field.column1)
+            fp_col = SQL.identifier(fp_field.column2)
+            pair_tax_ids = [pair[0] for pair in gov_unlink_pairs]
+            pair_fp_ids = [pair[1] for pair in gov_unlink_pairs]
+            self.env.cr.execute(
+                SQL(
+                    """
+                    DELETE FROM %(fp_rel)s rel
+                     USING UNNEST(%(tax_ids)s::int[], %(fp_ids)s::int[]) AS v(tax_id, fp_id)
+                     WHERE rel.%(tax_col)s = v.tax_id
+                       AND rel.%(fp_col)s = v.fp_id
+                    RETURNING rel.%(tax_col)s AS tax_id
+                    """,
+                    fp_rel=fp_rel,
+                    tax_col=tax_col,
+                    fp_col=fp_col,
+                    tax_ids=pair_tax_ids,
+                    fp_ids=pair_fp_ids,
+                )
+            )
+            unlinked_tax_ids = list({row[0] for row in self.env.cr.fetchall()})
+            if unlinked_tax_ids:
+                # Recompute in a separate statement so EXISTS sees the post-DELETE snapshot.
+                self.env.cr.execute(
+                    SQL(
+                        """
+                        UPDATE account_tax t
+                           SET is_domestic = (
+                               NOT EXISTS (
+                                   SELECT 1
+                                     FROM %(fp_rel)s rel
+                                    WHERE rel.%(tax_col)s = t.id
+                               )
+                               OR EXISTS (
+                                   SELECT 1
+                                     FROM %(fp_rel)s rel
+                                     JOIN res_company c ON c.id = t.company_id
+                                    WHERE rel.%(tax_col)s = t.id
+                                      AND rel.%(fp_col)s = c.domestic_fiscal_position_id
+                               )
+                           )
+                         WHERE t.id = ANY(%(tax_ids)s)
+                        """,
+                        fp_rel=fp_rel,
+                        tax_col=tax_col,
+                        fp_col=fp_col,
+                        tax_ids=unlinked_tax_ids,
+                    )
+                )
+
+        foreign_isr_ids = list(
+            {
+                refs[company.id][xmlid]
+                for company in companies
+                for xmlid in DO_FOREIGN_ISR_TAX_XMLIDS
+                if refs.get(company.id, {}).get(xmlid)
+            }
+        )
+        if foreign_isr_ids:
+            self.env.cr.execute(
+                """
+                UPDATE account_tax
+                   SET l10n_do_isr_type = NULL
+                 WHERE id = ANY(%s)
+                   AND l10n_do_isr_type IS NOT NULL
+                """,
+                (foreign_isr_ids,),
+            )
+
+        add_pairs = {}
+        for company in companies:
+            cmap = refs.get(company.id, {})
+            for xmlid, code in DO_ADDITIONAL_TAX_PRESETS.items():
+                tax_id = cmap.get(xmlid)
+                if tax_id:
+                    add_pairs[tax_id] = code
+        if add_pairs:
+            self.env.cr.execute(
+                """
+                UPDATE account_tax t
+                   SET l10n_do_additional_tax_code = v.code
+                  FROM UNNEST(%s::int[], %s::text[]) AS v(tax_id, code)
+                 WHERE t.id = v.tax_id
+                   AND t.l10n_do_additional_tax_code IS NULL
+                   AND t.l10n_do_invoicing_indicator IS NULL
+                   AND t.is_withholding_tax IS NOT TRUE
+                """,
+                (list(add_pairs.keys()), list(add_pairs.values())),
+            )
+
+        ind_pairs = {}
+        for company in companies:
+            cmap = refs.get(company.id, {})
+            for xmlid, indicator in DO_TAX_INDICATOR_PRESETS.items():
+                tax_id = cmap.get(xmlid)
+                if tax_id:
+                    ind_pairs[tax_id] = indicator
+        if ind_pairs:
+            self.env.cr.execute(
+                """
+                UPDATE account_tax t
+                   SET l10n_do_invoicing_indicator = v.indicator
+                  FROM UNNEST(%s::int[], %s::text[]) AS v(tax_id, indicator)
+                 WHERE t.id = v.tax_id
+                   AND t.l10n_do_invoicing_indicator IS NULL
+                   AND t.l10n_do_additional_tax_code IS NULL
+                   AND t.is_withholding_tax IS NOT TRUE
+                """,
+                (list(ind_pairs.keys()), list(ind_pairs.values())),
+            )
+
+        self._l10n_do_fiscal_sync_tax_tags(companies, refs=refs)
+        self.env.cr.cache.pop("retrieved_tax_map", None)
+        self.env.invalidate_all()
 
     def _l10n_do_fiscal_resolve_tag(self, ref_or_name):
         if "." in ref_or_name and ref_or_name.split(".", 1)[0] in ("l10n_do_fiscal", "l10n_do"):
@@ -1001,46 +1454,128 @@ class AccountChartTemplate(models.AbstractModel):
             limit=1,
         )
 
-    def _l10n_do_fiscal_sync_tax_tags(self, company):
-        """Attach concept-named base & tax grids strictly in-place via Command.set on existing repartition lines."""
-        self = self.with_context(tracking_disable=True)
-        chart = self.with_company(company)
-        for xmlid, (base_refs, tax_refs) in DO_CONCEPT_TAG_MAP.items():
-            tax = chart.ref(xmlid, raise_if_not_found=False)
-            if not tax:
-                continue
-            base_tags = self.env["account.account.tag"]
-            for ref_name in base_refs:
-                base_tags |= self._l10n_do_fiscal_resolve_tag(ref_name)
-            tax_tags = self.env["account.account.tag"]
-            for ref_name in tax_refs:
-                tax_tags |= self._l10n_do_fiscal_resolve_tag(ref_name)
-            for rep_line in tax.repartition_line_ids:
-                add_tags = base_tags if rep_line.repartition_type == "base" else tax_tags
-                if not add_tags:
-                    continue
-                desired = rep_line.tag_ids | add_tags
-                if desired != rep_line.tag_ids:
-                    rep_line.with_context(tracking_disable=True).write({"tag_ids": [Command.set(desired.ids)]})
+    def _l10n_do_fiscal_sync_tax_tags(self, companies, refs=None):
+        """Attach concept-named base & tax grids strictly in-place via bulk SQL on existing repartition lines."""
+        if not companies:
+            return
+        standalone = refs is None
+        if standalone:
+            self.env.flush_all()
+            refs = self._l10n_do_fiscal_bulk_ref_map(companies, DO_CONCEPT_TAG_MAP.keys())
 
-    def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
-        """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""
-        chart = self.with_company(company)
-        Journal = self.env["account.journal"].with_context(active_test=False)
-        for company_field, journal_field, discount_xmlid, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS:
-            discount = chart.ref(discount_xmlid, raise_if_not_found=False)
-            cash = chart.ref(cash_xmlid, raise_if_not_found=False)
-            if not discount or not cash:
+        resolved_tags = {}
+        for base_refs, tax_refs in DO_CONCEPT_TAG_MAP.values():
+            for ref_name in (*base_refs, *tax_refs):
+                if ref_name not in resolved_tags:
+                    resolved_tags[ref_name] = self._l10n_do_fiscal_resolve_tag(ref_name).id
+
+        base_pairs = set()
+        tax_pairs = set()
+        for company in companies:
+            cmap = refs.get(company.id, {})
+            for xmlid, (base_refs, tax_refs) in DO_CONCEPT_TAG_MAP.items():
+                tax_id = cmap.get(xmlid)
+                if not tax_id:
+                    continue
+                for ref_name in base_refs:
+                    tag_id = resolved_tags.get(ref_name)
+                    if tag_id:
+                        base_pairs.add((tax_id, tag_id))
+                for ref_name in tax_refs:
+                    tag_id = resolved_tags.get(ref_name)
+                    if tag_id:
+                        tax_pairs.add((tax_id, tag_id))
+
+        tag_field = self.env["account.tax.repartition.line"]._fields["tag_ids"]
+        rel_table = SQL.identifier(tag_field.relation)
+        rep_col = SQL.identifier(tag_field.column1)
+        tag_col = SQL.identifier(tag_field.column2)
+        for rep_type, pairs in (("base", base_pairs), ("tax", tax_pairs)):
+            if not pairs:
                 continue
-            if company[company_field] == discount:
-                company[company_field] = cash
-            Journal.search(
-                [
-                    *Journal._check_company_domain(company),
-                    ("type", "in", ("cash", "bank", "credit")),
-                    (journal_field, "=", discount.id),
-                ]
-            ).write({journal_field: cash.id})
+            pair_tax_ids = [pair[0] for pair in pairs]
+            pair_tag_ids = [pair[1] for pair in pairs]
+            self.env.cr.execute(
+                SQL(
+                    """
+                    INSERT INTO %(rel_table)s (%(rep_col)s, %(tag_col)s)
+                    SELECT rl.id, v.tag_id
+                      FROM UNNEST(%(tax_ids)s::int[], %(tag_ids)s::int[]) AS v(tax_id, tag_id)
+                      JOIN account_tax_repartition_line rl
+                        ON rl.tax_id = v.tax_id
+                       AND rl.repartition_type = %(rep_type)s
+                    ON CONFLICT DO NOTHING
+                    """,
+                    rel_table=rel_table,
+                    rep_col=rep_col,
+                    tag_col=tag_col,
+                    tax_ids=pair_tax_ids,
+                    tag_ids=pair_tag_ids,
+                    rep_type=rep_type,
+                )
+            )
+        if standalone:
+            self.env.invalidate_all()
+
+    def _l10n_do_fiscal_use_cash_difference_accounts(self, companies):
+        """Move company defaults and journals still on the cash discount accounts to surplus and shortage."""
+        if not companies:
+            return
+        self.env.flush_all()
+        xmlids = {
+            xmlid
+            for _company_field, _journal_field, discount_xmlid, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS
+            for xmlid in (discount_xmlid, cash_xmlid)
+        }
+        refs = self._l10n_do_fiscal_bulk_ref_map(companies, xmlids)
+        for company_field, journal_field, discount_xmlid, cash_xmlid in DO_CASH_DIFFERENCE_ACCOUNTS:
+            c_ids = []
+            discount_ids = []
+            cash_ids = []
+            for company in companies:
+                cmap = refs.get(company.id, {})
+                discount_id = cmap.get(discount_xmlid)
+                cash_id = cmap.get(cash_xmlid)
+                if discount_id and cash_id:
+                    c_ids.append(company.id)
+                    discount_ids.append(discount_id)
+                    cash_ids.append(cash_id)
+            if not c_ids:
+                continue
+            self.env.cr.execute(
+                SQL(
+                    """
+                    UPDATE res_company c
+                       SET %(company_col)s = v.cash_id
+                      FROM UNNEST(%(c_ids)s::int[], %(discount_ids)s::int[], %(cash_ids)s::int[])
+                           AS v(company_id, discount_id, cash_id)
+                     WHERE c.id = v.company_id
+                       AND c.%(company_col)s = v.discount_id
+                    """,
+                    company_col=SQL.identifier(company_field),
+                    c_ids=c_ids,
+                    discount_ids=discount_ids,
+                    cash_ids=cash_ids,
+                )
+            )
+            self.env.cr.execute(
+                SQL(
+                    """
+                    UPDATE account_journal j
+                       SET %(journal_col)s = v.cash_id
+                      FROM UNNEST(%(c_ids)s::int[], %(discount_ids)s::int[], %(cash_ids)s::int[])
+                           AS v(company_id, discount_id, cash_id)
+                     WHERE j.company_id = v.company_id
+                       AND j.type IN ('cash', 'bank', 'credit')
+                       AND j.%(journal_col)s = v.discount_id
+                    """,
+                    journal_col=SQL.identifier(journal_field),
+                    c_ids=c_ids,
+                    discount_ids=discount_ids,
+                    cash_ids=cash_ids,
+                )
+            )
+        self.env.invalidate_all()
 
     def _post_load_data(self, template_code, company, template_data):
         result = super()._post_load_data(template_code, company, template_data)

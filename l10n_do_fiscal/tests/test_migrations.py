@@ -551,3 +551,118 @@ class Migration200500Tests(TransactionCase):
         line_10 = bill.line_ids.filtered(lambda line: line.tax_line_id == grouped_10_isr)
         self.assertIn(tag_wh_itbis_30, line_54.tax_tag_ids)
         self.assertIn(tag_isr_purch, line_10.tax_tag_ids)
+
+    def test_bulk_update_existing_companies_and_post_migrate_multi_company(self):
+        if not self.env["res.lang"]._lang_get("es_DO"):
+            self.env["res.lang"]._activate_lang("es_DO")
+        other = self.env["res.company"].create(
+            {
+                "name": "Second Migrating Company",
+                "country_id": self.env.ref("base.do").id,
+                "vat": "101850043",
+            }
+        )
+        self.env["account.chart.template"].try_loading("do", company=other, install_demo=False)
+        self.env = self.env(context=dict(self.env.context, allowed_company_ids=[self.company.id, other.id]))
+
+        chart_a = self.env["account.chart.template"].with_company(self.company)
+        chart_b = self.env["account.chart.template"].with_company(other)
+        gov_pos_b = chart_b.ref("position_gov")
+        gov_ret_b = chart_b.ref("ret_5_income_gov")
+        gov_group_b = chart_b.ref("l10n_do_fiscal_tax_group_gov_sale")
+        self.env["ir.model.data"].search([("model", "=", "account.tax"), ("res_id", "=", gov_group_b.id)]).unlink()
+        gov_group_b.unlink()
+        gov_ret_b.write({"fiscal_position_ids": [Command.link(gov_pos_b.id)]})
+        self.assertFalse(gov_ret_b.is_domestic)
+
+        # Remove a Phase 2 tax on company A and strip Spanish label on a kept tax to verify overwrite=False.
+        cdt_a = chart_a.ref("l10n_do_fiscal_tax_cdt_purchase")
+        self.env["ir.model.data"].search([("model", "=", "account.tax"), ("res_id", "=", cdt_a.id)]).unlink()
+        cdt_a.unlink()
+        tax_18_a = chart_a.ref("tax_18_sale")
+        tax_18_b = chart_b.ref("tax_18_sale")
+        tax_18_b.with_context(lang="es_DO").invoice_label = "Mi Etiqueta 18%"
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE account_tax SET invoice_label = jsonb_build_object('en_US', invoice_label->>'en_US') WHERE id = %s",
+            (tax_18_a.id,),
+        )
+
+        # Blank some purchase types while keeping one custom override per company.
+        rent_a = chart_a.ref("l10n_do_61020800")
+        rent_b = chart_b.ref("l10n_do_61020800")
+        custom_a = chart_a.ref("l10n_do_61010100")
+        (rent_a | rent_b).l10n_do_purchase_type = False
+        custom_a.l10n_do_purchase_type = "6"
+
+        # Stash an unlinked professional-services ITBIS withholding and a professional ISR withholding.
+        neutral_group = self.env["account.tax.group"].create({"name": "Prof Custom Group", "company_id": other.id})
+        TaxB = self.env["account.tax"].with_company(other)
+        prof_itbis = TaxB.create(
+            {
+                "name": "Prof ITBIS WH Custom",
+                "amount": -18.0,
+                "type_tax_use": "purchase",
+                "is_withholding_tax": True,
+                "price_include_override": "tax_excluded",
+                "is_base_affected": False,
+                "tax_group_id": neutral_group.id,
+                "l10n_do_isr_type": False,
+            }
+        )
+        prof_isr = TaxB.create(
+            {
+                "name": "Prof ISR WH Custom",
+                "amount": -15.0,
+                "type_tax_use": "purchase",
+                "is_withholding_tax": True,
+                "tax_group_id": neutral_group.id,
+                "l10n_do_isr_type": "2",
+            }
+        )
+        self.env.cr.execute(
+            """
+            CREATE TABLE IF NOT EXISTS _l10n_do_fiscal_migr_wh_classification (
+                tax_id INTEGER,
+                classification VARCHAR
+            )
+            """
+        )
+        self.env.cr.execute("DELETE FROM _l10n_do_fiscal_migr_wh_classification")
+        self.env.cr.execute(
+            "INSERT INTO _l10n_do_fiscal_migr_wh_classification (tax_id, classification) VALUES (%s, %s), (%s, %s)",
+            (prof_itbis.id, "itbis_withholding_professional", prof_isr.id, "isr_withholding_professional"),
+        )
+        self.env.flush_all()
+
+        self.post_migrate.migrate(self.env.cr, "20.0.3.17.5")
+        self.env.invalidate_all()
+
+        # Verify SQL-recomputed is_domestic after unlinking position_gov from ret_5_income_gov.
+        self.assertNotIn(gov_pos_b, gov_ret_b.fiscal_position_ids)
+        self.assertTrue(gov_ret_b.is_domestic)
+        self.env.cr.execute("SELECT is_domestic FROM account_tax WHERE id = %s", (gov_ret_b.id,))
+        self.assertEqual(self.env.cr.fetchone(), (True,))
+
+        # Verify recreated statutory taxes and Spanish translations without overwriting user edits.
+        recreated_gov_b = chart_b.ref("l10n_do_fiscal_tax_group_gov_sale", raise_if_not_found=False)
+        recreated_cdt_a = chart_a.ref("l10n_do_fiscal_tax_cdt_purchase", raise_if_not_found=False)
+        self.assertTrue(recreated_gov_b)
+        self.assertTrue(recreated_cdt_a)
+        self.assertEqual(
+            recreated_cdt_a.with_context(lang="es_DO").description, "2% CDT Contribución Telecomunicaciones"
+        )
+        self.assertEqual(tax_18_a.with_context(lang="es_DO").invoice_label, "18% ITBIS Ventas")
+        self.assertEqual(tax_18_b.with_context(lang="es_DO").invoice_label, "Mi Etiqueta 18%")
+
+        # Verify bulk account purchase type seeding and user override preservation.
+        self.assertEqual(rent_a.l10n_do_purchase_type, "3")
+        self.assertEqual(rent_b.l10n_do_purchase_type, "3")
+        self.assertEqual(custom_a.l10n_do_purchase_type, "6")
+
+        # Verify bulk stashed professional withholding restoration and billed-ITBIS linking.
+        tag_wh_itbis_prof = self.env.ref("l10n_do_fiscal.tag_tax_wh_itbis_individual")
+        tag_wh_isr_prof = self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_fees")
+        self.assertIn(tag_wh_itbis_prof, prof_itbis.repartition_line_ids.tag_ids)
+        self.assertEqual(prof_itbis.l10n_do_fiscal_withholding_itbis_tax_id, chart_b.ref("tax_18_purch_serv"))
+        self.assertIn(tag_wh_isr_prof, prof_isr.repartition_line_ids.tag_ids)
