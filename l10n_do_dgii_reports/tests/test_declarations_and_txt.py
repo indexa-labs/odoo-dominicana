@@ -2162,3 +2162,89 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         ir17_box10 = {ln.code: ln.amount for ln in ir17_aug.return_line_ids}.get("IR17_10", 0.0)
         self.assertAlmostEqual(ir17_box10, -108.0, places=2)
         self.assertAlmostEqual(sum(r["isr_withheld"] for r in ir6_res["rows"]), ir17_box10, places=2)
+
+    def test_606_signed_negative_discount_line(self):
+        tax_18 = self.chart.ref("tax_18_purch_serv")
+        bill = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": self.supplier_rnc.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2027-04-10",
+                    "date": "2027-04-10",
+                    "l10n_latam_document_type_id": self.doc_e31.id,
+                    "l10n_latam_document_number": "E310000096001",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Service Charge",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 1000.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set(tax_18.ids)],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "name": "Service Discount",
+                                "account_id": self.expense_account.id,
+                                "price_unit": -100.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set(tax_18.ids)],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        bill.action_post()
+        cn = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_refund",
+                    "partner_id": self.supplier_rnc.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2027-04-12",
+                    "date": "2027-04-12",
+                    "reversed_entry_id": bill.id,
+                    "l10n_latam_document_type_id": self.doc_e34.id,
+                    "l10n_latam_document_number": "E340000096001",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Credit Charge",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 1000.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set(tax_18.ids)],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "name": "Credit Discount",
+                                "account_id": self.expense_account.id,
+                                "price_unit": -100.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set(tax_18.ids)],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        cn.action_post()
+        res = self.serializer.build_606(self.company, date(2027, 4, 1), date(2027, 4, 30))
+        by_ncf = {row[3]: row for row in res["rows"]}
+        self.assertEqual(by_ncf["E310000096001"][7], "900.00")
+        self.assertEqual(by_ncf["E310000096001"][8], "0.00")
+        self.assertEqual(by_ncf["E310000096001"][9], "900.00")
+        self.assertEqual(by_ncf["E340000096001"][7], "900.00")
+        self.assertEqual(by_ncf["E340000096001"][8], "0.00")
+        self.assertEqual(by_ncf["E340000096001"][9], "900.00")

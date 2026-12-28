@@ -180,10 +180,11 @@ def _move_service_goods_split(move):
     service_total = 0.0
     goods_total = 0.0
     currency = move.company_id.currency_id
+    sign = -1 if move.move_type == "in_refund" else 1
     for line in move.invoice_line_ids:
         if line.display_type != "product":
             continue
-        amount = abs(line.balance)
+        amount = sign * line.balance
         kind = line.l10n_do_item_kind or "service"
         if kind == "goods":
             goods_total += amount
