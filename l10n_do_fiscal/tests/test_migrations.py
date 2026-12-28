@@ -587,6 +587,11 @@ class Migration200500Tests(TransactionCase):
             "UPDATE account_tax SET invoice_label = jsonb_build_object('en_US', invoice_label->>'en_US') WHERE id = %s",
             (tax_18_a.id,),
         )
+        card_journal = chart_b.ref("l10n_do_fiscal_card")
+        self.env.cr.execute(
+            "UPDATE account_journal SET name = jsonb_build_object('en_US', 'Card receipts (2)') WHERE id = %s",
+            (card_journal.id,),
+        )
 
         # Blank some purchase types while keeping one custom override per company.
         rent_a = chart_a.ref("l10n_do_61020800")
@@ -654,6 +659,7 @@ class Migration200500Tests(TransactionCase):
         )
         self.assertEqual(tax_18_a.with_context(lang="es_DO").invoice_label, "18% ITBIS Ventas")
         self.assertEqual(tax_18_b.with_context(lang="es_DO").invoice_label, "Mi Etiqueta 18%")
+        self.assertEqual(card_journal.with_context(lang="es_DO").name, "Cobros con tarjeta (2)")
 
         # Verify bulk account purchase type seeding and user override preservation.
         self.assertEqual(rent_a.l10n_do_purchase_type, "3")

@@ -1096,11 +1096,11 @@ class AccountChartTemplate(models.AbstractModel):
                 },
             },
             "account.fiscal.position": {},
-            "account.journal": {
-                "l10n_do_fiscal_cash": {"name": "Caja"},
-                "l10n_do_fiscal_card": {"name": "Cobros con tarjeta"},
-            },
         }
+        journal_bases = (
+            ("l10n_do_fiscal_cash", "Cash", "Caja"),
+            ("l10n_do_fiscal_card", "Card receipts", "Cobros con tarjeta"),
+        )
         tax_translations = translations["account.tax"]
         for xmlid in DO_ITBIS_TAX_XMLIDS:
             if xmlid in tax_csv and tax_csv[xmlid].get("description@es"):
@@ -1133,7 +1133,9 @@ class AccountChartTemplate(models.AbstractModel):
                 "name": "Proveedor no registrado (Comprobante de Compras)",
             }
 
-        all_xmlids = {xmlid for model_data in translations.values() for xmlid in model_data}
+        all_xmlids = {xmlid for model_data in translations.values() for xmlid in model_data} | {
+            xmlid for xmlid, _en_base, _es_base in journal_bases
+        }
         refs = self._l10n_do_fiscal_bulk_ref_map(companies, all_xmlids)
         for model_name, model_data in translations.items():
             if not model_data:
@@ -1173,6 +1175,45 @@ class AccountChartTemplate(models.AbstractModel):
                             vals=values,
                         )
                     )
+
+        journal_ids = []
+        journal_en_bases = []
+        journal_es_bases = []
+        seen_journal_ids = set()
+        for xmlid, en_base, es_base in journal_bases:
+            for company in companies:
+                res_id = refs.get(company.id, {}).get(xmlid)
+                if not res_id or res_id in seen_journal_ids:
+                    continue
+                seen_journal_ids.add(res_id)
+                journal_ids.append(res_id)
+                journal_en_bases.append(en_base)
+                journal_es_bases.append(es_base)
+        if journal_ids:
+            for lang in es_langs:
+                self.env.cr.execute(
+                    SQL(
+                        """
+                        UPDATE account_journal AS j
+                           SET name = COALESCE(j.name, '{}'::jsonb) || jsonb_build_object(
+                               %(lang)s,
+                               CASE
+                                   WHEN starts_with(COALESCE(j.name ->> 'en_US', ''), v.en_base || ' (')
+                                       THEN v.es_base || substring(j.name ->> 'en_US' FROM length(v.en_base) + 1)
+                                   ELSE v.es_base
+                               END
+                           )
+                          FROM UNNEST(%(ids)s::int[], %(en_bases)s::text[], %(es_bases)s::text[])
+                               AS v(id, en_base, es_base)
+                         WHERE j.id = v.id
+                           AND COALESCE(j.name ->> %(lang)s, '') = ''
+                        """,
+                        lang=lang,
+                        ids=journal_ids,
+                        en_bases=journal_en_bases,
+                        es_bases=journal_es_bases,
+                    )
+                )
 
     @api.model
     def _l10n_do_fiscal_update_existing_companies(self):
