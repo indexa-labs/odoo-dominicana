@@ -11,7 +11,7 @@ def _migrate_same_rnc_branches(env):
     Company = env["res.company"].with_context(active_test=False)
     Auth = env["l10n_do_fiscal.ncf.authorization"].with_context(active_test=False)
 
-    do_companies = Company.search([("account_fiscal_country_id.code", "=", "DO")])
+    do_companies = Company.search([("account_fiscal_country_id.code", "=", "DO"), ("parent_id", "!=", False)])
     by_anchor = defaultdict(list)
     for company in do_companies:
         anchor = company._l10n_do_tax_unit_company()
@@ -189,9 +189,11 @@ def _restore_stashed_contingencies(env):
 
 
 def migrate(cr, version):
-    """Sync Phase 1 taxes/tags/account purchase types, consolidate same-RNC branches, backfill payments, and restore contingencies."""
+    """Consolidate same-RNC branches, backfill payments, and restore contingencies.
+
+    The bulk company tax/tag/account sync runs once in 20.0.5.0.0/post-migrate.py.
+    """
     env = api.Environment(cr, SUPERUSER_ID, {"tracking_disable": True})
-    env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
     _migrate_same_rnc_branches(env)
     _backfill_posted_payment_forms(env)
     _restore_stashed_contingencies(env)
