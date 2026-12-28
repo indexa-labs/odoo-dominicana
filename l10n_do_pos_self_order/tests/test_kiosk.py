@@ -15,12 +15,21 @@ class BSeriesKioskTests(KioskCommon, BSeriesPosCommon):
     def setUpClass(cls):
         super().setUpClass()
         cls.good = cls.env["product.product"].search([("name", "=", "B-series good")])
-        # With 18% ITBIS it totals RD$ 250,000.00, the DGII's consumer identity threshold.
+        kiosk_categ = cls.env["pos.category"].create({"name": "Kiosk test"})
+        # Below RD$ 250,000.00 untaxed (RD$ 250,000.00 total with 18% ITBIS): allowed on B02 without buyer ID.
+        cls.below_untaxed_threshold = cls.good.copy(
+            {
+                "name": "B-series below untaxed threshold",
+                "list_price": 211864.41,
+                "pos_categ_ids": [kiosk_categ.id],
+            }
+        )
+        # Reaches RD$ 250,000.00 untaxed (DGII Format 607 B02 consumer identity threshold).
         cls.premium = cls.good.copy(
             {
                 "name": "B-series premium",
-                "list_price": 211864.41,
-                "pos_categ_ids": [cls.env["pos.category"].create({"name": "Kiosk test"}).id],
+                "list_price": 250000.00,
+                "pos_categ_ids": [kiosk_categ.id],
             }
         )
         cls._make_kiosk(cls.main_pos_config)
@@ -62,10 +71,16 @@ class BSeriesKioskTests(KioskCommon, BSeriesPosCommon):
         self.assertEqual(self.authorizations["l10n_do_fiscal.b02_ncf"].next_number, 2)
 
     def test_the_kiosk_refuses_an_order_that_needs_the_buyers_identity(self):
+        # Untaxed < 250,000 (even when total with 18% ITBIS >= 250,000) is allowed on a B-series kiosk.
+        allowed = self._ordered(self.kiosk_order(self.main_pos_config, self.below_untaxed_threshold))
+        self.assertTrue(allowed)
+        allowed.unlink()
+
         response = self.kiosk_order(self.main_pos_config, self.premium)
         self.assertEqual(
             response["error"]["data"]["message"],
-            "For orders of RD$ 250,000.00 or more, we need your RNC or cédula. You can order and pay at the counter.",
+            "For orders of RD$ 250,000.00 or more before taxes, we need your RNC, cédula, or passport. "
+            "You can order and pay at the counter.",
         )
         self.assertFalse(self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id)]))
 
@@ -89,11 +104,13 @@ class BSeriesKioskTests(KioskCommon, BSeriesPosCommon):
     def test_a_kiosk_behind_dominican_time_passes_its_numbering_check_on_a_contingencys_first_day(self):
         # The kiosk works as its default user.
         self.pos_user.tz = "America/Los_Angeles"
-        self.main_pos_config.company_id.write(
+        self.main_pos_config.company_id.l10n_do_fiscal_ecf_only_from = "2026-10-01"
+        self.env["l10n_do_fiscal.contingency"].create(
             {
-                "l10n_do_fiscal_ecf_only_from": "2026-10-01",
-                "l10n_do_fiscal_contingency_start": "2026-11-20",
-                "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
+                "company_id": self.main_pos_config.company_id.id,
+                "contingency_type": "b_series_15d",
+                "date_start": "2026-11-20",
+                "authority_reference": "OFV contingencia total",
             }
         )
         # 00:30 on the 20th in Santo Domingo, the contingency's first day, and 20:30 on the 19th in Los Angeles:

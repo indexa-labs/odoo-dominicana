@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Concept-named Dominican tax and base grids (kept alongside upstream A.50 and tax.isr.purchase) -->
+
+    <!-- Proportionality and additional taxes (606 / 607) -->
+    <record id="tag_tax_prop_purchase" model="account.account.tag">
+        <field name="name">tax.prop.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_isc_purchase" model="account.account.tag">
+        <field name="name">tax.isc.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_other_purchase" model="account.account.tag">
+        <field name="name">tax.other.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_isc_sale" model="account.account.tag">
+        <field name="name">tax.isc.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_other_sale" model="account.account.tag">
+        <field name="name">tax.other.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_tip_sale" model="account.account.tag">
+        <field name="name">tax.tip.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_cdt_purchase" model="account.account.tag">
+        <field name="name">tax.cdt.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_tip_purchase" model="account.account.tag">
+        <field name="name">tax.tip.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+
+    <!-- Sales ITBIS bases and taxes (IT-1 / Anexo A / 607) -->
+    <record id="tag_base_itbis_18_sale" model="account.account.tag">
+        <field name="name">base.itbis.18.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_18_sale" model="account.account.tag">
+        <field name="name">tax.itbis.18.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_16_sale" model="account.account.tag">
+        <field name="name">base.itbis.16.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_16_sale" model="account.account.tag">
+        <field name="name">tax.itbis.16.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_9_sale" model="account.account.tag">
+        <field name="name">base.itbis.9.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_9_sale" model="account.account.tag">
+        <field name="name">tax.itbis.9.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_8_sale" model="account.account.tag">
+        <field name="name">base.itbis.8.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_8_sale" model="account.account.tag">
+        <field name="name">tax.itbis.8.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_0_sale" model="account.account.tag">
+        <field name="name">base.itbis.0.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_0_sale" model="account.account.tag">
+        <field name="name">tax.itbis.0.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_exempt_sale" model="account.account.tag">
+        <field name="name">base.itbis.exempt.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+
+    <!-- Purchase ITBIS bases and taxes (IT-1 / Anexo A / 606) -->
+    <record id="tag_base_itbis_18_purchase_goods" model="account.account.tag">
+        <field name="name">base.itbis.18.purchase.goods</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_18_purchase_services" model="account.account.tag">
+        <field name="name">base.itbis.18.purchase.services</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_itbis_18_purchase_imports" model="account.account.tag">
+        <field name="name">base.itbis.18.purchase.imports</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_purchase_goods" model="account.account.tag">
+        <field name="name">tax.itbis.purchase.goods</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_purchase_services" model="account.account.tag">
+        <field name="name">tax.itbis.purchase.services</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_purchase_imports" model="account.account.tag">
+        <field name="name">tax.itbis.purchase.imports</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_cost_purchase" model="account.account.tag">
+        <field name="name">tax.itbis.cost.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_itbis_prop_purchase" model="account.account.tag">
+        <field name="name">tax.itbis.prop.purchase</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+
+    <!-- Purchase ITBIS withholding bases and taxes (IT-1 Section A Boxes 39-43, 606) -->
+    <record id="tag_base_wh_itbis_individual" model="account.account.tag">
+        <field name="name">base.wh.itbis.individual</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_individual" model="account.account.tag">
+        <field name="name">tax.wh.itbis.individual</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_nonprofit" model="account.account.tag">
+        <field name="name">base.wh.itbis.nonprofit</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_nonprofit" model="account.account.tag">
+        <field name="name">tax.wh.itbis.nonprofit</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_security" model="account.account.tag">
+        <field name="name">base.wh.itbis.security</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_security" model="account.account.tag">
+        <field name="name">tax.wh.itbis.security</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_services_30" model="account.account.tag">
+        <field name="name">base.wh.itbis.services_30</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_services_30" model="account.account.tag">
+        <field name="name">tax.wh.itbis.services_30</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_informal" model="account.account.tag">
+        <field name="name">base.wh.itbis.informal</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_informal" model="account.account.tag">
+        <field name="name">tax.wh.itbis.informal</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_informal_16" model="account.account.tag">
+        <field name="name">base.wh.itbis.informal_16</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_informal_16" model="account.account.tag">
+        <field name="name">tax.wh.itbis.informal_16</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_rst_18" model="account.account.tag">
+        <field name="name">base.wh.itbis.rst_18</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_rst_18" model="account.account.tag">
+        <field name="name">tax.wh.itbis.rst_18</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_itbis_rst_16" model="account.account.tag">
+        <field name="name">base.wh.itbis.rst_16</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_rst_16" model="account.account.tag">
+        <field name="name">tax.wh.itbis.rst_16</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+
+    <!-- Purchase ISR withholding bases and taxes (IR-17 concepts, 606, 609) -->
+    <record id="tag_base_wh_isr_fees" model="account.account.tag">
+        <field name="name">base.wh.isr.fees</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_fees" model="account.account.tag">
+        <field name="name">tax.wh.isr.fees</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_rent" model="account.account.tag">
+        <field name="name">base.wh.isr.rent</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_rent" model="account.account.tag">
+        <field name="name">tax.wh.isr.rent</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_dividend" model="account.account.tag">
+        <field name="name">base.wh.isr.dividend</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_dividend" model="account.account.tag">
+        <field name="name">tax.wh.isr.dividend</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_other_services" model="account.account.tag">
+        <field name="name">base.wh.isr.other_services</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_other_services" model="account.account.tag">
+        <field name="name">tax.wh.isr.other_services</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_bovine" model="account.account.tag">
+        <field name="name">base.wh.isr.bovine</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_bovine" model="account.account.tag">
+        <field name="name">tax.wh.isr.bovine</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_foreign_27" model="account.account.tag">
+        <field name="name">base.wh.isr.foreign_27</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_foreign_27" model="account.account.tag">
+        <field name="name">tax.wh.isr.foreign_27</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_foreign_royalties_15" model="account.account.tag">
+        <field name="name">base.wh.isr.foreign_royalties_15</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_foreign_royalties_15" model="account.account.tag">
+        <field name="name">tax.wh.isr.foreign_royalties_15</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_foreign_tech_15" model="account.account.tag">
+        <field name="name">base.wh.isr.foreign_tech_15</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_foreign_tech_15" model="account.account.tag">
+        <field name="name">tax.wh.isr.foreign_tech_15</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_foreign_30" model="account.account.tag">
+        <field name="name">base.wh.isr.foreign_30</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_foreign_30" model="account.account.tag">
+        <field name="name">tax.wh.isr.foreign_30</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_treaty_es" model="account.account.tag">
+        <field name="name">base.wh.isr.treaty_es</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_treaty_es" model="account.account.tag">
+        <field name="name">tax.wh.isr.treaty_es</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_treaty_ca" model="account.account.tag">
+        <field name="name">base.wh.isr.treaty_ca</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_treaty_ca" model="account.account.tag">
+        <field name="name">tax.wh.isr.treaty_ca</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+
+    <!-- Sales withholdings (607 Cols 10 and 12) -->
+    <record id="tag_base_wh_itbis_sale" model="account.account.tag">
+        <field name="name">base.wh.itbis.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_itbis_sale" model="account.account.tag">
+        <field name="name">tax.wh.itbis.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_base_wh_isr_sale" model="account.account.tag">
+        <field name="name">base.wh.isr.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+    <record id="tag_tax_wh_isr_sale" model="account.account.tag">
+        <field name="name">tax.wh.isr.sale</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
+</odoo>

@@ -46,8 +46,8 @@ msgid ""
 "`point_of_sale`, `l10n_do`, and `l10n_do_fiscal`.\n"
 "\n"
 "Record the company's B01, B02, and B04 authorizations and evidence in the "
-"country extension, and its e-CF only date when it differs from the DGII's "
-"general date. A register that a Dominican company creates after the install "
+"country extension, and its e-CF only date once the DGII sets one for the "
+"company. A register that a Dominican company creates after the install "
 "starts with **B-series NCF** and invoices in the company's fiscal sales "
 "journal. Choose the family under **Dominican Republic (DGII)** in the point "
 "of sale settings, or in the register's configuration, before opening its "
@@ -97,23 +97,24 @@ msgid ""
 "when the directory does not answer, the list works as before with a short "
 "note, and the invoice allocator still checks the buyer.\n"
 "\n"
-"B01 requires a valid Dominican RNC or cédula. B02 requires one when the "
-"total, taxes included, reaches DOP 250,000, the basis the DGII sets for "
-"consumer invoices, and B02 sales in a foreign currency are not supported. "
-"The register explains what is missing and opens the customer's details "
-"before taking money; the invoice allocator refuses the same cases before "
-"assigning a number.\n"
+"B01 requires a valid Dominican RNC or cédula. B02 requires a valid Dominican "
+"RNC or cédula, or a foreign customer's passport, when the untaxed amount "
+"reaches DOP 250,000 (the DGII Format 607 threshold), and B02 sales in a "
+"foreign currency are not supported. The register explains what is missing "
+"and opens the customer's details before taking money; the invoice allocator "
+"refuses the same cases before assigning a number.\n"
 "\n"
 "## From the e-CF only date\n"
 "\n"
 "`l10n_do_fiscal` keeps each company's e-CF only date and DGII contingency; "
-"its README explains how to record them. A company without a date of its own "
-"uses the DGII's general date. From that date, a B-series register opens and "
-"sells only during a recorded contingency. Outside one, opening the register "
-"and paying a sale are refused with a message that says why, and the register "
-"does not return an earlier B-series sale: issue its credit note from the "
-"sale's invoice in Invoicing instead. A company that issues e-CF is also told "
-"to sell on an E-series register. E-series registers are not affected.\n"
+"its README explains how to record them. A company without a recorded date "
+"can keep using B-series registers until one is set. From that date, a B-"
+"series register opens and sells only during a recorded contingency. Outside "
+"one, opening the register and paying a sale are refused with a message that "
+"says why, and the register does not return an earlier B-series sale: issue "
+"its credit note from the sale's invoice in Invoicing instead. A company that "
+"issues e-CF is also told to sell on an E-series register. E-series registers "
+"are not affected.\n"
 "\n"
 "A session that stays open past the last day the company can number B-series "
 "sales stops the next sale or return before payment, so the cashier neither "
@@ -189,13 +190,12 @@ msgid ""
 "with a B04 credit note; server tests prove that partial returns get B04 "
 "credit notes modifying the B02, that the session then closes, and that a "
 "back-office credit note of a B01 gets a B04. Server tests also prove that a "
-"B-series register sells before the company's date or, without one, the "
-"DGII's general date, and that from that date it does not open without a "
-"recorded contingency, sells through the contingency's 15th calendar day, "
-"refuses the next sale on the 16th, and does not return a B-series sale. They "
-"also prove that a cashier cannot record the date. Local numbering and "
-"accounting checks do not establish DGII acceptance or readiness for offline "
-"issuance.\n"
+"B-series register sells when no e-CF only date is set or before the "
+"company's date, and that from that date it does not open without a recorded "
+"contingency, sells through the contingency's 15th calendar day, refuses the "
+"next sale on the 16th, and does not return a B-series sale. They also prove "
+"that a cashier cannot record the date. Local numbering and accounting checks "
+"do not establish DGII acceptance or readiness for offline issuance.\n"
 msgstr ""
 "# Punto de venta dominicano serie B\n"
 "\n"
@@ -224,8 +224,8 @@ msgstr ""
 "`l10n_do` y `l10n_do_fiscal` nativos.\n"
 "\n"
 "Registra las autorizaciones y la evidencia de B01, B02 y B04 de la empresa "
-"en la extensión del país, y su fecha de solo e-CF cuando no es la fecha "
-"general de la DGII. Una caja que una empresa dominicana crea después de la "
+"en la extensión del país, y su fecha de solo e-CF una vez que la DGII fije "
+"una para la empresa. Una caja que una empresa dominicana crea después de la "
 "instalación empieza con **NCF de la serie B** y factura en el diario de "
 "ventas fiscal de la empresa. Elige la serie en **República Dominicana "
 "(DGII)**, en los ajustes del punto de venta, o en la configuración de la "
@@ -290,14 +290,14 @@ msgstr ""
 "## Desde la fecha de solo e-CF\n"
 "\n"
 "`l10n_do_fiscal` guarda la fecha de solo e-CF y la contingencia ante la DGII "
-"de cada empresa; su README explica cómo registrarlas. Una empresa sin fecha "
-"propia usa la fecha general de la DGII. Desde esa fecha, una caja de la "
-"serie B solo abre y vende durante una contingencia registrada. Fuera de una "
-"contingencia, la caja no abre ni cobra una venta, y muestra un mensaje con "
-"el motivo; tampoco hace la devolución de una venta anterior de la serie B: "
-"haz su nota de crédito desde la factura de la venta, en Facturación. A una "
-"empresa que emite e-CF también le dice que venda en una caja de la serie E. "
-"Las cajas de la serie E no cambian.\n"
+"de cada empresa; su README explica cómo registrarlas. Una empresa sin una "
+"fecha registrada puede seguir usando cajas de la serie B hasta que se fije "
+"una. Desde esa fecha, una caja de la serie B solo abre y vende durante una "
+"contingencia registrada. Fuera de una contingencia, la caja no abre ni cobra "
+"una venta, y muestra un mensaje con el motivo; tampoco hace la devolución de "
+"una venta anterior de la serie B: haz su nota de crédito desde la factura de "
+"la venta, en Facturación. A una empresa que emite e-CF también le dice que "
+"venda en una caja de la serie E. Las cajas de la serie E no cambian.\n"
 "\n"
 "Una sesión que sigue abierta después del último día en que la empresa puede "
 "numerar ventas de la serie B detiene la siguiente venta o devolución antes "
@@ -350,7 +350,7 @@ msgstr ""
 "crédito nativa revierte la factura de la venta y recibe un B04 del mismo "
 "asignador cuando se publica. El ticket muestra el B04 y el NCF modificado de "
 "la venta. Puedes hacer una devolución cuando la factura de la venta está "
-"publicada con su NCF, y cada devolución parcial recibe su propio B04.\n"
+"registrada con su NCF, y cada devolución parcial recibe su propio B04.\n"
 "\n"
 "Una venta con total negativo que no es una devolución se rechaza, tanto en "
 "la caja como en el servidor: usa Reembolso desde la lista de pedidos. El "
@@ -379,8 +379,8 @@ msgstr ""
 "del servidor demuestran que las devoluciones parciales reciben notas de "
 "crédito B04 que modifican el B02, que la sesión se cierra después, y que una "
 "nota de crédito de administración de un B01 recibe un B04. Las pruebas del "
-"servidor también demuestran que una caja de la serie B vende antes de la "
-"fecha de la empresa o, sin ella, de la fecha general de la DGII, y que, "
+"servidor también demuestran que una caja de la serie B vende cuando no hay "
+"fecha de solo e-CF registrada o antes de la fecha de la empresa, y que, "
 "desde esa fecha, no abre sin una contingencia registrada, vende hasta el día "
 "calendario 15 de la contingencia, rechaza la siguiente venta el día 16 y no "
 "hace la devolución de una venta de la serie B. También demuestran que un "
@@ -423,6 +423,19 @@ msgstr "<strong>NCF: </strong>"
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_header_b_series
 msgid "<strong>Valid until: </strong>"
 msgstr "<strong>Válido hasta: </strong>"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_order_receipt_style_responsive
+msgid ""
+"@media screen and (max-width: 511px) {\n"
+"                #pos-receipt { width: 100% !important; max-width: 512px !"
+"important; }\n"
+"            }"
+msgstr ""
+"@media screen and (max-width: 511px) {\n"
+"                #pos-receipt { width: 100% !important; max-width: 512px !"
+"important; }\n"
+"            }"
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -522,12 +535,6 @@ msgstr "Agregar"
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
-msgid "Add customer"
-msgstr "Agregar cliente"
-
-#. module: l10n_do_pos
-#. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Add the customer's RNC or cédula to issue a Factura de Crédito Fiscal."
 msgstr ""
@@ -582,6 +589,26 @@ msgid "B-series fiscal document"
 msgstr "Comprobante fiscal de la serie B"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__barter
+msgid "Barter"
+msgstr "Permuta"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__cash
+msgid "Cash"
+msgstr "Efectivo"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__central_government
+msgid "Central government"
+msgstr "Gobierno central"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__bank
+msgid "Cheque, transfer, or deposit"
+msgstr "Cheque, transferencia o depósito"
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
 msgid "Choose"
@@ -589,9 +616,9 @@ msgstr "Elegir"
 
 #. module: l10n_do_pos
 #. odoo-javascript
-#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Choose customer"
-msgstr "Elegir cliente"
+msgstr "Elige un cliente"
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -637,10 +664,44 @@ msgid "Contact"
 msgstr "Contacto"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__country_code
+msgid "Country Code"
+msgstr "Código de país"
+
+#. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "Customer details needed"
 msgstr "Faltan datos del cliente"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__l10n_do_payment_form
+msgid "DGII Payment Form"
+msgstr "Forma de pago DGII"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_payment_method__l10n_do_payment_form
+msgid ""
+"DGII payment form declared for settlements taken with this point-of-sale "
+"payment method."
+msgstr ""
+"Forma de pago de la DGII declarada para liquidaciones cobradas con este "
+"método de pago del punto de venta."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__card
+msgid "Debit or credit card"
+msgstr "Tarjeta de débito o crédito"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__decentralized_or_autonomous
+msgid "Decentralized or autonomous"
+msgstr "Descentralizado o autónomo"
+
+#. module: l10n_do_pos
+#: model_terms:ir.ui.view,arch_db:l10n_do_pos.pos_payment_method_view_form_l10n_do
+msgid "Declared as credit sales (DGII FormaPago 4)."
+msgstr "Se declaran como ventas a crédito (DGII FormaPago 4)."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__display_name
@@ -650,6 +711,7 @@ msgstr "Faltan datos del cliente"
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__display_name
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__display_name
@@ -662,6 +724,12 @@ msgstr "Nombre para mostrar"
 #: model_terms:ir.ui.view,arch_db:l10n_do_pos.res_config_settings_view_form
 msgid "Dominican Republic (DGII)"
 msgstr "República Dominicana (DGII)"
+
+#. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
+msgid "Edit customer"
+msgstr "Edita el cliente"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -714,9 +782,12 @@ msgstr "Serie fiscal"
 #. module: l10n_do_pos
 #. odoo-javascript
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
-msgid "For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula."
+msgid ""
+"For sales of RD$ 250,000.00 or more before taxes, add the customer's RNC, "
+"cédula, or passport."
 msgstr ""
-"Para ventas de RD$ 250,000.00 o más, agrega el RNC o la cédula del cliente."
+"Para ventas de RD$ 250,000.00 o más antes de impuestos, agrega el RNC, la "
+"cédula o el pasaporte del cliente."
 
 #. module: l10n_do_pos
 #. odoo-python
@@ -731,6 +802,21 @@ msgstr ""
 "Hazla desde la factura de la venta, en Facturación."
 
 #. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__gift
+msgid "Gift voucher or certificate"
+msgstr "Bono o certificado de regalo"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_government_authority_reference
+msgid "Government Authority Reference"
+msgstr "Referencia de autoridad gubernamental"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_government_entity_kind
+msgid "Government Entity"
+msgstr "Entidad gubernamental"
+
+#. module: l10n_do_pos
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_fiscal_position__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_account_move__id
@@ -738,6 +824,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_pos.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_config__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__id
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_payment_method__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_pos_session__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_do_pos.field_res_config_settings__id
@@ -862,6 +949,16 @@ msgid "Original POS session"
 msgstr "Sesión original del punto de venta"
 
 #. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_payment_method__l10n_do_payment_form__other
+msgid "Other"
+msgstr "Otro"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__other_noncommercial_government
+msgid "Other noncommercial government entity"
+msgstr "Otra entidad gubernamental no comercial"
+
+#. module: l10n_do_pos
 #: model:ir.module.module,shortdesc:base.module_l10n_do_pos
 msgid "POS B-series NCF"
 msgstr "Punto de venta con NCF serie B"
@@ -877,9 +974,24 @@ msgid "Point of Sale Order"
 msgstr "Pedido del punto de venta"
 
 #. module: l10n_do_pos
+#: model:ir.model,name:l10n_do_pos.model_pos_payment_method
+msgid "Point of Sale Payment Method"
+msgstr "Método de pago del punto de venta"
+
+#. module: l10n_do_pos
 #: model:ir.model,name:l10n_do_pos.model_pos_session
 msgid "Point of Sale Session"
 msgstr "Sesión del punto de venta"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_special_regime_basis_kind__ratified_agreement
+msgid "Ratified agreement"
+msgstr "Acuerdo ratificado"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_special_regime_basis_kind__ratified_contract
+msgid "Ratified contract"
+msgstr "Contrato ratificado"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -922,6 +1034,12 @@ msgid "Searching the taxpayer directory..."
 msgstr "Buscando en el directorio de contribuyentes..."
 
 #. module: l10n_do_pos
+#. odoo-javascript
+#: code:addons/l10n_do_pos/static/src/xml/taxpayer_directory.xml:0
+msgid "Select"
+msgstr "Seleccionar"
+
+#. module: l10n_do_pos
 #. odoo-python
 #: code:addons/l10n_do_pos/models/pos_order_series.py:0
 msgid "Select a valid POS session for this order."
@@ -942,6 +1060,26 @@ msgid "Set up the company's final consumer before using this POS."
 msgstr ""
 "Configura el consumidor final de la empresa antes de usar este punto de "
 "venta."
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_government_entity_kind__social_security
+msgid "Social security"
+msgstr "Seguridad social"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_special_regime_authority_reference
+msgid "Special Regime Authority Reference"
+msgstr "Referencia de autoridad de régimen especial"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,field_description:l10n_do_pos.field_pos_order__l10n_do_special_regime_basis_kind
+msgid "Special Regime Legal Basis"
+msgstr "Base legal de régimen especial"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields.selection,name:l10n_do_pos.selection__pos_order__l10n_do_special_regime_basis_kind__special_law
+msgid "Special law"
+msgstr "Ley especial"
 
 #. module: l10n_do_pos
 #. odoo-javascript
@@ -965,6 +1103,15 @@ msgstr "La DGII registra a este contribuyente como %s."
 #: code:addons/l10n_do_pos/static/src/js/fiscal_document.js:0
 msgid "The Factura de Consumo (B02) is unavailable in this currency"
 msgstr "La Factura de Consumo (B02) no está disponible en esta moneda"
+
+#. module: l10n_do_pos
+#: model:ir.model.fields,help:l10n_do_pos.field_pos_payment_method__country_code
+msgid ""
+"The ISO country code in two chars. \n"
+"You can use this field for quick search."
+msgstr ""
+"El código ISO del país en dos caracteres. \n"
+"Puedes usar este campo para búsqueda rápida."
 
 #. module: l10n_do_pos
 #: model:ir.model.fields,help:l10n_do_pos.field_pos_order__l10n_do_pos_modified_ncf

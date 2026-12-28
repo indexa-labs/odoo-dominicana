@@ -50,37 +50,71 @@ class DominicanSetupTests(TransactionCase):
         self.company.invalidate_recordset()
         return authorization
 
+    def _checklist(self, company=None):
+        return (company or self.company)._l10n_do_fiscal_setup_checklist()
+
     def test_the_setup_is_a_page_on_the_company(self):
         action = self.company.action_open_l10n_do_fiscal_setup()
         self.assertEqual(
-            (action["res_model"], action["res_id"], action["target"], action["path"]),
-            ("res.company", self.company.id, "current", "dominican-setup"),
+            (action["res_model"], action["target"], action["path"]),
+            ("l10n_do_fiscal.setup.checklist", "current", "dominican-setup"),
         )
+        checklist = self.env["l10n_do_fiscal.setup.checklist"].browse(action["res_id"])
+        self.assertEqual(checklist.company_id, self.company)
         self.assertEqual(
             action["views"], [(self.env.ref("l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup").id, "form")]
         )
         # The page's breadcrumb says what it is for, and the company keeps its name everywhere else.
-        self.assertEqual(self.company.with_context(**action["context"]).display_name, "Set Up Your Company to Invoice")
+        self.assertEqual(checklist.display_name, "Set Up Your Company to Invoice")
         self.assertEqual(self.company.display_name, "Dominican setup")
 
         menu_action = self.env.ref("l10n_do_fiscal.action_open_l10n_do_fiscal_setup")
         admin = self.env.ref("base.user_admin")
         admin.company_ids |= self.company
         self.assertEqual(menu_action.path, "dominican-setup")
-        self.assertEqual(menu_action.with_user(admin).run()["res_id"], self.company.id)
+        menu_res = menu_action.with_user(admin).run()
+        self.assertEqual(self.env["l10n_do_fiscal.setup.checklist"].browse(menu_res["res_id"]).company_id, self.company)
         # /odoo/<company id>/dominican-setup opens that company's page, whichever company is current.
         other_company = self.env["res.company"].create(
             {"name": "Otra empresa dominicana", "country_id": self.env.ref("base.do").id}
         )
         admin.company_ids |= other_company
+        other_res = menu_action.with_user(admin).with_context(active_id=other_company.id).run()
         self.assertEqual(
-            menu_action.with_user(admin).with_context(active_id=other_company.id).run()["res_id"], other_company.id
+            self.env["l10n_do_fiscal.setup.checklist"].browse(other_res["res_id"]).company_id, other_company
+        )
+        # An expired checklist ID matching another company's ID must not open that unrelated company.
+        expired_res = (
+            self.env["l10n_do_fiscal.setup.checklist"]
+            .with_user(admin)
+            .with_company(self.company)
+            .action_open_for_route(res_id=other_company.id, company_id=self.company.id)
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(expired_res["res_id"]).company_id, self.company
+        )
+        # An inaccessible company_id never gets a checklist created for it; falls back to env.company.
+        restricted_user = new_test_user(
+            self.env,
+            login="do_setup_single_company",
+            groups="base.group_system,account.group_account_manager",
+            company_id=self.company.id,
+            company_ids=[Command.set(self.company.ids)],
+        )
+        blocked_res = (
+            self.env["l10n_do_fiscal.setup.checklist"]
+            .with_user(restricted_user)
+            .with_company(self.company)
+            .action_open_for_route(res_id=False, company_id=other_company.id)
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(blocked_res["res_id"]).company_id, self.company
         )
 
         foreign_company = self.env["res.company"].create({"name": "Foreign company"})
         with self.assertRaisesRegex(UserError, "Dominican Republic as its fiscal country"):
             foreign_company.action_open_l10n_do_fiscal_setup()
-        self.assertFalse(foreign_company.l10n_do_fiscal_setup_next_step)
+        self.assertFalse(self._checklist(foreign_company).l10n_do_fiscal_setup_next_step)
 
     def test_each_step_opens_a_window_that_returns_to_the_page(self):
         company_action = self.company.action_l10n_do_fiscal_setup_company()
@@ -144,55 +178,64 @@ class DominicanSetupTests(TransactionCase):
 
     def test_the_next_step_moves_from_the_company_to_the_ncfs_to_invoicing(self):
         company = self.company
-        self.assertEqual(company.l10n_do_fiscal_setup_identity, "Dominican setup")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_identity, "Dominican setup")
         self.assertEqual(
-            (company.l10n_do_fiscal_setup_company_state, company.l10n_do_fiscal_setup_company_hint),
+            (self._checklist().l10n_do_fiscal_setup_company_state, self._checklist().l10n_do_fiscal_setup_company_hint),
             ("missing", "Enter your company's RNC or your cédula."),
         )
-        self.assertEqual(company.l10n_do_fiscal_setup_next_step, "company")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_next_step, "company")
         # The Add NCFs buttons wait for the RNC, which the DGII authorization needs.
-        self.assertEqual(company.l10n_do_fiscal_setup_numbering_hint, "Complete your company details first.")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_numbering_hint, "Complete your company details first.")
         self.assertEqual(
-            (company.l10n_do_fiscal_setup_b02_state, company.l10n_do_fiscal_setup_b01_state), ("missing", "missing")
+            (self._checklist().l10n_do_fiscal_setup_b02_state, self._checklist().l10n_do_fiscal_setup_b01_state),
+            ("missing", "missing"),
         )
-        self.assertEqual(company.l10n_do_fiscal_setup_accounting_state, "ready")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_accounting_state, "ready")
 
         company.vat = "131793916"
-        self.assertEqual(company.l10n_do_fiscal_setup_company_hint, "Choose your company's tax regime.")
-        self.assertEqual(company.l10n_do_fiscal_setup_identity, "Dominican setup · 131793916")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_company_hint, "Choose your company's tax regime.")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_identity, "Dominican setup · 131793916")
 
         company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
-        self.assertEqual(company.l10n_do_fiscal_setup_company_state, "ready")
-        self.assertFalse(company.l10n_do_fiscal_setup_company_hint)
-        self.assertEqual(company.l10n_do_fiscal_setup_next_step, "numbering")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_company_state, "ready")
+        self.assertFalse(self._checklist().l10n_do_fiscal_setup_company_hint)
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_next_step, "numbering")
         self.assertEqual(
-            (company.l10n_do_fiscal_setup_numbering_state, company.l10n_do_fiscal_setup_numbering_hint),
+            (
+                self._checklist().l10n_do_fiscal_setup_numbering_state,
+                self._checklist().l10n_do_fiscal_setup_numbering_hint,
+            ),
             ("missing", "Add the NCFs the DGII authorized for you."),
         )
-        self.assertFalse(company.l10n_do_fiscal_setup_has_authorizations)
+        self.assertFalse(self._checklist().l10n_do_fiscal_setup_has_authorizations)
 
         self._activate(self.env.ref("l10n_do_fiscal.b01_ncf"), valid_through="2099-12-31")
         # Every sale to a customer without an RNC takes a Factura de Consumo, so its NCFs come first.
         self.assertEqual(
-            (company.l10n_do_fiscal_setup_b02_state, company.l10n_do_fiscal_setup_b01_state), ("missing", "ready")
+            (self._checklist().l10n_do_fiscal_setup_b02_state, self._checklist().l10n_do_fiscal_setup_b01_state),
+            ("missing", "ready"),
         )
         self.assertEqual(
-            (company.l10n_do_fiscal_setup_numbering_state, company.l10n_do_fiscal_setup_next_step),
+            (
+                self._checklist().l10n_do_fiscal_setup_numbering_state,
+                self._checklist().l10n_do_fiscal_setup_next_step,
+            ),
             ("missing", "numbering"),
         )
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
         self.assertEqual(
-            (company.l10n_do_fiscal_setup_b02_state, company.l10n_do_fiscal_setup_b01_state), ("ready", "ready")
+            (self._checklist().l10n_do_fiscal_setup_b02_state, self._checklist().l10n_do_fiscal_setup_b01_state),
+            ("ready", "ready"),
         )
-        self.assertEqual(company.l10n_do_fiscal_setup_numbering_state, "ready")
-        self.assertTrue(company.l10n_do_fiscal_setup_has_authorizations)
-        self.assertEqual(company.l10n_do_fiscal_setup_next_step, "done")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_numbering_state, "ready")
+        self.assertTrue(self._checklist().l10n_do_fiscal_setup_has_authorizations)
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_next_step, "done")
 
     def test_a_business_that_sells_only_to_consumers_needs_no_factura_de_credito_fiscal_ncfs(self):
         self._complete_company_details()
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_b01_state, self.company.l10n_do_fiscal_setup_next_step),
+            (self._checklist().l10n_do_fiscal_setup_b01_state, self._checklist().l10n_do_fiscal_setup_next_step),
             ("optional", "done"),
         )
 
@@ -218,12 +261,13 @@ class DominicanSetupTests(TransactionCase):
     def test_a_missing_itbis_opens_its_own_window(self):
         self._complete_company_details()
         self.company.account_sale_tax_id = False
+        checklist = self._checklist()
         self.assertEqual(
             (
-                self.company.l10n_do_fiscal_setup_accounting_state,
-                self.company.l10n_do_fiscal_setup_accounting_hint,
-                self.company.l10n_do_fiscal_setup_accounting_fix,
-                self.company.l10n_do_fiscal_setup_next_step,
+                checklist.l10n_do_fiscal_setup_accounting_state,
+                checklist.l10n_do_fiscal_setup_accounting_hint,
+                checklist.l10n_do_fiscal_setup_accounting_fix,
+                checklist.l10n_do_fiscal_setup_next_step,
             ),
             ("missing", "Choose the ITBIS you charge on your sales.", "tax", "accounting"),
         )
@@ -232,7 +276,7 @@ class DominicanSetupTests(TransactionCase):
         )
         self.company.account_purchase_tax_id = False
         self.assertEqual(
-            self.company.l10n_do_fiscal_setup_accounting_hint, "Choose the ITBIS you pay on your purchases."
+            self._checklist().l10n_do_fiscal_setup_accounting_hint, "Choose the ITBIS you pay on your purchases."
         )
 
     def test_another_companys_itbis_counts_as_missing(self):
@@ -245,8 +289,9 @@ class DominicanSetupTests(TransactionCase):
         )
         self.env["account.chart.template"].try_loading("do", other, install_demo=False)
         self.company.account_sale_tax_id = other.account_sale_tax_id
+        checklist = self._checklist()
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_accounting_hint, self.company.l10n_do_fiscal_setup_accounting_fix),
+            (checklist.l10n_do_fiscal_setup_accounting_hint, checklist.l10n_do_fiscal_setup_accounting_fix),
             ("Choose the ITBIS you charge on your sales.", "tax"),
         )
         # The ITBIS window offers only the company's own taxes, or its parent's for a branch.
@@ -270,8 +315,9 @@ class DominicanSetupTests(TransactionCase):
             }
         )
         self.company.invalidate_recordset()
+        checklist = self._checklist()
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_accounting_hint, self.company.l10n_do_fiscal_setup_accounting_fix),
+            (checklist.l10n_do_fiscal_setup_accounting_hint, checklist.l10n_do_fiscal_setup_accounting_fix),
             (
                 "Odoo can't record your purchases yet. Ask your accountant to review the chart of accounts.",
                 "settings",
@@ -283,15 +329,16 @@ class DominicanSetupTests(TransactionCase):
         self.company.income_account_id = False
         self.company.invalidate_recordset()
         self.assertEqual(
-            self.company.l10n_do_fiscal_setup_accounting_hint,
+            self._checklist().l10n_do_fiscal_setup_accounting_hint,
             "Odoo can't record your sales yet. Ask your accountant to review the chart of accounts.",
         )
         self.company.income_account_id = income_account
         expense_account = self.company.expense_account_id
         self.company.expense_account_id = False
         self.company.invalidate_recordset()
+        checklist = self._checklist()
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_accounting_hint, self.company.l10n_do_fiscal_setup_accounting_fix),
+            (checklist.l10n_do_fiscal_setup_accounting_hint, checklist.l10n_do_fiscal_setup_accounting_fix),
             (
                 "Odoo can't record your purchases yet. Ask your accountant to review the chart of accounts.",
                 "settings",
@@ -303,48 +350,75 @@ class DominicanSetupTests(TransactionCase):
         )
         journals.active = False
         self.company.invalidate_recordset()
+        checklist = self._checklist()
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_accounting_hint, self.company.l10n_do_fiscal_setup_accounting_fix),
+            (checklist.l10n_do_fiscal_setup_accounting_hint, checklist.l10n_do_fiscal_setup_accounting_fix),
             ("Odoo can't record card payments yet. Ask your accountant to review the card journal.", "journals"),
         )
 
     def test_an_owner_who_invoices_with_a_cedula_or_an_issued_rnc_numbers_invoices(self):
         # The DGII registers a Dominican individual under their cédula, so it is the issuer's RNC. It also issued
         # some RNCs that fail their check digit; the taxpayer lookup marks them.
-        partner = self.company.partner_id
-        partner.l10n_do_fiscal_tax_regime = "ordinary"
         for values, start in (
             ({"vat": "00113918205"}, 1),
             ({"vat": "131793917", "l10n_do_dgii_issued_exception": True}, 101),
         ):
             with self.subTest(vat=values["vat"]):
-                partner.write(values)
-                self.company.invalidate_recordset()
-                self.assertFalse(self.company.l10n_do_fiscal_setup_company_hint)
-
-                authorization = self._activate(
-                    self.env.ref("l10n_do_fiscal.b02_ncf"), sequence_start=start, sequence_end=start + 49
+                entity = self.env["res.company"].create(
+                    {
+                        "name": f"Owner {start}",
+                        "country_id": self.env.ref("base.do").id,
+                        "currency_id": self.env.ref("base.DOP").id,
+                    }
                 )
+                self.env.user.company_ids |= entity
+                self.env["account.chart.template"].try_loading("do", entity, install_demo=False)
+                record_ecf_only_date(entity)
+                entity.partner_id.write({"l10n_do_fiscal_tax_regime": "ordinary", **values})
+                self.assertFalse(self._checklist(entity).l10n_do_fiscal_setup_company_hint)
+
+                authorization = self.env["l10n_do_fiscal.ncf.authorization"].create(
+                    {
+                        "company_id": entity.id,
+                        "document_type_id": self.env.ref("l10n_do_fiscal.b02_ncf").id,
+                        "sequence_start": start,
+                        "sequence_end": start + 49,
+                        "authorized_on": "2026-01-01",
+                    }
+                )
+                authorization.action_activate()
                 self.assertEqual(authorization.issuer_rnc, values["vat"])
-                invoice = self._draft_invoice()
+                invoice = (
+                    self.env["account.move"]
+                    .with_company(entity)
+                    .create(
+                        {
+                            "move_type": "out_invoice",
+                            "company_id": entity.id,
+                            "partner_id": self.env["res.partner"].create({"name": "Cliente"}).id,
+                            "invoice_line_ids": [Command.create({"name": "Consultoría", "price_unit": 1000})],
+                        }
+                    )
+                )
                 invoice.action_post()
                 self.assertEqual(invoice._l10n_do_get_ncf(), f"B02{start:08d}")
-                authorization.action_suspend()
 
     def test_a_cedula_kept_only_as_the_cedula_identifier_is_asked_for_as_the_tax_id(self):
         # Invoices and the DGII reports print the company's tax ID, so the page asks for it there.
         self.company.partner_id.write({"additional_identifiers": {"DO_CEDULA": "00113918205"}})
         self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
-        self.assertEqual(self.company.l10n_do_fiscal_setup_company_hint, "Enter your company's RNC or your cédula.")
+        self.assertEqual(
+            self._checklist().l10n_do_fiscal_setup_company_hint, "Enter your company's RNC or your cédula."
+        )
 
     def test_ncf_readiness_does_not_consume_a_number(self):
         self._complete_company_details()
         authorization = self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
-        self.assertEqual(self.company.l10n_do_fiscal_setup_b02_state, "ready")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_b02_state, "ready")
         self.assertEqual(authorization.next_number, 1)
         authorization.action_suspend()
         self.company.invalidate_recordset()
-        self.assertEqual(self.company.l10n_do_fiscal_setup_b02_state, "missing")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_b02_state, "missing")
 
     def _draft_invoice(self):
         return self.env["account.move"].create(
@@ -367,8 +441,12 @@ class DominicanSetupTests(TransactionCase):
             },
         )
         self.assertEqual(
-            (alert["action"]["res_model"], alert["action"]["res_id"], alert["action"]["path"]),
-            ("res.company", self.company.id, "dominican-setup"),
+            (alert["action"]["res_model"], alert["action"]["path"]),
+            ("l10n_do_fiscal.setup.checklist", "dominican-setup"),
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(alert["action"]["res_id"]).company_id,
+            self.company,
         )
         # Only a user who can open the setup page is sent there.
         billing_user = new_test_user(
@@ -399,12 +477,12 @@ class DominicanSetupTests(TransactionCase):
 
         self._complete_company_details()
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
-        self.assertEqual(self.company.l10n_do_fiscal_setup_next_step, "done")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_next_step, "done")
         self.assertNotIn("l10n_do_fiscal_setup", invoice._get_alerts())
 
         invoice.action_post()
         self.company.partner_id.l10n_do_fiscal_tax_regime = False
-        self.assertEqual(self.company.l10n_do_fiscal_setup_next_step, "company")
+        self.assertEqual(self._checklist().l10n_do_fiscal_setup_next_step, "company")
         self.assertNotIn("l10n_do_fiscal_setup", invoice._get_alerts())
         # After the company's first invoice, posting refusals and their buttons say what is missing.
         self.assertNotIn("l10n_do_fiscal_setup", self._draft_invoice()._get_alerts())
@@ -467,7 +545,7 @@ class DominicanSetupTests(TransactionCase):
             self.env["account.journal"].search([("company_id", "=", branch.id), ("type", "in", ("cash", "bank"))])
         )
         self.assertRecordValues(
-            branch,
+            self._checklist(branch),
             [{"l10n_do_fiscal_setup_accounting_state": "ready", "l10n_do_fiscal_setup_accounting_fix": False}],
         )
 
@@ -493,8 +571,9 @@ class DominicanSetupTests(TransactionCase):
         )
         self.env.invalidate_all()
 
+        checklist = self._checklist()
         self.assertRecordValues(
-            self.company,
+            checklist,
             [
                 {
                     "l10n_do_fiscal_setup_next_step": "numbering",
@@ -503,7 +582,7 @@ class DominicanSetupTests(TransactionCase):
                 }
             ],
         )
-        self.assertIn("different copy of the Odoo database", self.company.l10n_do_fiscal_setup_numbering_hint)
+        self.assertIn("different copy of the Odoo database", checklist.l10n_do_fiscal_setup_numbering_hint)
 
     def test_ncfs_valid_through_today_in_santo_domingo_are_ready_that_evening_in_utc(self):
         self.env.user.tz = False
@@ -513,11 +592,11 @@ class DominicanSetupTests(TransactionCase):
         # 23:30 on the 14th in Santo Domingo, already the 15th in UTC.
         with freeze_time("2026-11-15 03:30:00"):
             self.company.invalidate_recordset()
-            self.assertEqual(self.company.l10n_do_fiscal_setup_b01_state, "ready")
+            self.assertEqual(self._checklist().l10n_do_fiscal_setup_b01_state, "ready")
 
     @freeze_time("2026-11-20 16:00:00")
     def test_the_setup_alert_and_the_date_alert_do_not_stack(self):
-        self.company.l10n_do_fiscal_ecf_only_from = False
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
         invoice = self._draft_invoice()
         self.assertTrue(invoice._l10n_do_fiscal_is_b_invoice())
         alerts = invoice._get_alerts()
@@ -562,34 +641,44 @@ class DominicanSetupTests(TransactionCase):
         self._complete_company_details()
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
         self.company.l10n_do_fiscal_ecf_only_from = False
-        self.assertEqual(self.company.l10n_do_fiscal_setup_next_step, "done")
+        checklist = self._checklist()
+        self.assertEqual(checklist.l10n_do_fiscal_setup_next_step, "done")
+        self.assertEqual(checklist.l10n_do_fiscal_setup_ecf_only, "No e-CF only date recorded")
+        self.assertEqual(checklist.l10n_do_fiscal_setup_ready_message, "Your company is ready to invoice")
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
         self.assertEqual(
-            self.company.l10n_do_fiscal_setup_ready_message,
+            self._checklist().l10n_do_fiscal_setup_ready_message,
             "Your company can invoice with B-series NCFs through 11/14/2026. From 11/15/2026, you will need "
             "electronic invoices.",
         )
         with freeze_time("2026-11-20 16:00:00"):
-            self.company.write(
-                {"l10n_do_fiscal_contingency_start": "2026-11-19", "l10n_do_fiscal_contingency_reference": "OFV total"}
+            self.env["l10n_do_fiscal.contingency"].create(
+                {
+                    "company_id": self.company.id,
+                    "contingency_type": "b_series_15d",
+                    "date_start": "2026-11-19",
+                    "authority_reference": "OFV total",
+                }
             )
-            self.assertEqual(
-                self.company.l10n_do_fiscal_setup_ready_message,
-                "Your company can invoice with B-series NCFs through 12/03/2026. From 12/04/2026, you will need "
-                "electronic invoices.",
-            )
+            # During a post-cutover contingency, the end date is shown once in ecf_only (not repeated in ready banner).
+            self.assertIn("December 3, 2026", self._checklist().l10n_do_fiscal_setup_ecf_only)
+            self.assertEqual(self._checklist().l10n_do_fiscal_setup_ready_message, "Your company is ready to invoice")
 
     @freeze_time("2026-11-20 16:00:00")
     def test_after_the_e_cf_only_date_the_ncfs_point_to_electronic_invoicing(self):
         self._complete_company_details()
         self._activate(self.env.ref("l10n_do_fiscal.b02_ncf"))
         self.company.l10n_do_fiscal_ecf_only_from = False
-        self.assertTrue(self.company.l10n_do_fiscal_setup_b_series_refused)
-        self.assertEqual(self.company.l10n_do_fiscal_setup_b02_state, "ready")
+        self.assertFalse(self._checklist().l10n_do_fiscal_setup_b_series_refused)
+        self.company.l10n_do_fiscal_ecf_only_from = date(2026, 11, 15)
+        checklist = self._checklist()
+        self.assertTrue(checklist.l10n_do_fiscal_setup_b_series_refused)
+        self.assertEqual(checklist.l10n_do_fiscal_setup_b02_state, "ready")
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_numbering_state, self.company.l10n_do_fiscal_setup_numbering_hint),
+            (checklist.l10n_do_fiscal_setup_numbering_state, checklist.l10n_do_fiscal_setup_numbering_hint),
             ("missing", "To invoice, connect an electronic invoicing service."),
         )
-        self.assertEqual(self.company.l10n_do_fiscal_setup_next_step, "numbering")
+        self.assertEqual(checklist.l10n_do_fiscal_setup_next_step, "numbering")
 
 
 @tagged("post_install", "-at_install")
@@ -742,5 +831,8 @@ class DominicanSetupTourTests(HttpCase):
             "l10n_do_fiscal_draft_alert_records_a_contingency",
             login="admin",
         )
-        self.assertEqual(self.company.l10n_do_fiscal_contingency_start, self.company._l10n_do_fiscal_today())
+        self.assertEqual(
+            self.company._l10n_do_fiscal_contingency_days()[0],
+            self.company._l10n_do_fiscal_today(),
+        )
         self.assertEqual((invoice.state, invoice._l10n_do_get_ncf()), ("posted", "B0100000001"))

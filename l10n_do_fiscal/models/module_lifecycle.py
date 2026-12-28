@@ -1,7 +1,7 @@
 from odoo import api, models
 from odoo.exceptions import UserError
 
-from .account_tax import DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS
+from .account_tax import DO_PROFESSIONAL_ISR_TAG_XMLID
 
 _AUTHORIZATION_MODEL = "l10n_do_fiscal.ncf.authorization"
 _NUMBER_MODEL = "l10n_do_fiscal.ncf.number"
@@ -25,9 +25,16 @@ class IrModuleModule(models.Model):
             return True
         if self.env[_NUMBER_MODEL].sudo().search_count([], limit=1):
             return True
-        payment_withholding = [
-            ("l10n_do_tax_classification", "in", sorted(DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS))
-        ]
+        fees_tag = self.env.ref(DO_PROFESSIONAL_ISR_TAG_XMLID, raise_if_not_found=False)
+        payment_withholding = [("l10n_do_fiscal_withholding_itbis_tax_id", "!=", False)]
+        if fees_tag:
+            payment_withholding = [
+                "|",
+                ("l10n_do_fiscal_withholding_itbis_tax_id", "!=", False),
+                "&",
+                ("is_withholding_tax", "=", True),
+                ("repartition_line_ids.tag_ids", "in", fees_tag.ids),
+            ]
         if (
             self.env["account.move.line"]
             .sudo()

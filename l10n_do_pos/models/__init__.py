@@ -11,6 +11,7 @@ from . import (
     pos_config,
     pos_document_type,
     pos_order,
+    pos_payment_method,
     pos_session,
     res_company,
     res_config_settings,

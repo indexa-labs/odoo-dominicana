@@ -1,0 +1,22 @@
+@media (max-width: 575.98px) {
+    .dgii_declaration_form .o_notebook_headers {
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+
+        .nav-tabs {
+            flex-wrap: nowrap;
+            width: max-content;
+            min-width: 100%;
+
+            .nav-item {
+                flex: 0 0 auto;
+            }
+
+            .nav-link {
+                white-space: nowrap;
+            }
+        }
+    }
+}

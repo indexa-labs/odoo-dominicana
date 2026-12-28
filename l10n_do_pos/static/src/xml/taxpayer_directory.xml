@@ -29,8 +29,8 @@
                             </span>
                             <span t-if="this.isL10nDoInactive(taxpayer.dgii_status)" class="badge text-bg-warning" t-out="taxpayer.dgii_status"/>
                             <span class="ms-auto text-nowrap">
-                                <t t-if="taxpayer.partner_id">Choose customer</t>
-                                <t t-else="">Add customer</t>
+                                <t t-if="taxpayer.partner_id">Select</t>
+                                <t t-else="">Add</t>
                             </span>
                         </button>
                     </t>

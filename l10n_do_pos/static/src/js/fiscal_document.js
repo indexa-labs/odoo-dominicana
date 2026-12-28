@@ -21,6 +21,9 @@ const DOCUMENT_NAMES = {
     B01: _t("Factura de Crédito Fiscal"),
     B02: _t("Factura de Consumo"),
     B04: _t("Nota de Crédito"),
+    B14: _t("Comprobante para Regímenes Especiales"),
+    B15: _t("Comprobante Gubernamental"),
+    B16: _t("Comprobante para Exportaciones"),
     E31: _t("Factura de Crédito Fiscal"),
     E32: _t("Factura de Consumo"),
     E44: _t("Comprobante para Regímenes Especiales"),
@@ -83,7 +86,11 @@ patch(PosStore.prototype, {
         const finalConsumer = order.isL10nDoFinalConsumer();
         this.dialog.add(
             AlertDialog,
-            { title: _t("Customer details needed"), body: issue },
+            {
+                title: _t("Customer details needed"),
+                body: issue,
+                confirmLabel: finalConsumer ? _t("Choose customer") : _t("Edit customer"),
+            },
             { onClose: () => (finalConsumer ? this.selectPartner(order) : this.editPartner(order.getPartner())) }
         );
         return false;
@@ -248,10 +255,10 @@ patch(PosOrder.prototype, {
         }
         if (
             prefix === "B02" &&
-            !partner?.l10n_do_tax_id_valid &&
-            this.currency.round(this.priceIncl) >= this.config._l10n_do_consumer_identity_threshold
+            !partner?.l10n_do_consumer_id_valid &&
+            this.currency.round(this.priceExcl) >= this.config._l10n_do_consumer_identity_threshold
         ) {
-            return _t("For sales of RD$ 250,000.00 or more, add the customer's RNC or cédula.");
+            return _t("For sales of RD$ 250,000.00 or more before taxes, add the customer's RNC, cédula, or passport.");
         }
         return false;
     },

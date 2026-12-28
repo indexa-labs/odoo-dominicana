@@ -1,16 +1,13 @@
 from datetime import date, timedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import format_date
 
-from .res_partner import LOOKUP_FIELDS
+from .res_partner import LOOKUP_FIELDS, _compact_tax_id
 
 # A contingency without e-CF lasts at most 15 calendar days (Decreto 587-24, art. 40); its start day is the first.
 CONTINGENCY_CALENDAR_DAYS = 15
-# The DGII's extension for small, micro, and unclassified taxpayers ends on 15 November 2026 (DGII notice of
-# 26 August 2026), the latest date it has published. A company without a date of its own uses it.
-DGII_ECF_ONLY_FROM = date(2026, 11, 15)
 
 INCOME_TYPES = [
     ("01", "Operating income (non-financial)"),
@@ -20,28 +17,6 @@ INCOME_TYPES = [
     ("05", "Income from sale of depreciable assets"),
     ("06", "Other income"),
 ]
-SETUP_STATES = [("ready", "Ready"), ("missing", "Missing")]
-SETUP_FIELDS = (
-    "l10n_do_fiscal_setup_identity",
-    "l10n_do_fiscal_setup_ecf_only",
-    "l10n_do_fiscal_setup_company_state",
-    "l10n_do_fiscal_setup_company_hint",
-    "l10n_do_fiscal_setup_accounting_state",
-    "l10n_do_fiscal_setup_accounting_hint",
-    "l10n_do_fiscal_setup_accounting_fix",
-    "l10n_do_fiscal_setup_numbering_state",
-    "l10n_do_fiscal_setup_numbering_hint",
-    "l10n_do_fiscal_setup_numbering_blocked",
-    "l10n_do_fiscal_setup_b01_state",
-    "l10n_do_fiscal_setup_b02_state",
-    "l10n_do_fiscal_setup_b_series_refused",
-    "l10n_do_fiscal_setup_has_authorizations",
-    "l10n_do_fiscal_setup_next_step",
-    "l10n_do_fiscal_setup_ready_message",
-)
-# The setup page's title replaces the company's name in its breadcrumb. A `show_` key does not reach the actions
-# the page opens (CTX_KEY_REGEX in the web client's action service), so other screens keep the company's name.
-SETUP_TITLE_CONTEXT_KEY = "show_l10n_do_fiscal_setup_title"
 
 
 class ResCompany(models.Model):
@@ -96,14 +71,6 @@ class ResCompany(models.Model):
     )
 
     l10n_do_fiscal_ecf_only_from = fields.Date(string="e-CF only from")
-    l10n_do_fiscal_contingency_start = fields.Date(
-        string="Contingency start",
-        help="The day the company declared, in the Oficina Virtual, that it cannot issue e-CF.",
-    )
-    l10n_do_fiscal_contingency_reference = fields.Char(
-        string="Oficina Virtual reference",
-        help="Identifies the declaration in the Oficina Virtual's contingency history.",
-    )
 
     l10n_do_fiscal_unclassified_tax_count = fields.Integer(
         string="Sales Taxes to Classify",
@@ -118,74 +85,158 @@ class ResCompany(models.Model):
     l10n_do_dgii_payment_regime_differs = fields.Boolean(related="partner_id.l10n_do_dgii_payment_regime_differs")
     l10n_do_dgii_issued_exception = fields.Boolean(related="partner_id.l10n_do_dgii_issued_exception")
     l10n_do_dgii_electronic_issuer = fields.Boolean(related="partner_id.l10n_do_dgii_electronic_issuer")
+    l10n_do_tax_unit_company_id = fields.Many2one(
+        "res.company",
+        string="Tax Filing Unit Company",
+        compute="_compute_l10n_do_tax_unit_company_id",
+        help="Nearest ancestor company carrying its own Dominican RNC or cédula, owning shared B-series NCFs and declarations.",
+    )
+    l10n_do_tax_unit_name = fields.Char(
+        string="Tax Filing Unit",
+        compute="_compute_l10n_do_tax_unit_company_id",
+    )
+    l10n_do_is_tax_unit_branch = fields.Boolean(
+        string="Tax Unit Branch",
+        compute="_compute_l10n_do_tax_unit_company_id",
+    )
+    l10n_do_effective_ecf_only_from = fields.Date(
+        string="Effective e-CF only from",
+        compute="_compute_l10n_do_effective_tax_unit_policy",
+    )
+    l10n_do_effective_tax_regime = fields.Selection(
+        [("ordinary", "Ordinary regime"), ("rst", "Simplified Tax Regime (RST)"), ("other", "Other regime")],
+        string="Effective Tax Regime",
+        compute="_compute_l10n_do_effective_tax_unit_policy",
+    )
 
-    l10n_do_fiscal_issues_ecf = fields.Boolean(string="Issues e-CF", compute="_compute_l10n_do_fiscal_issues_ecf")
-    l10n_do_fiscal_setup_identity = fields.Char(string="Company and RNC", compute="_compute_l10n_do_fiscal_setup")
-    l10n_do_fiscal_setup_ecf_only = fields.Char(
-        string="Electronic invoices only", compute="_compute_l10n_do_fiscal_setup"
+    @api.depends(
+        "parent_id",
+        "vat",
+        "partner_id.vat",
+        "l10n_do_fiscal_ecf_only_from",
+        "partner_id.l10n_do_fiscal_tax_regime",
     )
-    l10n_do_fiscal_setup_company_state = fields.Selection(
-        SETUP_STATES, string="Company details status", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_company_hint = fields.Char(
-        string="What the company details lack", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_accounting_state = fields.Selection(
-        SETUP_STATES, string="Accounting status", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_accounting_hint = fields.Char(
-        string="What the accounting lacks", compute="_compute_l10n_do_fiscal_setup"
-    )
-    # "tax", "settings", or "journals": the window that fixes the accounting's first problem.
-    l10n_do_fiscal_setup_accounting_fix = fields.Char(string="Accounting fix", compute="_compute_l10n_do_fiscal_setup")
-    l10n_do_fiscal_setup_numbering_state = fields.Selection(
-        SETUP_STATES, string="B-series NCF status", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_numbering_hint = fields.Char(
-        string="What the B-series NCFs lack", compute="_compute_l10n_do_fiscal_setup"
-    )
-    # The authorizations cannot number for a reason that adding NCFs does not fix, which the hint gives.
-    l10n_do_fiscal_setup_numbering_blocked = fields.Boolean(
-        string="B-series NCFs blocked", compute="_compute_l10n_do_fiscal_setup"
-    )
-    # A business that sells only to consumers needs no Factura de Crédito Fiscal NCFs.
-    l10n_do_fiscal_setup_b01_state = fields.Selection(
-        [*SETUP_STATES, ("optional", "Optional")],
-        string="Factura de Crédito Fiscal NCF status",
-        compute="_compute_l10n_do_fiscal_setup",
-    )
-    l10n_do_fiscal_setup_b02_state = fields.Selection(
-        SETUP_STATES, string="Factura de Consumo NCF status", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_b_series_refused = fields.Boolean(
-        string="B-series refused today", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_has_authorizations = fields.Boolean(
-        string="Has B-series NCFs", compute="_compute_l10n_do_fiscal_setup"
-    )
-    l10n_do_fiscal_setup_next_step = fields.Selection(
-        [
-            ("company", "Company Details"),
-            ("accounting", "Accounting"),
-            ("numbering", "B-Series NCFs"),
-            ("done", "Ready"),
-        ],
-        string="Next setup step",
-        compute="_compute_l10n_do_fiscal_setup",
-    )
-    l10n_do_fiscal_setup_ready_message = fields.Char(
-        string="Ready to invoice message", compute="_compute_l10n_do_fiscal_setup"
-    )
+    def _compute_l10n_do_effective_tax_unit_policy(self):
+        for company in self:
+            company.l10n_do_effective_ecf_only_from = company._l10n_do_fiscal_ecf_only_date()
+            company.l10n_do_effective_tax_regime = company._l10n_do_tax_unit_tax_regime()
+
+    @api.depends("parent_id", "vat", "partner_id.vat", "partner_id.l10n_do_dgii_issued_exception")
+    def _compute_l10n_do_tax_unit_company_id(self):
+        for company in self:
+            anchor_id = company._l10n_do_tax_unit_anchor_id()
+            company.l10n_do_tax_unit_company_id = anchor_id
+            company.l10n_do_tax_unit_name = company._l10n_do_tax_unit_anchor_name()
+            company.l10n_do_is_tax_unit_branch = anchor_id != company.id
+
+    def _l10n_do_tax_unit_company(self):
+        """Return the highest consecutive ancestor carrying this company's Dominican domestic tax ID, or root_id."""
+        self.ensure_one()
+        chain = self.sudo().parent_ids[::-1]
+        anchor = None
+        target_rnc = ""
+        for company in chain:
+            rnc = company.partner_id._l10n_do_valid_domestic_tax_id()
+            if not target_rnc:
+                if rnc:
+                    target_rnc = rnc
+                    anchor = company
+            elif rnc == target_rnc:
+                anchor = company
+            elif rnc:
+                break
+        return self.browse((anchor or self.sudo().root_id).id)
+
+    def _l10n_do_tax_unit_anchor_id(self):
+        """Return the Tax-Unit Anchor company ID as a plain int without leaking elevated recordsets."""
+        self.ensure_one()
+        return self._l10n_do_tax_unit_company().id
+
+    def _l10n_do_tax_unit_anchor_name(self):
+        """Return the Tax-Unit Anchor company's name as a plain string via narrow sudo() scalar read."""
+        self.ensure_one()
+        anchor_id = self._l10n_do_tax_unit_anchor_id()
+        return self.env["res.company"].sudo().browse(anchor_id).name or ""
+
+    def _l10n_do_tax_unit_company_groups(self):
+        """Return ``(active_unit_ids, archived_unit_ids)`` for this company's Tax Unit via narrow sudo()."""
+        self.ensure_one()
+        anchor_id = self._l10n_do_tax_unit_anchor_id()
+        candidates = (
+            self.env["res.company"].sudo().with_context(active_test=False).search([("id", "child_of", anchor_id)])
+        )
+        active_ids = []
+        archived_ids = []
+        for company in candidates:
+            if company._l10n_do_tax_unit_anchor_id() != anchor_id:
+                continue
+            if company.active:
+                active_ids.append(company.id)
+            else:
+                archived_ids.append(company.id)
+        return active_ids, archived_ids
+
+    def _l10n_do_tax_unit_company_ids(self, include_archived=True):
+        """Return all company IDs belonging to this company's Tax Unit as plain ints."""
+        active_ids, archived_ids = self._l10n_do_tax_unit_company_groups()
+        return [*active_ids, *archived_ids] if include_archived else active_ids
+
+    def _l10n_do_tax_unit_companies(self):
+        """Return all active and archived companies in the same database whose Tax-Unit Anchor equals this company's Anchor."""
+        self.ensure_one()
+        return self.browse(self._l10n_do_tax_unit_company_ids())
+
+    def _l10n_do_tax_unit_rnc_info(self):
+        """Return ``(fiscal_country_code, partner_country_code, raw_vat, valid_rnc)`` for the Tax-Unit Anchor."""
+        self.ensure_one()
+        anchor = self.env["res.company"].sudo().browse(self._l10n_do_tax_unit_anchor_id())
+        partner = anchor.partner_id
+        return (
+            anchor.account_fiscal_country_id.code or "",
+            partner.country_id.code or "",
+            partner.vat or "",
+            partner._l10n_do_valid_domestic_tax_id() or "",
+        )
+
+    def _l10n_do_tax_unit_tax_regime(self):
+        """Return the Tax-Unit Anchor's confirmed Dominican tax regime as a scalar string or False."""
+        self.ensure_one()
+        anchor = self.env["res.company"].sudo().browse(self._l10n_do_tax_unit_anchor_id())
+        return anchor.partner_id.l10n_do_fiscal_tax_regime or False
+
+    def _l10n_do_check_rnc_immutability(self, new_vat):
+        """Block changing a Tax-Unit Anchor's RNC once active or used B-series NCF authorizations exist."""
+        Authorization = self.env["l10n_do_fiscal.ncf.authorization"].sudo()
+        new_compact = _compact_tax_id(new_vat)
+        for company in self:
+            if company.account_fiscal_country_id.code != "DO":
+                continue
+            current_compact = _compact_tax_id(company.vat)
+            if not current_compact or current_compact == new_compact:
+                continue
+            if Authorization.search_count(
+                [("company_id", "=", company.id), ("state", "in", ("active", "exhausted", "suspended"))],
+                limit=1,
+            ):
+                raise UserError(
+                    self.env._(
+                        "The RNC of %(company)s cannot be changed while B-series NCF authorizations exist for it. "
+                        "Create a new company record for a different legal entity.",
+                        company=company.name,
+                    )
+                )
 
     def _l10n_do_fiscal_unclassified_taxes(self):
-        """Return the company's sales taxes that have no DGII classification, leaving out the chart's own taxes."""
+        """Return the company's sales taxes that have no e-CF indicator or additional tax code."""
         self.ensure_one()
         domain = [
             ("company_id", "=", self.id),
             ("type_tax_use", "=", "sale"),
             ("amount_type", "!=", "group"),
             ("amount", ">=", 0),
-            ("l10n_do_tax_classification", "=", False),
+            ("is_withholding_tax", "=", False),
+            ("l10n_do_invoicing_indicator", "=", False),
+            ("l10n_do_additional_tax_code", "=", False),
         ]
         if self.chart_template == "do":
             chart_taxes = (
@@ -230,9 +281,23 @@ class ResCompany(models.Model):
 
     def write(self, vals):
         vals = dict(vals)
+        if "vat" in vals:
+            self._l10n_do_check_rnc_immutability(vals["vat"])
         if lookup := self._l10n_do_pop_lookup(vals):
             self.partner_id.write(lookup)
-        return super().write(vals)
+        result = super().write(vals)
+        if {"l10n_do_fiscal_ecf_only_from", "l10n_do_fiscal_tax_regime"}.intersection(vals):
+            for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
+                if company._l10n_do_tax_unit_anchor_id() != company.id:
+                    raise UserError(
+                        self.env._(
+                            "%(branch)s shares its Tax Filing Unit with %(anchor)s. "
+                            "Update the e-CF cutoff and tax regime on %(anchor)s instead.",
+                            branch=company.name,
+                            anchor=company._l10n_do_tax_unit_anchor_name(),
+                        )
+                    )
+        return result
 
     @api.model
     def _l10n_do_pop_lookup(self, vals):
@@ -279,20 +344,40 @@ class ResCompany(models.Model):
         return today if not soft else min(today, fields.Date.context_today(self))
 
     def _l10n_do_fiscal_ecf_only_date(self):
-        """The date from which the company issues only e-CF: its own, or the DGII's general date."""
+        """The date from which the company's Tax-Unit Anchor issues only e-CF, or False when none is recorded."""
         self.ensure_one()
-        return self.l10n_do_fiscal_ecf_only_from or DGII_ECF_ONLY_FROM
+        anchor = self.env["res.company"].sudo().browse(self._l10n_do_tax_unit_anchor_id())
+        return anchor.l10n_do_fiscal_ecf_only_from or False
 
-    def _l10n_do_fiscal_contingency_days(self):
-        """The first and last day of the company's recorded contingency, or (False, False) without one.
+    def _l10n_do_fiscal_contingency_days(self, target_date=None):
+        """The first and last day of the Tax-Unit Anchor's active ``b_series_15d`` contingency for ``target_date``.
 
-        A contingency counts only with the reference that identifies its declaration.
+        Prefers an active contingency covering ``target_date``; otherwise falls back only to the latest already-started
+        active contingency so future scheduled contingencies never hide an active window.
         """
         self.ensure_one()
-        start = (self.l10n_do_fiscal_contingency_reference or "").strip() and self.l10n_do_fiscal_contingency_start
-        if not start:
-            return False, False
-        return start, start + timedelta(days=CONTINGENCY_CALENDAR_DAYS - 1)
+        target_date = target_date or self._l10n_do_fiscal_today()
+        anchor_id = self._l10n_do_tax_unit_anchor_id()
+        Contingency = self.env["l10n_do_fiscal.contingency"].sudo()
+        base_domain = [
+            ("company_id", "=", anchor_id),
+            ("contingency_type", "=", "b_series_15d"),
+            ("state", "=", "active"),
+            ("authority_reference", "!=", False),
+        ]
+        covering = Contingency.search(
+            [*base_domain, ("date_start", "<=", target_date), ("date_end", ">=", target_date)],
+            order="date_start desc, id desc",
+            limit=1,
+        )
+        record = covering or Contingency.search(
+            [*base_domain, ("date_start", "<=", target_date)],
+            order="date_end desc, id desc",
+            limit=1,
+        )
+        if record and (record.authority_reference or "").strip() and record.date_start and record.date_end:
+            return record.date_start, record.date_end
+        return False, False
 
     def _l10n_do_fiscal_b_series_refusal(self, document_date=None, numbered_on=None):
         """Return why this company cannot number a B-series document, or False when it can.
@@ -302,11 +387,13 @@ class ResCompany(models.Model):
         """
         self.ensure_one()
         ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
+        if not ecf_only_from:
+            return False
         numbered_on = numbered_on or self._l10n_do_fiscal_today()
         days = {numbered_on, document_date or numbered_on}
         if max(days) < ecf_only_from:
             return False
-        start, end = self._l10n_do_fiscal_contingency_days()
+        start, end = self._l10n_do_fiscal_contingency_days(numbered_on)
         if start and all(start <= day <= end for day in days):
             return False
         if start and start <= numbered_on <= end:
@@ -349,10 +436,13 @@ class ResCompany(models.Model):
         if self._l10n_do_fiscal_b_series_refusal():
             return False
         ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
-        start, end = self._l10n_do_fiscal_contingency_days()
-        if self._l10n_do_fiscal_today() >= ecf_only_from:
-            return end
-        # Days before the date are allowed, and a contingency that starts by then carries on past it.
+        if not ecf_only_from:
+            return date.max
+        today = self._l10n_do_fiscal_today()
+        if today >= ecf_only_from:
+            return self._l10n_do_fiscal_contingency_days(today)[1]
+        # Days before the date are allowed, and a contingency covering ecf_only_from carries on past it.
+        start, end = self._l10n_do_fiscal_contingency_days(ecf_only_from)
         if start and start <= ecf_only_from <= end:
             return end
         return ecf_only_from - timedelta(days=1)
@@ -362,92 +452,6 @@ class ResCompany(models.Model):
         self.ensure_one()
         return False
 
-    def _compute_l10n_do_fiscal_issues_ecf(self):
-        for company in self:
-            company.l10n_do_fiscal_issues_ecf = company._l10n_do_fiscal_issues_ecf()
-
-    @api.depends_context(SETUP_TITLE_CONTEXT_KEY)
-    def _compute_display_name(self):
-        if not self.env.context.get(SETUP_TITLE_CONTEXT_KEY):
-            return super()._compute_display_name()
-        for company in self:
-            company.display_name = self.env._("Set Up Your Company to Invoice")
-        return None
-
-    @api.depends(
-        "account_fiscal_country_id",
-        "name",
-        "vat",
-        "partner_id.vat",
-        "partner_id.l10n_do_fiscal_tax_regime",
-        "account_sale_tax_id",
-        "account_purchase_tax_id",
-        "l10n_do_fiscal_ecf_only_from",
-        "l10n_do_fiscal_contingency_start",
-        "l10n_do_fiscal_contingency_reference",
-        "l10n_do_fiscal_issues_ecf",
-    )
-    def _compute_l10n_do_fiscal_setup(self):
-        Authorization = self.env["l10n_do_fiscal.ncf.authorization"]
-        for company in self:
-            if company.account_fiscal_country_id.code != "DO":
-                company.update(dict.fromkeys(SETUP_FIELDS, False))
-                continue
-            company_hint = company._l10n_do_fiscal_setup_company_hint()
-            accounting_fix, accounting_hint = company._l10n_do_fiscal_setup_accounting_problem()
-            (b01_ready, b01_blocker), (b02_ready, b02_blocker) = (
-                company._l10n_do_fiscal_setup_can_number(self.env.ref(xmlid))
-                for xmlid in ("l10n_do_fiscal.b01_ncf", "l10n_do_fiscal.b02_ncf")
-            )
-            blocker = b02_blocker or b01_blocker
-            refused = bool(company._l10n_do_fiscal_b_series_refusal())
-            if company_hint:
-                numbering_hint = self.env._("Complete your company details first.")
-            elif refused:
-                numbering_hint = self.env._("To invoice, connect an electronic invoicing service.")
-            # Every sale to a customer without an RNC takes a Factura de Consumo.
-            elif blocker:
-                numbering_hint = blocker
-            elif not b02_ready:
-                numbering_hint = self.env._("Add the NCFs the DGII authorized for you.")
-            else:
-                numbering_hint = False
-            if company_hint:
-                next_step = "company"
-            elif accounting_hint:
-                next_step = "accounting"
-            # A company that issues e-CF uses B-series NCFs only during a contingency, so it can invoice without them.
-            elif numbering_hint and not company._l10n_do_fiscal_issues_ecf():
-                next_step = "numbering"
-            else:
-                next_step = "done"
-            rnc = company.partner_id.commercial_partner_id._l10n_do_domestic_tax_id()
-            company.update(
-                {
-                    "l10n_do_fiscal_setup_identity": " · ".join(filter(None, (company.name, rnc))),
-                    "l10n_do_fiscal_setup_ecf_only": company._l10n_do_fiscal_setup_ecf_only_line(),
-                    "l10n_do_fiscal_setup_company_state": "missing" if company_hint else "ready",
-                    "l10n_do_fiscal_setup_company_hint": company_hint,
-                    "l10n_do_fiscal_setup_accounting_state": "missing" if accounting_hint else "ready",
-                    "l10n_do_fiscal_setup_accounting_hint": accounting_hint,
-                    "l10n_do_fiscal_setup_accounting_fix": accounting_fix,
-                    "l10n_do_fiscal_setup_numbering_state": "missing" if numbering_hint else "ready",
-                    "l10n_do_fiscal_setup_numbering_hint": numbering_hint,
-                    "l10n_do_fiscal_setup_numbering_blocked": bool(blocker),
-                    "l10n_do_fiscal_setup_b01_state": (
-                        "ready" if b01_ready else "optional" if b02_ready else "missing"
-                    ),
-                    "l10n_do_fiscal_setup_b02_state": "ready" if b02_ready else "missing",
-                    "l10n_do_fiscal_setup_b_series_refused": refused,
-                    "l10n_do_fiscal_setup_has_authorizations": bool(
-                        Authorization.sudo().search_count([("company_id", "=", company.id)], limit=1)
-                    ),
-                    "l10n_do_fiscal_setup_next_step": next_step,
-                    "l10n_do_fiscal_setup_ready_message": next_step == "done"
-                    and company._l10n_do_fiscal_setup_ready_message(),
-                }
-            )
-
     def _l10n_do_fiscal_setup_leads_past_refusal(self):
         """Whether the setup page has a step that ends a refusal of B-series numbering after the e-CF only date.
 
@@ -456,126 +460,10 @@ class ResCompany(models.Model):
         self.ensure_one()
         return False
 
-    def _l10n_do_fiscal_setup_company_hint(self):
-        """Say what the company details lack to number fiscal documents, or False."""
+    def _l10n_do_fiscal_setup_checklist(self):
+        """Return an in-memory setup checklist record for this company."""
         self.ensure_one()
-        try:
-            self.env["l10n_do_fiscal.ncf.authorization"]._validated_company_rnc(self)
-        except (UserError, RedirectWarning):
-            return self.env._("Enter your company's RNC or your cédula.")
-        if self.name in (False, "", "My Company", self.env._("My Company")):
-            return self.env._("Enter your company's name as the DGII has it.")
-        if not self.partner_id.l10n_do_fiscal_tax_regime:
-            return self.env._("Choose your company's tax regime.")
-        return False
-
-    def _l10n_do_fiscal_setup_accounting_problem(self):
-        """Return the window that fixes the first thing keeping Odoo from recording a sale, a purchase, or a
-        payment, and what to tell the owner about it, or (False, False).
-        """
-        self.ensure_one()
-        Journal = self.env["account.journal"]
-        # A branch records its sales and payments in its parent company's journals.
-        journals = Journal.search(Journal._check_company_domain(self))
-        product_accounts = self.env["product.template"].with_company(self).new({})._get_product_accounts()
-        partner = self.partner_id.with_company(self)
-        sale_hint = self.env._("Odoo can't record your sales yet. Ask your accountant to review the chart of accounts.")
-        sale_tax_hint = self.env._("Choose the ITBIS you charge on your sales.")
-        purchase_hint = self.env._(
-            "Odoo can't record your purchases yet. Ask your accountant to review the chart of accounts."
-        )
-        purchase_tax_hint = self.env._("Choose the ITBIS you pay on your purchases.")
-        for journal_type, product_account, partner_account, tax, hint, tax_hint in (
-            ("sale", "income", "property_account_receivable_id", self.account_sale_tax_id, sale_hint, sale_tax_hint),
-            (
-                "purchase",
-                "expense",
-                "property_account_payable_id",
-                self.account_purchase_tax_id,
-                purchase_hint,
-                purchase_tax_hint,
-            ),
-        ):
-            # Odoo opens a new invoice or bill in the first journal of its type.
-            journal = journals.filtered_domain([("type", "=", journal_type)])[:1]
-            if (
-                not journal.l10n_latam_use_documents
-                or not journal.default_account_id
-                or not product_accounts[product_account]
-                or not partner[partner_account]
-            ):
-                return "settings", hint
-            if not tax.active or tax.company_id not in self.parent_ids:
-                return "tax", tax_hint
-        cash_hint = self.env._("Odoo can't record cash payments yet. Ask your accountant to review the cash journal.")
-        bank_hint = self.env._(
-            "Odoo can't record transfer payments yet. Ask your accountant to review the transfer journal."
-        )
-        card_hint = self.env._("Odoo can't record card payments yet. Ask your accountant to review the card journal.")
-        for payment_form, hint in (("cash", cash_hint), ("bank", bank_hint), ("card", card_hint)):
-            payment_journals = journals.filtered_domain(
-                [("type", "in", ("cash", "bank")), ("l10n_do_payment_form", "=", payment_form)]
-            )
-            if not any(
-                journal.default_account_id and journal.inbound_payment_method_line_ids.payment_account_id
-                for journal in payment_journals
-            ):
-                return "journals", hint
-        return False, False
-
-    def _l10n_do_fiscal_setup_can_number(self, document_type):
-        """Whether an active authorization can number a document of this type dated today, without taking a number.
-
-        Return the pair (can number, why not): the reason only when adding NCFs cannot fix it.
-        """
-        self.ensure_one()
-        try:
-            # Like numbering, on the Dominican day.
-            self.env["l10n_do_fiscal.ncf.authorization"]._l10n_do_fiscal_check_numbering(
-                self, document_type, self._l10n_do_fiscal_today()
-            )
-        except RedirectWarning:
-            return False, False
-        except UserError as error:
-            return False, error.args[0]
-        return True, False
-
-    def _l10n_do_fiscal_setup_ready_message(self):
-        """Say that the company can invoice and, while it invoices with B-series NCFs, through which day."""
-        self.ensure_one()
-        through = not self._l10n_do_fiscal_issues_ecf() and self._l10n_do_fiscal_b_series_allowed_through()
-        if not through:
-            return self.env._("Your company is ready to invoice")
-        return self.env._(
-            "Your company can invoice with B-series NCFs through %(date)s. From %(next)s, you will need electronic "
-            "invoices.",
-            date=format_date(self.env, through),
-            next=format_date(self.env, through + timedelta(days=1)),
-        )
-
-    def _l10n_do_fiscal_setup_ecf_only_line(self):
-        """Say from when the company issues only e-CF, and until when it can use B-series NCFs."""
-        self.ensure_one()
-        ecf_only_from = self._l10n_do_fiscal_ecf_only_date()
-        date = format_date(self.env, ecf_only_from, date_format="long")
-        if self._l10n_do_fiscal_b_series_refusal():
-            return self.env._(
-                "Since %(date)s, you can only issue electronic invoices. You can use B-series NCFs only during a "
-                "contingency you declared to the DGII.",
-                date=date,
-            )
-        if self._l10n_do_fiscal_today() >= ecf_only_from:
-            return self.env._(
-                "Since %(date)s, you can only issue electronic invoices. Because of your contingency, you can use "
-                "B-series NCFs until %(end)s.",
-                date=date,
-                end=format_date(self.env, self._l10n_do_fiscal_contingency_days()[1], date_format="long"),
-            )
-        if self.l10n_do_fiscal_ecf_only_from:
-            return self.env._("From %(date)s, you can only issue electronic invoices", date=date)
-        return self.env._(
-            "From %(date)s, the DGII's date for most companies, you can only issue electronic invoices", date=date
-        )
+        return self.env["l10n_do_fiscal.setup.checklist"].new({"company_id": self.id})
 
     @api.model
     def _l10n_do_fiscal_setup_allowed(self):
@@ -595,15 +483,16 @@ class ResCompany(models.Model):
             )
         if self.account_fiscal_country_id.code != "DO":
             raise UserError(self.env._("Choose a company with Dominican Republic as its fiscal country."))
+        checklist = self.env["l10n_do_fiscal.setup.checklist"].create({"company_id": self.id})
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("Set Up Your Company to Invoice"),
-            "res_model": "res.company",
-            "res_id": self.id,
+            "res_model": "l10n_do_fiscal.setup.checklist",
+            "res_id": checklist.id,
             "views": [(self.env.ref("l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup").id, "form")],
             "target": "current",
             "path": "dominican-setup",
-            "context": {SETUP_TITLE_CONTEXT_KEY: True},
+            "context": {"default_company_id": self.id},
         }
 
     def action_l10n_do_fiscal_setup_company(self):

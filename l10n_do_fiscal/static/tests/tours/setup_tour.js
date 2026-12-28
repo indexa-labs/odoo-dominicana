@@ -49,18 +49,13 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_setup_new_owner", {
             run: "click",
         },
         {
-            content: "open the tax regimes",
-            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] .o_select_menu_toggler",
-            run: "click",
-        },
-        {
             content: "choose the ordinary regime",
-            trigger: ".o-dropdown--menu .o_select_menu_item:contains('Ordinary regime')",
+            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] .o_selection_badge:contains('Ordinary regime')",
             run: "click",
         },
         {
             content: "the tax regime is chosen",
-            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] input:value(Ordinary regime)",
+            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] .o_selection_badge.active:contains('Ordinary regime')",
         },
         {
             content: "type the company's RNC",
@@ -104,8 +99,8 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_setup_new_owner", {
             run: "click",
         },
         {
-            content: "a Factura de Consumo range has no expiry date",
-            trigger: ".modal:not(:has(.o_field_widget[name='valid_through'])) .o_field_widget[name='authorized_on'] input",
+            content: "enter the authorization date of the Factura de Consumo range",
+            trigger: ".modal:has(.o_field_widget[name='valid_through']) .o_field_widget[name='authorized_on'] input",
             run: "edit 10/01/2026 && press Enter",
         },
         {
@@ -133,7 +128,7 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_setup_new_owner", {
         },
         {
             content: "confirm that the range cannot change afterward",
-            trigger: ".o_dialog:last:contains('change the range or the dates') .modal-footer button.btn-primary",
+            trigger: ".o_dialog:last:contains('The range and dates cannot be changed afterward') .modal-footer button.btn-primary",
             run: "click",
         },
         {
@@ -265,7 +260,7 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_refused_invoice_adds_ncf
         },
         {
             content: "confirm that the range cannot change afterward",
-            trigger: ".o_dialog:last:contains('change the range or the dates') .modal-footer button.btn-primary",
+            trigger: ".o_dialog:last:contains('The range and dates cannot be changed afterward') .modal-footer button.btn-primary",
             run: "click",
         },
         {
@@ -294,7 +289,7 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_refused_invoice_adds_ncf
         },
         {
             content: "confirm again",
-            trigger: ".o_dialog:last:contains('change the range or the dates') .modal-footer button.btn-primary",
+            trigger: ".o_dialog:last:contains('The range and dates cannot be changed afterward') .modal-footer button.btn-primary",
             run: "click",
         },
         {

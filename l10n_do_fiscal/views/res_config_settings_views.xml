@@ -31,12 +31,12 @@
                     </setting>
                     <setting id="l10n_do_fiscal_unclassified_taxes"
                              string="Sales Taxes to Classify"
-                             help="Without a DGII classification, the DGII reports place a sales tax by its tax group."
+                             help="Without an e-CF invoicing indicator, the DGII reports place a sales tax by its tax group."
                              invisible="l10n_do_fiscal_unclassified_tax_count == 0">
                         <div class="content-group">
                             <div class="text-muted">
                                 <field name="l10n_do_fiscal_unclassified_tax_count" readonly="1" class="d-inline"/>
-                                sales taxes have no DGII classification.
+                                sales taxes have no e-CF invoicing indicator.
                             </div>
                             <button name="action_l10n_do_fiscal_classify_taxes" type="object" string="Classify Taxes"
                                     class="btn-link" icon="oi-arrow-right" noSaveDialog="true"/>

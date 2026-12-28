@@ -1,5 +1,6 @@
 from datetime import date
 
+from lxml import etree
 from odoo import Command
 from odoo.exceptions import RedirectWarning, UserError
 from odoo.tests import Form
@@ -98,7 +99,7 @@ class FirstInvoiceTests(TransactionCase):
         # The issuer's name is printed even when the company has no logo.
         self.assertRegex(html, r'name="l10n_do_fiscal_issuer"[^>]*>\s*<strong[^>]*>Colmado Nuevo</strong>')
 
-    def test_changing_to_a_non_expiring_authorization_clears_the_expiry(self):
+    def test_b02_and_b04_authorizations_keep_valid_through(self):
         self.company.vat = RNC
         for xmlid in ("b02_ncf", "b04_ncf"):
             with self.subTest(document_type=xmlid):
@@ -109,8 +110,83 @@ class FirstInvoiceTests(TransactionCase):
                     form.authorized_on = "2026-10-01"
                     form.valid_through = "2027-12-31"
                     form.document_type_id = self.env.ref(f"l10n_do_fiscal.{xmlid}")
-                    self.assertFalse(form.valid_through)
-                self.assertFalse(form.record.valid_through)
+                    self.assertEqual(form.valid_through, "2027-12-31")
+                self.assertEqual(form.record.valid_through, date(2027, 12, 31))
+
+    def test_move_form_exposes_void_fiscal_number_button_for_managers(self):
+        arch = etree.fromstring(self.env["account.move"].get_view(self.env.ref("account.view_move_form").id)["arch"])
+        action_id = str(self.env.ref("l10n_do_fiscal.action_ncf_annulment").id)
+        buttons = arch.xpath(f"//header//button[@name='{action_id}']")
+        self.assertEqual(len(buttons), 1)
+        self.assertEqual(buttons[0].get("string"), "Void Fiscal Number")
+        self.assertEqual(len(arch.xpath("//div[@name='l10n_do_fiscal_ncf_annulled_banner']")), 1)
+        self.assertTrue(arch.xpath("//widget[@name='web_ribbon'][@title='Voided']"))
+        self.assertFalse(arch.xpath("//field[@name='l10n_do_fiscal_ncf_state'][@widget='badge']"))
+        cancel_fields = arch.xpath("//field[@name='l10n_do_fiscal_cancellation_type']")
+        self.assertEqual(len(cancel_fields), 1)
+        self.assertIn("l10n_do_fiscal_ncf_number_ids", cancel_fields[0].get("invisible") or "")
+        self.assertEqual(
+            self.env["account.move"]._fields["l10n_do_fiscal_ncf_state"].string,
+            "Fiscal Number Status",
+        )
+
+    def test_voided_invoice_hides_send_button_and_blocks_credit_and_debit_notes(self):
+        self.company.vat = RNC
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        auth = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": b01.id,
+                "sequence_start": 1,
+                "sequence_end": 10,
+                "authorized_on": "2026-10-01",
+                "valid_through": "2027-12-31",
+            }
+        )
+        auth.action_activate()
+        invoice = self._invoice()
+        invoice.action_post()
+        self.assertTrue(invoice.display_send_button)
+
+        wizard = self.env["l10n_do_fiscal.ncf.annulment"].create(
+            {
+                "mode": "invoice",
+                "move_id": invoice.id,
+                "annulled_on": date(2026, 10, 18),
+                "annulment_reason": "04",
+            }
+        )
+        wizard.action_annul()
+        invoice.invalidate_recordset()
+        self.assertEqual(invoice.l10n_do_fiscal_ncf_state, "annulled")
+        self.assertEqual(invoice.l10n_do_fiscal_ncf_annulled_on, date(2026, 10, 18))
+        self.assertFalse(invoice.display_send_button)
+
+        # S2: neither a credit note nor a debit note may post against a voided invoice.
+        credit_note = invoice._reverse_moves(
+            [{"l10n_latam_document_type_id": self.env.ref("l10n_do_fiscal.b04_ncf").id}]
+        )
+        with self.assertRaisesRegex(UserError, "fiscal number was voided"):
+            credit_note.action_post()
+        debit_note = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": invoice.partner_id.id,
+                "debit_origin_id": invoice.id,
+                "invoice_date": date(2026, 10, 19),
+                "invoice_line_ids": [Command.create({"product_id": self.service.id, "price_unit": 100})],
+            }
+        )
+        with self.assertRaisesRegex(UserError, "fiscal number was voided"):
+            debit_note.action_post()
+
+        # F2: the void offsetting entry cannot be reversed or directly cancelled.
+        void_move = invoice.l10n_do_fiscal_ncf_number_id.void_move_id
+        self.assertTrue(void_move)
+        with self.assertRaisesRegex(UserError, "cannot be reversed"):
+            void_move._reverse_moves()
+        with self.assertRaisesRegex(UserError, "cannot be changed to draft or cancelled"):
+            void_move.write({"state": "cancel"})
 
     def test_registering_a_used_range_without_evidence_numbers_the_invoice_from_it(self):
         self.company.vat = RNC
@@ -141,8 +217,12 @@ class FirstInvoiceTests(TransactionCase):
         step = account_journal.AccountJournal._get_onboarding_action_data(journal)
         self.assertEqual(step["title"], "Set Up Your Company")
         self.assertEqual(
-            (step["action"]["res_model"], step["action"]["res_id"], step["action"]["target"], step["action"]["path"]),
-            ("res.company", self.company.id, "current", "dominican-setup"),
+            (step["action"]["res_model"], step["action"]["target"], step["action"]["path"]),
+            ("l10n_do_fiscal.setup.checklist", "current", "dominican-setup"),
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(step["action"]["res_id"]).company_id,
+            self.company,
         )
 
     def test_an_authorization_numbers_only_within_its_range_dates_and_database(self):

@@ -91,32 +91,32 @@ class ExistingDatabaseTests(TransactionCase):
         )
         entry.action_post()
         exempt = self.chart.ref("tax_0_sale")
-        exempt.l10n_do_tax_classification = "non_billable"
+        exempt.l10n_do_invoicing_indicator = "0"
         consumer = self.env["res.partner"].create({"name": "Cliente de mostrador", "company_id": self.company.id})
         self.company.l10n_do_final_consumer_partner_id = consumer
 
         self._install_add_on()
 
         self.assertFalse(sales.l10n_latam_use_documents)
-        self.assertEqual(exempt.l10n_do_tax_classification, "non_billable")
+        self.assertEqual(exempt.l10n_do_invoicing_indicator, "0")
         self.assertEqual(self.company.l10n_do_final_consumer_partner_id, consumer)
 
     def test_the_install_classifies_unclassified_chart_taxes_only(self):
         unclassified, reclassified, turned_into_sale = (
             self.chart.ref(xmlid) for xmlid in ("tax_18_sale", "tax_16_sale", "ret_100_tax_security")
         )
-        unclassified.l10n_do_tax_classification = False
-        reclassified.l10n_do_tax_classification = "exempt"
-        turned_into_sale.write({"l10n_do_tax_classification": False, "type_tax_use": "sale"})
+        unclassified.l10n_do_invoicing_indicator = False
+        reclassified.l10n_do_invoicing_indicator = "4"
+        turned_into_sale.write({"l10n_do_invoicing_indicator": False, "type_tax_use": "sale"})
 
         self._install_add_on()
 
         self.assertRecordValues(
             unclassified | reclassified | turned_into_sale,
             [
-                {"l10n_do_tax_classification": "itbis_18"},
-                {"l10n_do_tax_classification": "exempt"},
-                {"l10n_do_tax_classification": False},
+                {"l10n_do_invoicing_indicator": "1"},
+                {"l10n_do_invoicing_indicator": "4"},
+                {"l10n_do_invoicing_indicator": False},
             ],
         )
 
@@ -167,7 +167,13 @@ class ExistingDatabaseTests(TransactionCase):
         # As Odoo's l10n_do sets them up, before this add-on.
         group.children_tax_ids = goods | itbis | isr
         (itbis | isr).write(
-            {"l10n_do_tax_classification": False, "price_include_override": False, "is_base_affected": True}
+            {
+                "is_withholding_tax": False,
+                "l10n_do_fiscal_withholding_itbis_tax_id": False,
+                "l10n_do_invoicing_indicator": False,
+                "price_include_override": False,
+                "is_base_affected": True,
+            }
         )
 
         self.chart._l10n_do_fiscal_adopt_professional_services(self.company)

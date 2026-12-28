@@ -30,6 +30,66 @@
         <field name="active" eval="True"/>
         <field name="doc_code_prefix">B04</field>
     </record>
+    <record id="b11_ncf" model="l10n_latam.document.type">
+        <field name="sequence" eval="23"/>
+        <field name="code">11</field>
+        <field name="name">Comprobante de Compras</field>
+        <field name="name@es_419">Comprobante de Compras</field>
+        <field name="country_id" ref="base.do"/>
+        <field name="internal_type">invoice</field>
+        <field name="active" eval="True"/>
+        <field name="doc_code_prefix">B11</field>
+    </record>
+    <record id="b13_ncf" model="l10n_latam.document.type">
+        <field name="sequence" eval="24"/>
+        <field name="code">13</field>
+        <field name="name">Comprobante para Gastos Menores</field>
+        <field name="name@es_419">Comprobante para Gastos Menores</field>
+        <field name="country_id" ref="base.do"/>
+        <field name="internal_type">invoice</field>
+        <field name="active" eval="True"/>
+        <field name="doc_code_prefix">B13</field>
+    </record>
+    <record id="b14_ncf" model="l10n_latam.document.type">
+        <field name="sequence" eval="25"/>
+        <field name="code">14</field>
+        <field name="name">Comprobante para Regímenes Especiales</field>
+        <field name="name@es_419">Comprobante para Regímenes Especiales</field>
+        <field name="country_id" ref="base.do"/>
+        <field name="internal_type">invoice</field>
+        <field name="active" eval="True"/>
+        <field name="doc_code_prefix">B14</field>
+    </record>
+    <record id="b15_ncf" model="l10n_latam.document.type">
+        <field name="sequence" eval="26"/>
+        <field name="code">15</field>
+        <field name="name">Comprobante Gubernamental</field>
+        <field name="name@es_419">Comprobante Gubernamental</field>
+        <field name="country_id" ref="base.do"/>
+        <field name="internal_type">invoice</field>
+        <field name="active" eval="True"/>
+        <field name="doc_code_prefix">B15</field>
+    </record>
+    <record id="b16_ncf" model="l10n_latam.document.type">
+        <field name="sequence" eval="27"/>
+        <field name="code">16</field>
+        <field name="name">Comprobante para Exportaciones</field>
+        <field name="name@es_419">Comprobante para Exportaciones</field>
+        <field name="country_id" ref="base.do"/>
+        <field name="internal_type">invoice</field>
+        <field name="active" eval="True"/>
+        <field name="doc_code_prefix">B16</field>
+    </record>
+    <record id="b17_ncf" model="l10n_latam.document.type">
+        <field name="sequence" eval="28"/>
+        <field name="code">17</field>
+        <field name="name">Comprobante para Pagos al Exterior</field>
+        <field name="name@es_419">Comprobante para Pagos al Exterior</field>
+        <field name="country_id" ref="base.do"/>
+        <field name="internal_type">invoice</field>
+        <field name="active" eval="True"/>
+        <field name="doc_code_prefix">B17</field>
+    </record>
     <record id="l10n_do_document_type_e41" model="l10n_latam.document.type">
         <field name="sequence" eval="11"/>
         <field name="country_id" ref="base.do"/>

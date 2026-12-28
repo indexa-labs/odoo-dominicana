@@ -13,22 +13,18 @@ function dominicanToday() {
 registry.category("web_tour.tours").add("l10n_do_fiscal_setup_record_ecf_only_date", {
     steps: () => [
         {
+            content: "the setup page says no e-CF only date is recorded yet",
+            trigger: "div[name='l10n_do_fiscal_setup_ecf_only']:contains('No e-CF only date recorded')",
+        },
+        {
             content: "open the date and contingency from the setup page",
             trigger: "div[name='l10n_do_fiscal_setup_ecf_only'] button[name='action_l10n_do_fiscal_setup_ecf_contingency']",
             run: "click",
         },
         {
-            content: "the window shows the DGII's general date while the company has none",
-            trigger: ".modal .o_field_widget[name='general_ecf_only_from']:contains('11/15/2026')",
-        },
-        {
             content: "a Grande Local enters 1 November 2026",
             trigger: ".modal .o_field_widget[name='ecf_only_from'] input",
             run: "edit 11/01/2026 && press Enter",
-        },
-        {
-            content: "the general date hides once the company has its own",
-            trigger: ".modal:not(:has(.o_field_widget[name='general_ecf_only_from']))",
         },
         {
             content: "save the date",

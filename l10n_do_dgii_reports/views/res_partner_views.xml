@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_l10n_do_609" model="ir.ui.view">
+        <field name="name">res.partner.form.l10n.do.609</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="l10n_do_609" string="Foreign Payments" invisible="not l10n_do_show_609_fields">
+                    <field name="l10n_do_show_609_fields" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="l10n_do_609_is_related_party"/>
+                            <field name="l10n_do_609_default_service_type" widget="filterable_selection"/>
+                            <field name="l10n_do_609_default_service_detail" widget="filterable_selection"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

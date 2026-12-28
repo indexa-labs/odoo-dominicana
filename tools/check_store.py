@@ -11,9 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 LOCALIZATION_MODULES = (
     "l10n_do_fiscal",
+    "l10n_do_dgii_reports",
+    "l10n_do_dgii_reports_enterprise",
     "l10n_do_pos",
     "l10n_do_pos_self_order",
-    "l10n_do_fiscal_reports",
 )
 
 EXPECTED_SUPPORT_EMAIL = "hello@indexa.do"

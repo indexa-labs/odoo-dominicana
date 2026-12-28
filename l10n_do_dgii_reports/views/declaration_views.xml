@@ -1,0 +1,550 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dgii_line_606_list" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.line_606.list</field>
+        <field name="model">l10n_do_dgii_reports.line_606</field>
+        <field name="arch" type="xml">
+            <list string="606 Lines" create="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="move_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="tax_id"/>
+                <field name="id_type" optional="hide"/>
+                <field name="purchase_type"/>
+                <field name="ncf"/>
+                <field name="modified_ncf" optional="show"/>
+                <field name="invoice_date"/>
+                <field name="payment_date"/>
+                <field name="service_amount" sum="Services"/>
+                <field name="good_amount" sum="Goods"/>
+                <field name="total_amount" sum="Total"/>
+                <field name="itbis_invoiced" sum="ITBIS"/>
+                <field name="itbis_withheld" sum="ITBIS WH"/>
+                <field name="itbis_proportionality" optional="hide" sum="Proportionality"/>
+                <field name="itbis_cost" optional="hide" sum="Cost"/>
+                <field name="itbis_advance" optional="hide" sum="Advance"/>
+                <field name="isr_type" optional="show"/>
+                <field name="isr_withheld" sum="ISR WH"/>
+                <field name="isc_amount" optional="hide" sum="ISC"/>
+                <field name="other_tax_amount" optional="hide" sum="Other"/>
+                <field name="legal_tip_amount" optional="hide" sum="Tip"/>
+                <field name="payment_form"/>
+                <field name="is_resend" optional="show"/>
+                <field name="is_foreign_voucher" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dgii_line_607_list" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.line_607.list</field>
+        <field name="model">l10n_do_dgii_reports.line_607</field>
+        <field name="arch" type="xml">
+            <list string="607 Lines" create="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="move_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="buyer_id"/>
+                <field name="id_type" optional="hide"/>
+                <field name="ncf"/>
+                <field name="modified_ncf" optional="show"/>
+                <field name="income_type"/>
+                <field name="invoice_date"/>
+                <field name="withholding_date" optional="show"/>
+                <field name="untaxed_amount" sum="Untaxed"/>
+                <field name="itbis_amount" sum="ITBIS"/>
+                <field name="itbis_withheld" sum="ITBIS WH"/>
+                <field name="isr_withheld" sum="ISR WH"/>
+                <field name="isc_amount" optional="hide" sum="ISC"/>
+                <field name="other_tax_amount" optional="hide" sum="Other"/>
+                <field name="legal_tip_amount" optional="hide" sum="Tip"/>
+                <field name="cash_amount" optional="hide"/>
+                <field name="bank_amount" optional="hide"/>
+                <field name="card_amount" optional="hide"/>
+                <field name="credit_amount" optional="hide"/>
+                <field name="gift_amount" optional="hide"/>
+                <field name="barter_amount" optional="hide"/>
+                <field name="other_amount" optional="hide"/>
+                <field name="is_resend" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dgii_line_608_list" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.line_608.list</field>
+        <field name="model">l10n_do_dgii_reports.line_608</field>
+        <field name="arch" type="xml">
+            <list string="608 Lines" create="0" delete="0">
+                <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="ncf_number_id" optional="hide"/>
+                <field name="move_id" optional="show"/>
+                <field name="ncf"/>
+                <field name="annulled_on"/>
+                <field name="annulment_reason"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dgii_line_609_list" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.line_609.list</field>
+        <field name="model">l10n_do_dgii_reports.line_609</field>
+        <field name="arch" type="xml">
+            <list string="609 Lines" create="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="move_id" optional="show"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="partner_name"/>
+                <field name="tax_id_type" optional="hide"/>
+                <field name="tax_id"/>
+                <field name="country_code"/>
+                <field name="service_type"/>
+                <field name="service_detail" optional="show"/>
+                <field name="is_related_party" optional="show"/>
+                <field name="document_number"/>
+                <field name="invoice_date"/>
+                <field name="untaxed_amount" sum="Invoiced"/>
+                <field name="withholding_date"/>
+                <field name="presumed_income" sum="Presumed Income"/>
+                <field name="isr_withheld" sum="ISR WH"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dgii_return_line_list" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.return_line.list</field>
+        <field name="model">l10n_do_dgii_reports.return_line</field>
+        <field name="arch" type="xml">
+            <list string="Return Boxes"
+                  create="0"
+                  delete="0"
+                  decoration-bf="engine == 'aggregation'"
+                  decoration-muted="engine == 'custom' and not amount">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="is_editable" column_invisible="1"/>
+                <field name="engine" column_invisible="1"/>
+                <field name="report_code" readonly="1" optional="hide"/>
+                <field name="section_name" readonly="1" optional="hide"/>
+                <field name="schedule_label" readonly="1"/>
+                <field name="box_number" readonly="1"/>
+                <field name="code" readonly="1" optional="hide"/>
+                <field name="name" readonly="1"/>
+                <field name="amount" readonly="1"/>
+                <field name="copy_amount" widget="dgii_copy_clipboard" options="{'label_field': 'name'}" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dgii_declaration_list" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.declaration.list</field>
+        <field name="model">l10n_do_dgii_reports.declaration</field>
+        <field name="arch" type="xml">
+            <list string="DGII Declarations" default_order="period_code desc, due_date asc, id desc">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="period_code"/>
+                <field name="declaration_type"/>
+                <field name="revision" optional="hide"/>
+                <field name="due_date" widget="relative_date"/>
+                <field name="row_count"/>
+                <field name="is_zero_filing" optional="show"/>
+                <field name="source_drifted"
+                       string="Source Changed"
+                       widget="badge"
+                       decoration-warning="source_drifted"
+                       optional="show"/>
+                <field name="state"
+                       widget="badge"
+                       decoration-success="state == 'filed'"
+                       decoration-info="state == 'ready'"
+                       decoration-warning="state == 'amended'"
+                       decoration-muted="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dgii_declaration_search" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.declaration.search</field>
+        <field name="model">l10n_do_dgii_reports.declaration</field>
+        <field name="arch" type="xml">
+            <search string="DGII Declarations">
+                <field name="name"/>
+                <field name="period_code"/>
+                <field name="company_id"/>
+                <field name="dgii_receipt_number"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="ready" string="Ready" domain="[('state', '=', 'ready')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <filter name="amended" string="Amended" domain="[('state', '=', 'amended')]"/>
+                <separator/>
+                <filter name="type_ir17" string="IR-17 &amp; R9C" domain="[('declaration_type', '=', 'ir17')]"/>
+                <filter name="type_606" string="Purchases (606)" domain="[('declaration_type', '=', '606')]"/>
+                <filter name="type_607" string="Sales (607)" domain="[('declaration_type', '=', '607')]"/>
+                <filter name="type_608" string="Voided Numbers (608)" domain="[('declaration_type', '=', '608')]"/>
+                <filter name="type_609" string="Foreign Payments (609)" domain="[('declaration_type', '=', '609')]"/>
+                <filter name="type_it1" string="IT-1 &amp; Anexo A" domain="[('declaration_type', '=', 'it1')]"/>
+                <group>
+                    <filter name="group_period" string="Period" context="{'group_by': 'period_code'}"/>
+                    <filter name="group_type" string="Declaration" context="{'group_by': 'declaration_type'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_company" string="Tax Filing Unit" context="{'group_by': 'company_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_dgii_declaration_form" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.declaration.form</field>
+        <field name="model">l10n_do_dgii_reports.declaration</field>
+        <field name="arch" type="xml">
+            <form string="DGII Declaration" class="dgii_declaration_form">
+                <header>
+                    <button name="action_generate"
+                            type="object"
+                            string="Generate"
+                            class="btn-primary"
+                            invisible="state != 'draft'"
+                            data-hotkey="g"/>
+                    <button name="action_open_file_wizard"
+                            type="object"
+                            string="Mark as Filed"
+                            class="btn-primary"
+                            invisible="state != 'ready' or has_blocking_errors or filing_obligation == 'not_due'"
+                            data-hotkey="f"/>
+                    <button name="action_generate"
+                            type="object"
+                            string="Regenerate"
+                            class="btn-primary"
+                            invisible="state != 'ready' or not has_blocking_errors"
+                            data-hotkey="g"/>
+                    <button name="action_generate"
+                            type="object"
+                            string="Regenerate"
+                            class="btn-secondary"
+                            invisible="state != 'ready' or has_blocking_errors"/>
+                    <button name="action_create_amendment"
+                            type="object"
+                            string="Create Amendment"
+                            class="btn-primary"
+                            confirm="Create a new draft revision to amend this filed declaration?"
+                            invisible="state != 'filed' or not source_drifted"/>
+                    <button name="action_create_amendment"
+                            type="object"
+                            string="Create Amendment"
+                            class="btn-secondary"
+                            confirm="Create a new draft revision to amend this filed declaration?"
+                            invisible="state != 'filed' or source_drifted"/>
+                    <button name="action_download_txt"
+                            type="object"
+                            string="Download TXT"
+                            class="btn-secondary"
+                            invisible="declaration_type not in ('606', '607', '608', '609') or state == 'draft' or not attachment_id or filing_obligation == 'not_due'"/>
+                    <button name="action_download_ir6_csv"
+                            type="object"
+                            string="Download IR-6 CSV"
+                            class="btn-secondary"
+                            invisible="declaration_type != 'ir17' or state == 'draft' or not ir6_attachment_id"/>
+                    <button name="action_record_remittance"
+                            type="object"
+                            string="Record Payment to DGII"
+                            class="btn-secondary"
+                            invisible="state != 'filed' or declaration_type not in ('ir17', 'it1') or remitted_on"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,ready,filed"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="has_actionable_errors" invisible="1"/>
+                    <field name="has_blocking_errors" invisible="1"/>
+                    <field name="has_box32_warning" invisible="1"/>
+                    <field name="is_zero_filing" invisible="1"/>
+                    <field name="filing_obligation" invisible="1"/>
+                    <field name="attachment_id" invisible="1"/>
+                    <field name="ir6_attachment_id" invisible="1"/>
+                    <field name="csmr_count" invisible="1"/>
+                    <field name="source_drifted" invisible="1"/>
+                    <field name="date_from" invisible="1"/>
+                    <field name="date_to" invisible="1"/>
+                    <field name="period_year" invisible="1"/>
+                    <field name="period_month" invisible="1"/>
+
+                    <field name="actionable_errors"
+                           class="o_field_html w-100"
+                           widget="actionable_errors"
+                           invisible="not has_actionable_errors"/>
+
+                    <div class="alert alert-warning" role="alert" invisible="not source_drifted">
+                        Posted documents or payments in this period changed after generation.
+                        <span invisible="state != 'ready'"> Regenerate before filing.</span>
+                        <span invisible="state != 'filed'"> Create an amendment if a corrected filing is needed.</span>
+                    </div>
+
+                    <div class="alert alert-warning" role="alert" invisible="not has_box32_warning">
+                        <field name="box32_warning_message" nolabel="1"/>
+                    </div>
+
+                    <div class="alert alert-info" role="alert" invisible="not evaluator_warnings or (has_box32_warning and evaluator_warnings == box32_warning_message)">
+                        <field name="evaluator_warnings" nolabel="1"/>
+                    </div>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="state == 'draft' or declaration_type != '607' or row_count != 0 or csmr_count == 0">
+                        No detail rows require a TXT file. Enter the 13-field Consumer Summary directly in the Oficina Virtual.
+                    </div>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="state == 'draft' or declaration_type not in ('606', '607') or row_count != 0 or (declaration_type == '607' and csmr_count &gt; 0)">
+                        No detail rows require a TXT file. Submit the zero-operation filing directly in the Oficina Virtual.
+                    </div>
+
+                    <div class="oe_title">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h1><field name="name" readonly="1"/></h1>
+                            <span class="badge text-bg-info" invisible="not is_zero_filing">Zero Filing (En Cero)</span>
+                            <span class="badge text-bg-secondary" invisible="filing_obligation != 'not_due'">Not Due</span>
+                        </div>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                            <field name="declaration_type" readonly="1"/>
+                            <field name="revision" readonly="1" invisible="revision == 1"/>
+                        </group>
+                        <group>
+                            <field name="period_code" readonly="1"/>
+                            <field name="due_date" widget="relative_date" readonly="1" invisible="state in ('filed', 'amended')"/>
+                            <field name="row_count" readonly="1"/>
+                            <field name="prior_declaration_id" readonly="1" invisible="not prior_declaration_id"/>
+                            <field name="superseded_by_id" readonly="1" invisible="not superseded_by_id"/>
+                        </group>
+                    </group>
+
+                    <group string="OFV Consumer Summary (All Facturas de Consumo)"
+                           invisible="declaration_type != '607' or state == 'draft'">
+                        <group>
+                            <field name="csmr_count_copy" string="Receipt Count" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_untaxed_copy" string="Untaxed Amount" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_itbis_copy" string="ITBIS Invoiced" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_isc_copy" string="ISC" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_other_tax_copy" string="Other Taxes" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_tip_copy" string="Legal Tip" widget="dgii_copy_clipboard" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="csmr_cash_copy" string="Cash" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_bank_copy" string="Bank Transfer" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_card_copy" string="Card" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_credit_copy" string="Credit" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_gift_copy" string="Gift Voucher" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_barter_copy" string="Barter" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_other_copy" string="Other Forms" widget="dgii_copy_clipboard" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Lines" name="tab_lines_606" invisible="declaration_type != '606'">
+                            <div class="mb-2" invisible="state == 'draft'">
+                                <button name="action_open_lines" type="object" string="View Lines" class="btn-secondary"/>
+                            </div>
+                            <field name="line_606_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                                    <field name="move_id" optional="show"/>
+                                    <field name="partner_id"/>
+                                    <field name="tax_id"/>
+                                    <field name="id_type" optional="hide"/>
+                                    <field name="purchase_type"/>
+                                    <field name="ncf"/>
+                                    <field name="modified_ncf" optional="show"/>
+                                    <field name="invoice_date"/>
+                                    <field name="payment_date"/>
+                                    <field name="service_amount" sum="Services"/>
+                                    <field name="good_amount" sum="Goods"/>
+                                    <field name="total_amount" sum="Total"/>
+                                    <field name="itbis_invoiced" sum="ITBIS"/>
+                                    <field name="itbis_withheld" sum="ITBIS WH"/>
+                                    <field name="itbis_proportionality" optional="hide" sum="Proportionality"/>
+                                    <field name="itbis_cost" optional="hide" sum="Cost"/>
+                                    <field name="itbis_advance" optional="hide" sum="Advance"/>
+                                    <field name="isr_type" optional="show"/>
+                                    <field name="isr_withheld" sum="ISR WH"/>
+                                    <field name="isc_amount" optional="hide" sum="ISC"/>
+                                    <field name="other_tax_amount" optional="hide" sum="Other"/>
+                                    <field name="legal_tip_amount" optional="hide" sum="Tip"/>
+                                    <field name="payment_form"/>
+                                    <field name="is_resend" optional="show"/>
+                                    <field name="is_foreign_voucher" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Lines" name="tab_lines_607" invisible="declaration_type != '607'">
+                            <div class="mb-2" invisible="state == 'draft'">
+                                <button name="action_open_lines" type="object" string="View Lines" class="btn-secondary"/>
+                            </div>
+                            <field name="line_607_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                                    <field name="move_id" optional="show"/>
+                                    <field name="partner_id"/>
+                                    <field name="buyer_id"/>
+                                    <field name="id_type" optional="hide"/>
+                                    <field name="ncf"/>
+                                    <field name="modified_ncf" optional="show"/>
+                                    <field name="income_type"/>
+                                    <field name="invoice_date"/>
+                                    <field name="withholding_date" optional="show"/>
+                                    <field name="untaxed_amount" sum="Untaxed"/>
+                                    <field name="itbis_amount" sum="ITBIS"/>
+                                    <field name="itbis_withheld" sum="ITBIS WH"/>
+                                    <field name="isr_withheld" sum="ISR WH"/>
+                                    <field name="isc_amount" optional="hide" sum="ISC"/>
+                                    <field name="other_tax_amount" optional="hide" sum="Other"/>
+                                    <field name="legal_tip_amount" optional="hide" sum="Tip"/>
+                                    <field name="cash_amount" optional="hide"/>
+                                    <field name="bank_amount" optional="hide"/>
+                                    <field name="card_amount" optional="hide"/>
+                                    <field name="credit_amount" optional="hide"/>
+                                    <field name="gift_amount" optional="hide"/>
+                                    <field name="barter_amount" optional="hide"/>
+                                    <field name="other_amount" optional="hide"/>
+                                    <field name="is_resend" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Lines" name="tab_lines_608" invisible="declaration_type != '608'">
+                            <div class="mb-2" invisible="state == 'draft'">
+                                <button name="action_open_lines" type="object" string="View Lines" class="btn-secondary"/>
+                            </div>
+                            <field name="line_608_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                                    <field name="ncf_number_id" optional="hide"/>
+                                    <field name="move_id" optional="show"/>
+                                    <field name="ncf"/>
+                                    <field name="annulled_on"/>
+                                    <field name="annulment_reason"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Lines" name="tab_lines_609" invisible="declaration_type != '609'">
+                            <div class="mb-2" invisible="state == 'draft'">
+                                <button name="action_open_lines" type="object" string="View Lines" class="btn-secondary"/>
+                            </div>
+                            <field name="line_609_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="source_company_id" groups="base.group_multi_company" optional="show"/>
+                                    <field name="move_id" optional="show"/>
+                                    <field name="partner_id" optional="hide"/>
+                                    <field name="partner_name"/>
+                                    <field name="tax_id_type" optional="hide"/>
+                                    <field name="tax_id"/>
+                                    <field name="country_code"/>
+                                    <field name="service_type"/>
+                                    <field name="service_detail" optional="show"/>
+                                    <field name="is_related_party" optional="show"/>
+                                    <field name="document_number"/>
+                                    <field name="invoice_date"/>
+                                    <field name="untaxed_amount" sum="Invoiced"/>
+                                    <field name="withholding_date"/>
+                                    <field name="presumed_income" sum="Presumed Income"/>
+                                    <field name="isr_withheld" sum="ISR WH"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Return Boxes" name="tab_return_boxes" invisible="declaration_type not in ('it1', 'ir17')">
+                            <div class="mb-2" invisible="state == 'draft'">
+                                <button name="action_open_lines" type="object" string="View Lines" class="btn-secondary"/>
+                            </div>
+                            <field name="return_line_ids" readonly="state in ('filed', 'amended')">
+                                <list editable="bottom"
+                                      create="0"
+                                      delete="0"
+                                      decoration-bf="engine == 'aggregation'"
+                                      decoration-muted="engine == 'custom' and not amount">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="is_editable" column_invisible="1"/>
+                                    <field name="engine" column_invisible="1"/>
+                                    <field name="report_code" readonly="1" optional="hide"/>
+                                    <field name="section_name" readonly="1" optional="hide"/>
+                                    <field name="schedule_label" readonly="1"/>
+                                    <field name="box_number" readonly="1"/>
+                                    <field name="code" readonly="1" optional="hide"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="amount" readonly="not is_editable"/>
+                                    <field name="copy_amount" widget="dgii_copy_clipboard" options="{'label_field': 'name'}" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Withholding Summary" name="tab_withholding_summary" invisible="declaration_type not in ('ir17', 'it1')">
+                            <div class="mb-2" invisible="not withholding_summary_ids">
+                                <button name="action_print_all_certificates"
+                                        type="object"
+                                        string="Print Art. 77 Certificates"
+                                        class="btn-secondary"/>
+                            </div>
+                            <field name="withholding_summary_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="partner_id"/>
+                                    <field name="partner_tax_id"/>
+                                    <field name="document_count"/>
+                                    <field name="base_amount" sum="Base"/>
+                                    <field name="itbis_withheld" sum="ITBIS WH"/>
+                                    <field name="isr_withheld" sum="ISR WH"/>
+                                    <field name="total_withheld" sum="Total WH"/>
+                                    <field name="certificate_state"
+                                           widget="badge"
+                                           decoration-warning="certificate_state == 'provisional'"
+                                           decoration-success="certificate_state == 'official'"/>
+                                    <button name="%(l10n_do_dgii_reports.action_report_carta_retencion)d"
+                                            type="action"
+                                            string="Print PDF"
+                                            class="btn-link"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Filing Evidence" name="tab_evidence" invisible="state not in ('filed', 'amended')">
+                            <group>
+                                <group>
+                                    <field name="dgii_receipt_number" readonly="1"/>
+                                    <field name="filed_on" widget="date" readonly="1"/>
+                                    <field name="remitted_on"
+                                           widget="date"
+                                           readonly="1"
+                                           invisible="declaration_type not in ('ir17', 'it1')"/>
+                                </group>
+                                <group>
+                                    <field name="evidence_filename" invisible="1"/>
+                                    <field name="evidence_file" widget="binary" filename="evidence_filename" readonly="1"/>
+                                    <field name="file_name" readonly="1" invisible="not file_name"/>
+                                    <field name="file_sha256" readonly="1" invisible="not file_sha256"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dgii_declarations" model="ir.actions.act_window">
+        <field name="name">Declarations</field>
+        <field name="res_model">l10n_do_dgii_reports.declaration</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_dgii_declaration_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No declarations generated yet</p>
+            <p>Open Monthly Close to generate and review your Dominican Republic tax obligations.</p>
+        </field>
+    </record>
+</odoo>

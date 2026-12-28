@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ncf_expiry_override_view_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.ncf.expiry.override.view.form</field>
+        <field name="model">l10n_do_fiscal.ncf.expiry.override</field>
+        <field name="arch" type="xml">
+            <form string="Record DGII Expiry Override">
+                <group>
+                    <group>
+                        <field name="authorization_id" options="{'no_open': True}"/>
+                        <field name="current_valid_through" options="{'numeric': true}"/>
+                        <field name="new_valid_through" required="1" options="{'numeric': true}"/>
+                    </group>
+                    <group>
+                        <field name="authority_reference" required="1"/>
+                        <field name="evidence_file" required="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Save Override" class="btn-primary"
+                            data-hotkey="q"/>
+                    <button special="cancel" string="Discard" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ncf_expiry_override" model="ir.actions.act_window">
+        <field name="name">Record DGII Expiry Override</field>
+        <field name="res_model">l10n_do_fiscal.ncf.expiry.override</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,0 +1,733 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_it1_main" model="account.report">
+        <field name="name">IT-1 - Declaración Jurada y/o Pago del ITBIS</field>
+        <field name="sequence" eval="15"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="column_ids">
+            <record id="report_it1_main_col_balance" model="account.report.column">
+                <field name="name">Balance</field>
+                <field name="expression_label">balance</field>
+                <field name="figure_type">monetary</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <!-- II. Ingresos por Operaciones -->
+            <record id="it1_sec_ii" model="account.report.line">
+                <field name="name">II. Ingresos por Operaciones</field>
+                <field name="sequence" eval="100"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_01" model="account.report.line">
+                        <field name="name">1. Total de Operaciones del Período (Anexo A Casilla 11)</field>
+                        <field name="code">IT1_01</field>
+                        <field name="sequence" eval="101"/>
+                        <field name="expression_ids">
+                            <record id="it1_01_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">ANEXO_A_11.balance</field>
+                                <field name="subformula">cross_report(l10n_do_dgii_reports.report_anexo_a)</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- II.A No Gravadas -->
+            <record id="it1_sec_iia" model="account.report.line">
+                <field name="name">II.A No Gravadas</field>
+                <field name="sequence" eval="200"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_02" model="account.report.line">
+                        <field name="name">2. Ingresos por Exportaciones de Bienes (Art. 342 CT)</field>
+                        <field name="code">IT1_02</field>
+                        <field name="sequence" eval="201"/>
+                        <field name="expression_ids">
+                            <record id="it1_02_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_exempt_bucket</field>
+                                <field name="subformula">export_goods</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_03" model="account.report.line">
+                        <field name="name">3. Ingresos por Exportaciones de Servicios (Art. 344 CT)</field>
+                        <field name="code">IT1_03</field>
+                        <field name="sequence" eval="202"/>
+                        <field name="expression_ids">
+                            <record id="it1_03_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_exempt_bucket</field>
+                                <field name="subformula">export_services</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_04" model="account.report.line">
+                        <field name="name">4. Ventas Locales de Bienes o Servicios Exentos (Art. 343 y 344 CT)</field>
+                        <field name="code">IT1_04</field>
+                        <field name="sequence" eval="203"/>
+                        <field name="expression_ids">
+                            <record id="it1_04_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_exempt_bucket</field>
+                                <field name="subformula">local_exempt</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_05" model="account.report.line">
+                        <field name="name">5. Ventas de Bienes o Servicios Exentos por Destino</field>
+                        <field name="code">IT1_05</field>
+                        <field name="sequence" eval="204"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_06" model="account.report.line">
+                        <field name="name">6. No Sujetas a ITBIS por Servicios de Construcción (Anexo A Casilla 38)</field>
+                        <field name="code">IT1_06</field>
+                        <field name="sequence" eval="205"/>
+                        <field name="expression_ids">
+                            <record id="it1_06_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">ANEXO_A_38.balance</field>
+                                <field name="subformula">cross_report(l10n_do_dgii_reports.report_anexo_a)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_07" model="account.report.line">
+                        <field name="name">7. No Sujetas a ITBIS por Comisiones (Anexo A Casilla 42)</field>
+                        <field name="code">IT1_07</field>
+                        <field name="sequence" eval="206"/>
+                        <field name="expression_ids">
+                            <record id="it1_07_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">ANEXO_A_42.balance</field>
+                                <field name="subformula">cross_report(l10n_do_dgii_reports.report_anexo_a)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_08" model="account.report.line">
+                        <field name="name">8. Ventas Locales de Bienes Exentos (Párrafos III y IV, Art. 343 CT)</field>
+                        <field name="code">IT1_08</field>
+                        <field name="sequence" eval="207"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_09" model="account.report.line">
+                        <field name="name">9. Total Ingresos por Operaciones No Gravadas (2+3+4+5+6+7+8)</field>
+                        <field name="code">IT1_09</field>
+                        <field name="sequence" eval="208"/>
+                        <field name="aggregation_formula">IT1_02.balance + IT1_03.balance + IT1_04.balance + IT1_05.balance + IT1_06.balance + IT1_07.balance + IT1_08.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- II.B Gravadas -->
+            <record id="it1_sec_iib" model="account.report.line">
+                <field name="name">II.B Gravadas</field>
+                <field name="sequence" eval="300"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_10" model="account.report.line">
+                        <field name="name">10. Total Ingresos por Operaciones Gravadas (1-9)</field>
+                        <field name="code">IT1_10</field>
+                        <field name="sequence" eval="301"/>
+                        <field name="expression_ids">
+                            <record id="it1_10_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_01.balance - IT1_09.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_11" model="account.report.line">
+                        <field name="name">11. Operaciones Gravadas al 18%</field>
+                        <field name="code">IT1_11</field>
+                        <field name="sequence" eval="302"/>
+                        <field name="expression_ids">
+                            <record id="it1_11_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_taxed_base</field>
+                                <field name="subformula">18</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_12" model="account.report.line">
+                        <field name="name">12. Operaciones Gravadas al 16%</field>
+                        <field name="code">IT1_12</field>
+                        <field name="sequence" eval="303"/>
+                        <field name="expression_ids">
+                            <record id="it1_12_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_taxed_base</field>
+                                <field name="subformula">16</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_13" model="account.report.line">
+                        <field name="name">13. Operaciones Gravadas al 9% (Ley No. 690-16)</field>
+                        <field name="code">IT1_13</field>
+                        <field name="sequence" eval="304"/>
+                        <field name="expression_ids">
+                            <record id="it1_13_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_taxed_base</field>
+                                <field name="subformula">9</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_14" model="account.report.line">
+                        <field name="name">14. Operaciones Gravadas al 8% (Ley No. 690-16)</field>
+                        <field name="code">IT1_14</field>
+                        <field name="sequence" eval="305"/>
+                        <field name="expression_ids">
+                            <record id="it1_14_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_taxed_base</field>
+                                <field name="subformula">8</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_15" model="account.report.line">
+                        <field name="name">15. Operaciones Gravadas por Ventas de Activos Depreciables</field>
+                        <field name="code">IT1_15</field>
+                        <field name="sequence" eval="306"/>
+                        <field name="tax_tags_formula">-base.depreciable</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- III. Liquidación -->
+            <record id="it1_sec_iii" model="account.report.line">
+                <field name="name">III. Liquidación</field>
+                <field name="sequence" eval="400"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_16" model="account.report.line">
+                        <field name="name">16. ITBIS Cobrado (18% de Casilla 11)</field>
+                        <field name="code">IT1_16</field>
+                        <field name="sequence" eval="401"/>
+                        <field name="expression_ids">
+                            <record id="it1_16_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_tax_charged</field>
+                                <field name="subformula">18</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_17" model="account.report.line">
+                        <field name="name">17. ITBIS Cobrado (16% de Casilla 12)</field>
+                        <field name="code">IT1_17</field>
+                        <field name="sequence" eval="402"/>
+                        <field name="expression_ids">
+                            <record id="it1_17_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_tax_charged</field>
+                                <field name="subformula">16</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_18" model="account.report.line">
+                        <field name="name">18. ITBIS Cobrado (9% de Casilla 13) (Ley No. 690-16)</field>
+                        <field name="code">IT1_18</field>
+                        <field name="sequence" eval="403"/>
+                        <field name="expression_ids">
+                            <record id="it1_18_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_tax_charged</field>
+                                <field name="subformula">9</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_19" model="account.report.line">
+                        <field name="name">19. ITBIS Cobrado (8% de Casilla 14) (Ley No. 690-16)</field>
+                        <field name="code">IT1_19</field>
+                        <field name="sequence" eval="404"/>
+                        <field name="expression_ids">
+                            <record id="it1_19_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_tax_charged</field>
+                                <field name="subformula">8</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_20" model="account.report.line">
+                        <field name="name">20. ITBIS Cobrado por Ventas de Activos Depreciables (18% de 15)</field>
+                        <field name="code">IT1_20</field>
+                        <field name="sequence" eval="405"/>
+                        <field name="aggregation_formula">IT1_15.balance * 0.18</field>
+                    </record>
+                    <record id="it1_21" model="account.report.line">
+                        <field name="name">21. Total ITBIS Cobrado (16+17+18+19+20)</field>
+                        <field name="code">IT1_21</field>
+                        <field name="sequence" eval="406"/>
+                        <field name="aggregation_formula">IT1_16.balance + IT1_17.balance + IT1_18.balance + IT1_19.balance + IT1_20.balance</field>
+                    </record>
+                    <record id="it1_22" model="account.report.line">
+                        <field name="name">22. ITBIS Pagado en Compras Locales (Anexo A Casilla 56)</field>
+                        <field name="code">IT1_22</field>
+                        <field name="sequence" eval="407"/>
+                        <field name="expression_ids">
+                            <record id="it1_22_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_deductible_bucket</field>
+                                <field name="subformula">goods</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_23" model="account.report.line">
+                        <field name="name">23. ITBIS Pagado por Servicios Deducibles (Anexo A Casilla 56)</field>
+                        <field name="code">IT1_23</field>
+                        <field name="sequence" eval="408"/>
+                        <field name="expression_ids">
+                            <record id="it1_23_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_deductible_bucket</field>
+                                <field name="subformula">services</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_24" model="account.report.line">
+                        <field name="name">24. ITBIS Pagado en Importaciones (Anexo A Casilla 56)</field>
+                        <field name="code">IT1_24</field>
+                        <field name="sequence" eval="409"/>
+                        <field name="expression_ids">
+                            <record id="it1_24_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_deductible_bucket</field>
+                                <field name="subformula">imports</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_25" model="account.report.line">
+                        <field name="name">25. Total ITBIS Deducible (22+23+24)</field>
+                        <field name="code">IT1_25</field>
+                        <field name="sequence" eval="410"/>
+                        <field name="aggregation_formula">IT1_22.balance + IT1_23.balance + IT1_24.balance</field>
+                    </record>
+                    <record id="it1_26" model="account.report.line">
+                        <field name="name">26. Impuesto a Pagar (Si 21-25 es Positivo)</field>
+                        <field name="code">IT1_26</field>
+                        <field name="sequence" eval="411"/>
+                        <field name="expression_ids">
+                            <record id="it1_26_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_21.balance - IT1_25.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_27" model="account.report.line">
+                        <field name="name">27. Saldo a Favor (Si 21-25 es Negativo)</field>
+                        <field name="code">IT1_27</field>
+                        <field name="sequence" eval="412"/>
+                        <field name="expression_ids">
+                            <record id="it1_27_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_25.balance - IT1_21.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_28" model="account.report.line">
+                        <field name="name">28. Saldos Compensables Autorizados (Otros Impuestos) y/o Reembolsos</field>
+                        <field name="code">IT1_28</field>
+                        <field name="sequence" eval="413"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_29" model="account.report.line">
+                        <field name="name">29. Saldo a Favor Anterior</field>
+                        <field name="code">IT1_29</field>
+                        <field name="sequence" eval="414"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_30" model="account.report.line">
+                        <field name="name">30. Total Pagos Computables por Retenciones (Anexo A Casilla 33)</field>
+                        <field name="code">IT1_30</field>
+                        <field name="sequence" eval="415"/>
+                        <field name="expression_ids">
+                            <record id="it1_30_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">ANEXO_A_33.balance</field>
+                                <field name="subformula">cross_report(l10n_do_dgii_reports.report_anexo_a)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_31" model="account.report.line">
+                        <field name="name">31. Otros Pagos Computables a Cuenta</field>
+                        <field name="code">IT1_31</field>
+                        <field name="sequence" eval="416"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_32" model="account.report.line">
+                        <field name="name">32. Compensaciones y/o Reembolsos Autorizados</field>
+                        <field name="code">IT1_32</field>
+                        <field name="sequence" eval="417"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_33" model="account.report.line">
+                        <field name="name">33. Diferencia a Pagar</field>
+                        <field name="code">IT1_33</field>
+                        <field name="sequence" eval="418"/>
+                        <field name="expression_ids">
+                            <record id="it1_33_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_26.balance - IT1_28.balance - IT1_29.balance - IT1_30.balance - IT1_31.balance + IT1_32.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_34" model="account.report.line">
+                        <field name="name">34. Nuevo Saldo a Favor</field>
+                        <field name="code">IT1_34</field>
+                        <field name="sequence" eval="419"/>
+                        <field name="expression_ids">
+                            <record id="it1_34_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_27.balance + IT1_28.balance + IT1_29.balance + IT1_30.balance + IT1_31.balance - IT1_32.balance - IT1_26.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- IV. Penalidades y V. Monto a Pagar -->
+            <record id="it1_sec_iv_v" model="account.report.line">
+                <field name="name">IV. Penalidades y V. Monto a Pagar</field>
+                <field name="sequence" eval="500"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_35" model="account.report.line">
+                        <field name="name">35. Recargos</field>
+                        <field name="code">IT1_35</field>
+                        <field name="sequence" eval="501"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_36" model="account.report.line">
+                        <field name="name">36. Interés Indemnizatorio</field>
+                        <field name="code">IT1_36</field>
+                        <field name="sequence" eval="502"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_37" model="account.report.line">
+                        <field name="name">37. Sanciones</field>
+                        <field name="code">IT1_37</field>
+                        <field name="sequence" eval="503"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_38" model="account.report.line">
+                        <field name="name">38. Total a Pagar (33+35+36+37)</field>
+                        <field name="code">IT1_38</field>
+                        <field name="sequence" eval="504"/>
+                        <field name="aggregation_formula">IT1_33.balance + IT1_35.balance + IT1_36.balance + IT1_37.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- A. ITBIS Retenido / Percibido (Boxes 39..68) -->
+            <record id="it1_sec_a" model="account.report.line">
+                <field name="name">A. ITBIS Retenido / ITBIS Percibido</field>
+                <field name="sequence" eval="600"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_39" model="account.report.line">
+                        <field name="name">39. Servicios Sujetos a Retención Personas Físicas</field>
+                        <field name="code">IT1_39</field>
+                        <field name="sequence" eval="601"/>
+                        <field name="expression_ids">
+                            <record id="it1_39_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_39</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_40" model="account.report.line">
+                        <field name="name">40. Servicios Sujetos a Retención Entidades No Lucrativas (Norma No. 01-11)</field>
+                        <field name="code">IT1_40</field>
+                        <field name="sequence" eval="602"/>
+                        <field name="expression_ids">
+                            <record id="it1_40_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_40</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_41" model="account.report.line">
+                        <field name="name">41. Total Servicios Sujetos a Retención Personas Físicas y No Lucrativas (39+40)</field>
+                        <field name="code">IT1_41</field>
+                        <field name="sequence" eval="603"/>
+                        <field name="aggregation_formula">IT1_39.balance + IT1_40.balance</field>
+                    </record>
+                    <record id="it1_42" model="account.report.line">
+                        <field name="name">42. Servicios Sujetos a Retención Sociedades (Norma No. 07-09)</field>
+                        <field name="code">IT1_42</field>
+                        <field name="sequence" eval="604"/>
+                        <field name="expression_ids">
+                            <record id="it1_42_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_42</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_43" model="account.report.line">
+                        <field name="name">43. Servicios Sujetos a Retención Sociedades (Norma No. 02-05 y 07-07)</field>
+                        <field name="code">IT1_43</field>
+                        <field name="sequence" eval="605"/>
+                        <field name="expression_ids">
+                            <record id="it1_43_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_43</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_44" model="account.report.line">
+                        <field name="name">44. Bienes o Servicios Sujetos a Retención RST (Gravados al 18%)</field>
+                        <field name="code">IT1_44</field>
+                        <field name="sequence" eval="606"/>
+                        <field name="expression_ids">
+                            <record id="it1_44_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_44</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_45" model="account.report.line">
+                        <field name="name">45. Bienes o Servicios Sujetos a Retención RST (Gravados al 16%)</field>
+                        <field name="code">IT1_45</field>
+                        <field name="sequence" eval="607"/>
+                        <field name="expression_ids">
+                            <record id="it1_45_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_45</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_46" model="account.report.line">
+                        <field name="name">46. Total Bienes o Servicios Sujetos a Retención RST (44+45)</field>
+                        <field name="code">IT1_46</field>
+                        <field name="sequence" eval="608"/>
+                        <field name="aggregation_formula">IT1_44.balance + IT1_45.balance</field>
+                    </record>
+                    <record id="it1_47" model="account.report.line">
+                        <field name="name">47. Bienes Sujetos a Retención Comprobante de Compras (18%) (N08-10 y N05-19)</field>
+                        <field name="code">IT1_47</field>
+                        <field name="sequence" eval="609"/>
+                        <field name="expression_ids">
+                            <record id="it1_47_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_47</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_48" model="account.report.line">
+                        <field name="name">48. Bienes Sujetos a Retención Comprobante de Compras (16%) (N08-10 y N05-19)</field>
+                        <field name="code">IT1_48</field>
+                        <field name="sequence" eval="610"/>
+                        <field name="expression_ids">
+                            <record id="it1_48_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">it1_section_a_box</field>
+                                <field name="subformula">IT1_48</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_49" model="account.report.line">
+                        <field name="name">49. Total Bienes Sujetos a Retención Comprobantes de Compras (47+48)</field>
+                        <field name="code">IT1_49</field>
+                        <field name="sequence" eval="611"/>
+                        <field name="aggregation_formula">IT1_47.balance + IT1_48.balance</field>
+                    </record>
+                    <record id="it1_50" model="account.report.line">
+                        <field name="name">50. ITBIS Retenido Personas Físicas y Entidades No Lucrativas (18% de 41)</field>
+                        <field name="code">IT1_50</field>
+                        <field name="sequence" eval="612"/>
+                        <field name="aggregation_formula">IT1_41.balance * 0.18</field>
+                    </record>
+                    <record id="it1_51" model="account.report.line">
+                        <field name="name">51. ITBIS Retenido Sociedades (18% de 42) (Norma No. 07-09)</field>
+                        <field name="code">IT1_51</field>
+                        <field name="sequence" eval="613"/>
+                        <field name="aggregation_formula">IT1_42.balance * 0.18</field>
+                    </record>
+                    <record id="it1_52" model="account.report.line">
+                        <field name="name">52. ITBIS Retenido Sociedades (18% de 43 por 0.30) (Norma No. 02-05 y 07-07)</field>
+                        <field name="code">IT1_52</field>
+                        <field name="sequence" eval="614"/>
+                        <field name="aggregation_formula">IT1_43.balance * 0.18 * 0.30</field>
+                    </record>
+                    <record id="it1_53" model="account.report.line">
+                        <field name="name">53. ITBIS Retenido a Contribuyentes Acogidos al RST (18% de 44)</field>
+                        <field name="code">IT1_53</field>
+                        <field name="sequence" eval="615"/>
+                        <field name="aggregation_formula">IT1_44.balance * 0.18</field>
+                    </record>
+                    <record id="it1_54" model="account.report.line">
+                        <field name="name">54. ITBIS Retenido a Contribuyentes Acogidos al RST (16% de 45)</field>
+                        <field name="code">IT1_54</field>
+                        <field name="sequence" eval="616"/>
+                        <field name="aggregation_formula">IT1_45.balance * 0.16</field>
+                    </record>
+                    <record id="it1_55" model="account.report.line">
+                        <field name="name">55. Total ITBIS Retenido RST (53+54)</field>
+                        <field name="code">IT1_55</field>
+                        <field name="sequence" eval="617"/>
+                        <field name="aggregation_formula">IT1_53.balance + IT1_54.balance</field>
+                    </record>
+                    <record id="it1_56" model="account.report.line">
+                        <field name="name">56. ITBIS Retenido Comprobantes de Compras (18% de 47)</field>
+                        <field name="code">IT1_56</field>
+                        <field name="sequence" eval="618"/>
+                        <field name="aggregation_formula">IT1_47.balance * 0.18</field>
+                    </record>
+                    <record id="it1_57" model="account.report.line">
+                        <field name="name">57. ITBIS Retenido Comprobantes de Compras (16% de 48)</field>
+                        <field name="code">IT1_57</field>
+                        <field name="sequence" eval="619"/>
+                        <field name="aggregation_formula">IT1_48.balance * 0.16</field>
+                    </record>
+                    <record id="it1_58" model="account.report.line">
+                        <field name="name">58. Total ITBIS Retenido Comprobantes de Compras (56+57)</field>
+                        <field name="code">IT1_58</field>
+                        <field name="sequence" eval="620"/>
+                        <field name="aggregation_formula">IT1_56.balance + IT1_57.balance</field>
+                    </record>
+                    <record id="it1_59" model="account.report.line">
+                        <field name="name">59. Total ITBIS Percibido en Venta</field>
+                        <field name="code">IT1_59</field>
+                        <field name="sequence" eval="621"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_60" model="account.report.line">
+                        <field name="name">60. Impuesto a Pagar por Retenciones/Percepción (50+51+52+55+58+59)</field>
+                        <field name="code">IT1_60</field>
+                        <field name="sequence" eval="622"/>
+                        <field name="aggregation_formula">IT1_50.balance + IT1_51.balance + IT1_52.balance + IT1_55.balance + IT1_58.balance + IT1_59.balance</field>
+                    </record>
+                    <record id="it1_61" model="account.report.line">
+                        <field name="name">61. Pagos Computables a Cuenta (Retenciones)</field>
+                        <field name="code">IT1_61</field>
+                        <field name="sequence" eval="623"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_62" model="account.report.line">
+                        <field name="name">62. Diferencia a Pagar (Si 60-61 es Positivo)</field>
+                        <field name="code">IT1_62</field>
+                        <field name="sequence" eval="624"/>
+                        <field name="expression_ids">
+                            <record id="it1_62_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_60.balance - IT1_61.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="it1_63" model="account.report.line">
+                        <field name="name">63. Nuevo Saldo a Favor (Si 60-61 es Negativo)</field>
+                        <field name="code">IT1_63</field>
+                        <field name="sequence" eval="625"/>
+                        <field name="expression_ids">
+                            <record id="it1_63_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IT1_61.balance - IT1_60.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- B. Penalidades y C. Monto a Pagar / Total General -->
+            <record id="it1_sec_bc" model="account.report.line">
+                <field name="name">B. Penalidades y C. Total General</field>
+                <field name="sequence" eval="700"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="it1_64" model="account.report.line">
+                        <field name="name">64. Recargos (Retenciones)</field>
+                        <field name="code">IT1_64</field>
+                        <field name="sequence" eval="701"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_65" model="account.report.line">
+                        <field name="name">65. Interés Indemnizatorio (Retenciones)</field>
+                        <field name="code">IT1_65</field>
+                        <field name="sequence" eval="702"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_66" model="account.report.line">
+                        <field name="name">66. Sanciones (Retenciones)</field>
+                        <field name="code">IT1_66</field>
+                        <field name="sequence" eval="703"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="it1_67" model="account.report.line">
+                        <field name="name">67. Total a Pagar Retenciones (62+64+65+66)</field>
+                        <field name="code">IT1_67</field>
+                        <field name="sequence" eval="704"/>
+                        <field name="aggregation_formula">IT1_62.balance + IT1_64.balance + IT1_65.balance + IT1_66.balance</field>
+                    </record>
+                    <record id="it1_68" model="account.report.line">
+                        <field name="name">68. Total General (38+67)</field>
+                        <field name="code">IT1_68</field>
+                        <field name="sequence" eval="705"/>
+                        <field name="aggregation_formula">IT1_38.balance + IT1_67.balance</field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+
+    <!-- Composite IT-1 Report (Anexo A + IT-1 Main) -->
+    <record id="report_it1" model="account.report">
+        <field name="name">IT-1 Completo (Anexo A + IT-1)</field>
+        <field name="sequence" eval="16"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="use_sections" eval="True"/>
+        <field name="section_report_ids" eval="[Command.set([ref('l10n_do_dgii_reports.report_anexo_a'), ref('l10n_do_dgii_reports.report_it1_main')])]"/>
+    </record>
+</odoo>

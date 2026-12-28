@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_l10n_do_fiscal_contingency_list" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.contingency.list</field>
+        <field name="model">l10n_do_fiscal.contingency</field>
+        <field name="arch" type="xml">
+            <list string="DGII Contingencies" default_order="date_start desc, id desc">
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="contingency_type" widget="badge"/>
+                <field name="date_start" string="Window" widget="daterange" options="{'end_date_field': 'date_end'}"/>
+                <field name="date_end" column_invisible="1"/>
+                <field name="replacement_deadline" widget="relative_date"/>
+                <field name="pending_replacement_count"/>
+                <field name="authority_reference"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'" decoration-muted="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_l10n_do_fiscal_contingency_form" model="ir.ui.view">
+        <field name="name">l10n_do_fiscal.contingency.form</field>
+        <field name="model">l10n_do_fiscal.contingency</field>
+        <field name="arch" type="xml">
+            <form string="DGII Contingency">
+                <header>
+                    <button name="action_close" type="object" string="Close" class="btn-primary"
+                            groups="account.group_account_manager" invisible="state != 'active'"/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            groups="account.group_account_manager" invisible="state != 'closed'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="active,closed"/>
+                </header>
+                <sheet>
+                    <field name="tax_unit_access_incomplete" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not tax_unit_access_incomplete">
+                        Enable all branches in this tax unit to see the complete e-CF replacement count.
+                    </div>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pending_replacements" type="object" class="oe_stat_button"
+                                icon="fa-exchange" invisible="contingency_type != 'b_series_15d'">
+                            <field name="pending_replacement_count" widget="statinfo" string="e-CF Replacements"/>
+                        </button>
+                    </div>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"
+                               options="{'no_create': True, 'no_open': True}"/>
+                        <field name="contingency_type" widget="radio" options="{'horizontal': true}" readonly="state != 'active'"/>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="date_start" string="Outage Window" widget="daterange"
+                                   options="{'end_date_field': 'date_end'}" readonly="state != 'active'"/>
+                            <field name="date_end" invisible="1"/>
+                            <field name="replacement_deadline" invisible="contingency_type != 'b_series_15d'"
+                                   options="{'numeric': true}"/>
+                        </group>
+                        <group>
+                            <field name="authority_reference" readonly="state != 'active'"/>
+                            <field name="evidence_file" readonly="state != 'active'"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_l10n_do_fiscal_contingency" model="ir.actions.act_window">
+        <field name="name">DGII Contingencies</field>
+        <field name="res_model">l10n_do_fiscal.contingency</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record a DGII contingency</p>
+            <p>Record DGII contingencies and track e-CF replacements.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_l10n_do_fiscal_contingency" action="action_l10n_do_fiscal_contingency"
+              parent="menu_l10n_do_fiscal_root" groups="account.group_account_manager" sequence="25"/>
+</odoo>

@@ -16,6 +16,9 @@
                     <field name="country_code" invisible="1"/>
                 </div>
             </div>
+            <xpath expr="//field[@name='state_id']" position="attributes">
+                <attribute name="options">{'no_create': True, 'no_open': True}</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -24,14 +27,29 @@
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="account.view_partner_property_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//div[@name='identifiers']/label[@for='vat']" position="attributes">
+                <attribute name="invisible">'DO' in fiscal_country_codes and l10n_do_is_foreign_buyer</attribute>
+            </xpath>
+            <xpath expr="//div[@name='identifiers']/label[@for='vat']" position="after">
+                <field name="l10n_do_is_foreign_buyer" invisible="1"/>
+                <label for="vat" string="Passport / Foreign ID"
+                       invisible="'DO' not in fiscal_country_codes or not l10n_do_is_foreign_buyer"/>
+            </xpath>
             <field name="property_account_position_id" position="after">
-                <field name="l10n_do_fiscal_tax_regime" invisible="'DO' not in fiscal_country_codes or parent_id or country_id != %(base.do)d"/>
+                <field name="l10n_do_fiscal_tax_regime" widget="badges_selection"
+                       invisible="'DO' not in fiscal_country_codes or parent_id or country_id != %(base.do)d"/>
                 <div class="alert alert-info mb-2" role="status" colspan="2" name="l10n_do_dgii_payment_regime_hint"
                      invisible="'DO' not in fiscal_country_codes or parent_id or not l10n_do_dgii_payment_regime_differs">
                     The taxpayer directory lists the payment regime as <field name="l10n_do_dgii_payment_regime" class="fw-bold d-inline" force_save="1"/>.
                 </div>
-                <field name="l10n_do_buyer_identity" invisible="'DO' not in fiscal_country_codes or parent_id"/>
-                <field name="l10n_do_default_document" invisible="'DO' not in fiscal_country_codes or parent_id"/>
+                <field name="l10n_do_buyer_identity" widget="filterable_selection"
+                       invisible="'DO' not in fiscal_country_codes or parent_id"/>
+                <field name="l10n_do_default_document" widget="filterable_selection"
+                       invisible="'DO' not in fiscal_country_codes or parent_id"/>
+                <field name="l10n_do_government_entity_kind" widget="filterable_selection"
+                       invisible="'DO' not in fiscal_country_codes or parent_id"/>
+                <field name="l10n_do_default_purchase_type" widget="filterable_selection"
+                       invisible="'DO' not in fiscal_country_codes or parent_id"/>
                 <field name="l10n_do_dgii_status" force_save="1" invisible="not l10n_do_dgii_status"/>
                 <field name="l10n_do_dgii_checked_on" force_save="1" invisible="not l10n_do_dgii_checked_on"/>
                 <field name="l10n_do_dgii_electronic_issuer" force_save="1" invisible="not l10n_do_dgii_checked_on"/>

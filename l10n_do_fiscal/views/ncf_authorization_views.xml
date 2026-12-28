@@ -11,8 +11,10 @@
                 <field name="sequence_end" string="To"/>
                 <field name="next_number" string="Next"/>
                 <field name="numbers_left" decoration-warning="needs_next_authorization"/>
+                <field name="usage_percent" widget="progressbar"/>
                 <field name="needs_next_authorization" column_invisible="1"/>
-                <field name="valid_through"/>
+                <field name="effective_valid_through" string="Valid Through" widget="relative_date"/>
+                <field name="valid_through" optional="hide"/>
                 <field name="authority_reference"/>
                 <field name="state" widget="badge" decoration-success="state == 'active'" decoration-warning="state == 'suspended'" decoration-muted="state == 'draft'"/>
             </list>
@@ -47,19 +49,26 @@
             <form string="B-series NCF Authorization">
                 <header>
                     <button name="action_activate" type="object" string="Activate" class="btn-primary" confirm="Activating lets posted invoices use this range. Continue?" invisible="state != 'draft'"/>
+                    <button name="action_open_expiry_override" type="object" string="Record DGII Expiry Override" groups="account.group_account_manager" invisible="state != 'active'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,active,suspended,exhausted"/>
                 </header>
                 <sheet>
                     <field name="document_prefix" invisible="1"/>
+                    <field name="aviso_20_26_applies" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not aviso_20_26_applies">
+                        Unused 2025 Factura de Consumo and Nota de Crédito ranges without an expiry date lapse on
+                        January 1, 2027 unless you record a DGII override.
+                    </div>
                     <group>
                         <group string="Authorization">
                             <field name="company_id" domain="[('id', 'in', allowed_company_ids)]" readonly="id" options="{'no_create': True}"/>
-                            <field name="document_type_id" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="document_type_id" widget="badges_many2one" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="quick_paste" placeholder="Paste e.g. B0100000001 - B0100000500" invisible="state != 'draft'"/>
                             <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
                         </group>
                         <group string="Dates">
                             <field name="authorized_on" readonly="state != 'draft'" required="1" options="{'numeric': true}"/>
-                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" invisible="document_prefix != 'B01'" required="document_prefix == 'B01'" options="{'numeric': true}"/>
+                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" required="document_prefix not in ('B02', 'B04')" options="{'numeric': true}"/>
                         </group>
                     </group>
                     <group>
@@ -75,7 +84,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Supporting Document (Optional)">
+                        <page string="Supporting Document">
                             <group>
                                 <field name="authority_reference" readonly="state != 'draft'"/>
                                 <field name="evidence_file" readonly="state != 'draft'"/>
@@ -96,8 +105,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Register a DGII authorization</p>
             <p>
-                Request NCF sequences in the DGII Oficina Virtual, under Solicitudes &gt; Comprobantes Fiscales.
-                Enter the authorization from the DGII's response. B01 sequences expire; B02 and B04 do not.
+                Request fiscal number sequences in the DGII Oficina Virtual, then enter the range and expiry date from
+                the DGII response.
             </p>
         </field>
     </record>

@@ -5,25 +5,23 @@
         <field name="model">l10n_do_fiscal.dgii.report</field>
         <field name="arch" type="xml">
             <form string="DGII Report">
+                <field name="report_type" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
                 <group>
                     <group>
-                        <field name="company_id"/>
-                        <field name="report_type"/>
+                        <field name="month"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
                     </group>
                     <group>
-                        <field name="month"/>
                         <field name="year" options="{'enable_formatting': false}"/>
-                        <field name="include_electronic" invisible="report_type != '607'"/>
                     </group>
                 </group>
-                <group string="Facturas de Consumo summary" invisible="report_type != '607'">
-                    <field name="currency_id" invisible="1"/>
+                <group string="Facturas de Consumo Summary" invisible="report_type != '607'">
                     <field name="consumer_count"/>
                     <field name="consumer_amount"/>
                 </group>
                 <p class="text-muted" invisible="report_type != '607'">
-                    The file lists Facturas de Consumo only from RD$ 250,000.00. Enter the totals of all the month's Facturas de Consumo
-                    in the Facturas de Consumo summary of the Oficina Virtual.
+                    The TXT lists Facturas de Consumo from RD$ 250,000.00 before taxes; enter these totals in the Oficina Virtual summary.
                 </p>
                 <footer>
                     <button name="action_download" type="object" string="Download TXT" class="btn-primary" data-hotkey="q"/>
@@ -41,7 +39,7 @@
         <field name="context">{'default_report_type': '607'}</field>
     </record>
     <record id="action_dgii_report_608" model="ir.actions.act_window">
-        <field name="name">608 Cancelled Numbers</field>
+        <field name="name">608 Voided Numbers</field>
         <field name="res_model">l10n_do_fiscal.dgii.report</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>

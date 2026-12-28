@@ -1,10 +1,16 @@
+import re
+from collections import defaultdict
+from datetime import date
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import format_date
 
 from .res_company import INCOME_TYPES
-from .res_partner import L10N_DO_DOCUMENTS
+from .res_partner import GOVERNMENT_ENTITY_KINDS, L10N_DO_DOCUMENTS, SPECIAL_REGIME_BASIS_KINDS
+
+_NCF_PREFIX_RE = re.compile(r"^([BE]\d{2})")
 
 # The DGII's table of cancellation reasons for Format 608 (Norma General 07-2018, Annex C).
 CANCELLATION_TYPES = [
@@ -40,11 +46,161 @@ _NCF_PROTECTED_FIELDS = frozenset(
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    # The fiscal position stays precomputed only while its dependencies are precomputed or behind a many2one. Norma
-    # 02-2026 reads the document type, so it is precomputed too, and reaches the supplier through partner_id.
     l10n_latam_document_type_id = fields.Many2one(
         compute="_compute_l10n_latam_document_type", store=True, precompute=True
     )
+    # Upstream l10n_do defaults l10n_do_payment_type to cash; leave it blank until a payment form is recorded.
+    l10n_do_payment_type = fields.Selection(default=False)
+    l10n_do_ncf_placeholder = fields.Char(
+        string="NCF Placeholder",
+        compute="_compute_l10n_do_ncf_placeholder",
+    )
+
+    # Reuse upstream l10n_do's ('1'..'11') selection cleanly and replace its silent default='9' with our cascade.
+    l10n_do_purchase_type = fields.Selection(
+        compute="_compute_l10n_do_purchase_type",
+        store=True,
+        readonly=False,
+        default=False,
+        copy=True,
+        help="DGII Format 606 purchase category. Derived automatically from tax rules, supplier default, or expense account.",
+    )
+    l10n_do_government_entity_kind = fields.Selection(
+        GOVERNMENT_ENTITY_KINDS,
+        string="Government Entity",
+        compute="_compute_l10n_do_government_eligibility",
+        store=True,
+        readonly=False,
+        copy=False,
+        init_storage=lambda model: None,
+    )
+    l10n_do_government_authority_reference = fields.Char(
+        string="Government Authority Reference",
+        compute="_compute_l10n_do_government_eligibility",
+        store=True,
+        readonly=False,
+        copy=False,
+        init_storage=lambda model: None,
+    )
+    l10n_do_special_regime_basis_kind = fields.Selection(
+        SPECIAL_REGIME_BASIS_KINDS,
+        string="Special Regime Legal Basis",
+        copy=False,
+    )
+    l10n_do_special_regime_authority_reference = fields.Char(
+        string="Special Regime Authority Reference",
+        copy=False,
+    )
+
+    @api.depends("l10n_latam_document_type_id")
+    def _compute_l10n_do_ncf_placeholder(self):
+        for move in self:
+            prefix = move.l10n_latam_document_type_id.doc_code_prefix or ""
+            if prefix.startswith("E"):
+                move.l10n_do_ncf_placeholder = f"{prefix}0000000001"
+            elif prefix.startswith("B"):
+                move.l10n_do_ncf_placeholder = f"{prefix}00000001"
+            else:
+                move.l10n_do_ncf_placeholder = "B0100000001"
+
+    @api.onchange("l10n_latam_document_type_id", "l10n_latam_document_number", "partner_id")
+    def _inverse_l10n_latam_document_number(self):
+        """Normalize pasted supplier NCFs (uppercase, strip spaces/dashes) and auto-detect document type by prefix."""
+        for move in self.filtered(
+            lambda record: (
+                record.country_code == "DO"
+                and record.l10n_latam_use_documents
+                and record.is_purchase_document()
+                and record.state == "draft"
+                and record.l10n_latam_document_number
+            )
+        ):
+            normalized = re.sub(r"[\s-]+", "", move.l10n_latam_document_number).upper()
+            if match := _NCF_PREFIX_RE.match(normalized):
+                prefix = match.group(1)
+                matched = move.l10n_latam_available_document_type_ids._origin.filtered(
+                    lambda doc_type, prefix=prefix: doc_type.doc_code_prefix == prefix
+                )[:1]
+                if matched and matched != move.l10n_latam_document_type_id:
+                    move.l10n_latam_document_type_id = matched
+            move.l10n_latam_document_number = normalized
+        return super()._inverse_l10n_latam_document_number()
+
+    @api.onchange("l10n_latam_document_type_id")
+    def _onchange_l10n_latam_document_type_id(self):
+        if (
+            self.country_code == "DO"
+            and self.is_purchase_document()
+            and self.l10n_latam_document_number
+            and self.l10n_latam_document_type_id.doc_code_prefix
+            and self.l10n_latam_document_number.startswith(self.l10n_latam_document_type_id.doc_code_prefix)
+        ):
+            return None
+        return super()._onchange_l10n_latam_document_type_id()
+
+    @api.depends("partner_id", "l10n_latam_document_type_id")
+    def _compute_l10n_do_government_eligibility(self):
+        for move in self:
+            if move.state != "draft" or move.posted_before:
+                continue
+            prefix = move.l10n_latam_document_type_id.doc_code_prefix or ""
+            if move.country_code == "DO" and prefix in ("E45", "B15") and move.partner_id:
+                kind, reference = move.partner_id._l10n_do_government_eligibility()
+                move.l10n_do_government_entity_kind = kind
+                move.l10n_do_government_authority_reference = reference
+            else:
+                move.l10n_do_government_entity_kind = False
+                move.l10n_do_government_authority_reference = False
+
+    @api.depends("journal_id", "l10n_latam_document_type_id")
+    def _compute_l10n_latam_manual_document_number(self):
+        return super()._compute_l10n_latam_manual_document_number()
+
+    def _is_manual_document_number(self):
+        if (
+            self.country_code == "DO"
+            and self.move_type == "in_invoice"
+            and self.l10n_latam_document_type_id.doc_code_prefix in ("B11", "B13", "B17")
+        ):
+            return False
+        return super()._is_manual_document_number()
+
+    @api.depends(
+        "partner_id.commercial_partner_id.l10n_do_default_purchase_type",
+        "invoice_line_ids.account_id",
+        "invoice_line_ids.account_id.l10n_do_purchase_type",
+        "invoice_line_ids.tax_ids",
+        "invoice_line_ids.price_subtotal",
+    )
+    def _compute_l10n_do_purchase_type(self):
+        """Derive Format 606 purchase category: mandatory tax rule (ISR 09 -> 02) -> supplier default -> dominant
+        expense account (blank when unmapped or tied)."""
+        for move in self:
+            if (move.state != "draft" or move.posted_before) and move.l10n_do_purchase_type:
+                continue
+            if move.country_code != "DO" or not move.is_purchase_document():
+                move.l10n_do_purchase_type = False
+                continue
+            all_taxes = move.invoice_line_ids.tax_ids.flatten_taxes_hierarchy()
+            if any(getattr(tax, "l10n_do_isr_type", False) in ("9", "09") for tax in all_taxes):
+                move.l10n_do_purchase_type = "2"
+                continue
+            if supplier_default := move.partner_id.commercial_partner_id.l10n_do_default_purchase_type:
+                move.l10n_do_purchase_type = supplier_default
+                continue
+            totals = defaultdict(float)
+            for line in move.invoice_line_ids.filtered(lambda record: record.display_type == "product"):
+                category = line.account_id._l10n_do_effective_purchase_type() if line.account_id else False
+                if category:
+                    totals[category] += abs(line.price_subtotal)
+            if not totals:
+                move.l10n_do_purchase_type = False
+                continue
+            ranked = sorted(totals.items(), key=lambda item: item[1], reverse=True)
+            if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
+                move.l10n_do_purchase_type = False
+            else:
+                move.l10n_do_purchase_type = ranked[0][0]
 
     l10n_do_fiscal_income_type = fields.Selection(
         INCOME_TYPES,
@@ -88,6 +244,30 @@ class AccountMove(models.Model):
         string="Valid Through",
         related="l10n_do_fiscal_ncf_number_id.authorization_id.valid_through",
     )
+    l10n_do_fiscal_ncf_state = fields.Selection(
+        string="Fiscal Number Status",
+        related="l10n_do_fiscal_ncf_number_id.state",
+    )
+    l10n_do_fiscal_ncf_annulled_on = fields.Date(
+        string="Voided On",
+        related="l10n_do_fiscal_ncf_number_id.annulled_on",
+    )
+    l10n_do_fiscal_ncf_annulled_banner = fields.Char(
+        string="Voided Notice",
+        compute="_compute_l10n_do_fiscal_ncf_annulled_banner",
+    )
+
+    @api.depends("l10n_do_fiscal_ncf_state", "l10n_do_fiscal_ncf_annulled_on")
+    @api.depends_context("lang")
+    def _compute_l10n_do_fiscal_ncf_annulled_banner(self):
+        for move in self:
+            if move.l10n_do_fiscal_ncf_state == "annulled" and move.l10n_do_fiscal_ncf_annulled_on:
+                move.l10n_do_fiscal_ncf_annulled_banner = self.env._(
+                    "Fiscal number voided on %(date)s. Reported on Format 608 and excluded from Format 607.",
+                    date=format_date(self.env, move.l10n_do_fiscal_ncf_annulled_on),
+                )
+            else:
+                move.l10n_do_fiscal_ncf_annulled_banner = False
 
     @api.depends("l10n_do_fiscal_ncf_number_ids")
     def _compute_l10n_do_fiscal_ncf_number_id(self):
@@ -102,6 +282,31 @@ class AccountMove(models.Model):
     def _compute_show_reset_to_draft_button(self):
         result = super()._compute_show_reset_to_draft_button()
         self._l10n_do_fiscal_with_ncf().show_reset_to_draft_button = False
+        if self.ids:
+            void_ids = set(
+                self.env["l10n_do_fiscal.ncf.number"]
+                .sudo()
+                .search_fetch([("void_move_id", "in", self.ids)], ["void_move_id"])
+                .mapped("void_move_id")
+                .ids
+            )
+            if void_ids:
+                self.filtered(lambda move: move.id in void_ids).show_reset_to_draft_button = False
+        return result
+
+    def _l10n_do_fiscal_is_void_reversal(self):
+        """Return True if any move in self is the offsetting reversal of a voided B-series NCF."""
+        if not self.ids:
+            return False
+        return bool(
+            self.env["l10n_do_fiscal.ncf.number"].sudo().search_count([("void_move_id", "in", self.ids)], limit=1)
+        )
+
+    @api.depends("l10n_do_fiscal_ncf_number_ids.state")
+    def _compute_display_send_button(self):
+        result = super()._compute_display_send_button()
+        for move in self.filtered(lambda record: record.l10n_do_fiscal_ncf_state == "annulled"):
+            move.display_send_button = False
         return result
 
     def _l10n_do_fiscal_with_ncf(self):
@@ -114,29 +319,32 @@ class AccountMove(models.Model):
             return list(domain)
         DocumentType = self.env["l10n_latam.document.type"]
         if self.move_type == "out_invoice" and not self.debit_origin_id and self.partner_id:
-            # Odoo 20 l10n_do restricts the buyer to E31 or E32; extend that restriction with the B series.
-            native_types = self.env.ref("l10n_do.ecf_32")
-            if self.partner_id._l10n_do_has_rnc():
-                native_types |= self.env.ref("l10n_do.ecf_31")
-            native_ids = set(native_types.ids)
-            extended = native_types | self._l10n_do_fiscal_sale_document_types()
+            # Odoo 20 l10n_do restricts the buyer to E31 or E32 based on strict DO_RNC; widen that condition using
+            # the Dominican buyer rule (including cédulas and blank-country contacts) plus B-series sale types.
+            ecf_32 = self.env.ref("l10n_do.ecf_32")
+            ecf_31 = self.env.ref("l10n_do.ecf_31")
+            native_sets = ({ecf_32.id}, {ecf_32.id, ecf_31.id})
+            extended = ecf_32 | self._l10n_do_fiscal_sale_document_types()
+            if self.partner_id._l10n_do_domestic_tax_id():
+                extended |= ecf_31
             domain = domain.map_conditions(
                 lambda condition: (
                     Domain("id", "in", extended.ids)
-                    if condition.is_condition("id", "in") and set(condition.value) == native_ids
+                    if condition.is_condition("id", "in") and set(condition.value) in native_sets
                     else condition
                 )
             )
         if self.move_type in {"out_invoice", "out_refund"}:
             b_reversal = self._l10n_do_fiscal_reverses_b_invoice()
-            owned_b_types = DocumentType._l10n_do_fiscal_b_document_types(credit_note=b_reversal)
+            owned_b_types = DocumentType._l10n_do_fiscal_b_sale_document_types(credit_note=b_reversal)
             domain &= Domain("doc_code_prefix", "not =like", "B%") | Domain("id", "in", owned_b_types.ids)
-            # A B invoice is corrected with a B04, never with an electronic note.
-            e_types = DocumentType if b_reversal else self._l10n_do_fiscal_e_document_types()
+            # DGII Formato e-CF V1.0 fn. 79 allows E34 credit notes (and E33 debit notes) referencing historical
+            # B-series NCFModificado, so electronic types owned by an issuer remain eligible on B reversals.
+            e_types = self._l10n_do_fiscal_e_document_types()
             domain &= Domain("doc_code_prefix", "not =like", "E%") | Domain("id", "in", e_types.ids)
         return list(domain)
 
-    @api.depends("partner_id")
+    @api.depends("partner_id", "reversed_entry_id")
     def _compute_l10n_latam_document_type(self):
         result = super()._compute_l10n_latam_document_type()
         for move in self.filtered(
@@ -145,21 +353,33 @@ class AccountMove(models.Model):
                 and not record.posted_before
                 and record.country_code == "DO"
                 and record.l10n_latam_use_documents
-                and record.move_type == "out_invoice"
-                and not record.debit_origin_id
-                and record.partner_id
+                and (
+                    (record.move_type == "out_invoice" and not record.debit_origin_id and record.partner_id)
+                    or record._l10n_do_fiscal_reverses_b_invoice()
+                )
             )
         ):
             document_type = move._l10n_do_proposed_document_type()
             if document_type:
                 move.l10n_latam_document_type_id = document_type
+            elif (
+                move.move_type == "out_refund"
+                and move.l10n_latam_document_type_id.doc_code_prefix == "B04"
+                and move.company_id._l10n_do_fiscal_b_series_refusal(
+                    move.invoice_date or move.company_id._l10n_do_fiscal_today()
+                )
+            ):
+                # Never propose B04 after the company's e-CF only cutover unless inside an active contingency.
+                move.l10n_latam_document_type_id = False
         for bill in self.filtered(
             lambda record: (
                 record.state == "draft"
                 and record.country_code == "DO"
                 and record.l10n_latam_use_documents
                 and record.move_type == "in_invoice"
+                and not record.debit_origin_id
                 and record.partner_id
+                and (record.l10n_latam_document_type_id.doc_code_prefix or "") not in ("B11", "B13", "B17")
             )
         ):
             # A supplier's bill carries the series that supplier issues, which the DGII lookup records.
@@ -172,43 +392,32 @@ class AccountMove(models.Model):
                 bill.l10n_latam_document_type_id = document_type
         return result
 
-    @api.depends("l10n_latam_document_type_id", "partner_id.commercial_partner_id.l10n_do_dgii_electronic_issuer")
-    def _compute_fiscal_position_id(self):
-        # The supplier's e-CF flag can change after posting; an issued document keeps the position it was issued with.
-        issued = self.filtered(lambda record: record.id and record.state != "draft")
-        for move in issued:
-            move.fiscal_position_id = move.fiscal_position_id
-        drafts = self - issued
-        result = super(AccountMove, drafts)._compute_fiscal_position_id()
-        for move in drafts.filtered(lambda record: record.fiscal_position_id and record.is_purchase_document()):
-            if move._l10n_do_fiscal_exempt_from_norma_02_05():
-                move.fiscal_position_id = False
-        return result
-
-    def _l10n_do_fiscal_exempt_from_norma_02_05(self):
-        """Norma General 02-2026: a company paying a company authorized to issue e-CF, for an operation invoiced by
-        e-CF, does not apply the ITBIS withholdings of Norma General 02-05 (legal and security services)."""
-        supplier = self.partner_id.commercial_partner_id
-        if not (
-            supplier.is_company
-            and supplier.l10n_do_dgii_electronic_issuer
-            and (self.l10n_latam_document_type_id.doc_code_prefix or "").startswith("E")
-        ):
-            return False
-        chart = self.env["account.chart.template"].with_company(self.company_id)
-        return self.fiscal_position_id in {
-            chart.ref(xmlid, raise_if_not_found=False)
-            for xmlid in ("position_service_moral", "position_security_moral")
-        }
-
     def _l10n_do_proposed_document_type(self):
-        """Return the customer's proposed document type among the available ones.
+        """Return the proposed document type among the available ones.
 
         A company that issues e-CF gets the electronic type unless the user chose a B series; any other company gets
-        the B series.
+        the B series. After a company's e-CF only cutover (outside contingency), a credit note of a historical
+        B-series invoice proposes E34 and never proposes B04.
         """
         self.ensure_one()
         available = self.l10n_latam_available_document_type_ids._origin
+        if self.move_type == "out_refund" and self._l10n_do_fiscal_reverses_b_invoice():
+            refused = bool(
+                self.company_id._l10n_do_fiscal_b_series_refusal(
+                    self.invoice_date or self.company_id._l10n_do_fiscal_today()
+                )
+            )
+            if refused:
+                prefixes = ("E34",)
+            elif self.company_id._l10n_do_fiscal_issues_ecf():
+                prefixes = ("E34", "B04")
+            else:
+                prefixes = ("B04", "E34")
+            for prefix in prefixes:
+                document_type = available.filtered(lambda record, prefix=prefix: record.doc_code_prefix == prefix)[:1]
+                if document_type:
+                    return document_type
+            return self.env["l10n_latam.document.type"]
         current_prefix = self.l10n_latam_document_type_id.doc_code_prefix or ""
         electronic_first = self.company_id._l10n_do_fiscal_issues_ecf() and not current_prefix.startswith("B")
         for family in ("e", "b") if electronic_first else ("b", "e"):
@@ -219,13 +428,23 @@ class AccountMove(models.Model):
         return self.env["l10n_latam.document.type"]
 
     def _l10n_do_fiscal_sale_document_types(self):
-        """Contribute eligible sale types without removing another add-on's restrictions."""
-        b01, b02 = self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_document_types()
+        """Contribute eligible B-series sale types without removing another add-on's restrictions."""
+        sale_types = self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_sale_document_types()
+        by_prefix = {doc_type.doc_code_prefix: doc_type for doc_type in sale_types}
         document_types = self.env["l10n_latam.document.type"]
-        if self.partner_id._l10n_do_has_rnc():
-            document_types |= b01
-        if self.currency_id.name == "DOP":
-            document_types |= b02
+        if self.partner_id._l10n_do_domestic_tax_id():
+            for prefix in ("B01", "B15"):
+                if prefix in by_prefix:
+                    document_types |= by_prefix[prefix]
+        if self.currency_id.name == "DOP" and "B02" in by_prefix:
+            document_types |= by_prefix["B02"]
+        if (
+            self.partner_id.commercial_partner_id.l10n_do_buyer_identity in ("special_regime", "foreign_diplomat")
+            and "B14" in by_prefix
+        ):
+            document_types |= by_prefix["B14"]
+        if self.partner_id._l10n_do_is_foreign_buyer() and "B16" in by_prefix:
+            document_types |= by_prefix["B16"]
         return document_types
 
     def _l10n_do_fiscal_e_document_types(self):
@@ -234,7 +453,7 @@ class AccountMove(models.Model):
 
     @api.model
     def _l10n_do_fiscal_reverses_b_invoice(self):
-        """Whether this is a customer credit note of a B01 or B02 invoice, which the DGII numbers as a B04."""
+        """Whether this is a customer credit note of a B-series sale invoice, which the DGII numbers as a B04."""
         self.ensure_one()
         original = self.reversed_entry_id
         return bool(
@@ -242,13 +461,14 @@ class AccountMove(models.Model):
             and original
             and original.move_type == "out_invoice"
             and original.l10n_latam_document_type_id
-            in self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_document_types()
+            in self.env["l10n_latam.document.type"]._l10n_do_fiscal_b_sale_document_types()
         )
 
     def _l10n_do_fiscal_is_b_invoice(self):
-        """Whether posting this document assigns a B NCF: a B01 or B02 invoice, or the B04 that credits one."""
+        """Whether posting this document assigns a B NCF: B-series sales (B01/B02/B14/B15/B16), self-issued
+        purchases (B11/B13/B17), or the B04 that credits a B-series sale."""
         self.ensure_one()
-        if self.company_id.account_fiscal_country_id.code != "DO":
+        if self.company_id.account_fiscal_country_id.code != "DO" or not self.l10n_latam_use_documents:
             return False
         DocumentType = self.env["l10n_latam.document.type"]
         if self.move_type == "out_refund":
@@ -256,10 +476,12 @@ class AccountMove(models.Model):
                 self.l10n_latam_document_type_id == DocumentType._l10n_do_fiscal_b_credit_note_type()
                 and self._l10n_do_fiscal_reverses_b_invoice()
             )
+        if self.move_type == "in_invoice":
+            return self.l10n_latam_document_type_id in DocumentType._l10n_do_fiscal_b_purchase_document_types()
         return (
             self.move_type == "out_invoice"
             and not self.debit_origin_id
-            and self.l10n_latam_document_type_id in DocumentType._l10n_do_fiscal_b_document_types()
+            and self.l10n_latam_document_type_id in DocumentType._l10n_do_fiscal_b_sale_document_types()
         )
 
     @api.depends("invoice_date", "l10n_latam_document_type_id", "company_id")
@@ -273,7 +495,6 @@ class AccountMove(models.Model):
             alerts["l10n_do_fiscal_setup"] = setup_alert
         elif (
             self.state == "draft"
-            and self.move_type != "out_refund"
             and self._l10n_do_fiscal_is_b_invoice()
             and (
                 refusal := self.company_id._l10n_do_fiscal_b_series_refusal(
@@ -282,8 +503,16 @@ class AccountMove(models.Model):
                 )
             )
         ):
-            # The same refusal that confirming the invoice raises, shown before anyone tries.
-            alerts["l10n_do_fiscal_b_series_date"] = {"level": "danger", "message": refusal}
+            # Post-cutover manual B04 credit notes outside contingency must use E34; B-series invoices show the refusal.
+            message = (
+                self.env._(
+                    "%(refusal)s Use an electronic Nota de Crédito (E34) outside a declared contingency.",
+                    refusal=refusal,
+                )
+                if self.move_type == "out_refund"
+                else refusal
+            )
+            alerts["l10n_do_fiscal_b_series_date"] = {"level": "danger", "message": message}
             if action := self._l10n_do_fiscal_b_series_date_action():
                 alerts["l10n_do_fiscal_b_series_date"].update(
                     action=action, action_text=self._l10n_do_fiscal_b_series_date_action_text()
@@ -333,12 +562,13 @@ class AccountMove(models.Model):
             or not company._l10n_do_fiscal_setup_allowed()
         ):
             return None
-        next_step = company.l10n_do_fiscal_setup_next_step
+        checklist = company._l10n_do_fiscal_setup_checklist()
+        next_step = checklist.l10n_do_fiscal_setup_next_step
         if (
             next_step in (False, "done")
             or (
                 next_step == "numbering"
-                and company.l10n_do_fiscal_setup_b_series_refused
+                and checklist.l10n_do_fiscal_setup_b_series_refused
                 and not company._l10n_do_fiscal_setup_leads_past_refusal()
             )
             or self.search_count(
@@ -360,9 +590,10 @@ class AccountMove(models.Model):
         return super()._l10n_do_get_ncf()
 
     def _l10n_do_fiscal_modified_ncf(self):
-        """Return the NCF a credit note modifies, which the DGII and the 607 report record with it."""
+        """Return the NCF a credit or debit note modifies, which the DGII and the 607 report record with it."""
         self.ensure_one()
-        return self.reversed_entry_id._l10n_do_get_ncf() if self.move_type == "out_refund" else ""
+        origin = self.reversed_entry_id if self.move_type == "out_refund" else self.debit_origin_id
+        return origin._l10n_do_get_ncf() if origin else ""
 
     def _l10n_do_fiscal_check_post_permissions(self):
         self.ensure_one()
@@ -388,7 +619,7 @@ class AccountMove(models.Model):
         if (
             number.company_id != self.company_id
             or number.document_type_id != self.l10n_latam_document_type_id
-            or number.authorization_id.company_id != number.company_id
+            or number.authorization_id.company_id != number.company_id._l10n_do_tax_unit_company()
             or number.authorization_id.document_type_id != number.document_type_id
             or number.authorization_id.issuer_rnc != number.issuer_rnc
             or number.fiscal_number != f"{prefix}{number.sequence_number:08d}"
@@ -468,17 +699,25 @@ class AccountMove(models.Model):
             self.invoice_date = self.company_id._l10n_do_fiscal_b_series_default_date(soft or self.auto_post != "no")
 
         if self.move_type == "out_refund":
-            # The rule for a Nota de Crédito (B04) after the e-CF only date is unconfirmed, so the date does not gate it.
             if not self.reversed_entry_id.l10n_do_fiscal_ncf_number_id:
                 raise UserError(
                     self.env._("Post the original invoice with its B-series NCF before its Nota de Crédito (B04).")
+                )
+            if refusal := self.company_id._l10n_do_fiscal_b_series_refusal(
+                self.invoice_date, self._l10n_do_fiscal_numbered_on()
+            ):
+                raise UserError(
+                    self.env._(
+                        "%(refusal)s Use an electronic Nota de Crédito (E34) outside a declared contingency.",
+                        refusal=refusal,
+                    )
                 )
         else:
             self._l10n_do_fiscal_check_b_series_date(soft)
             self.partner_id._l10n_do_fiscal_check_buyer_policy(
                 self.l10n_latam_document_type_id,
                 self.currency_id,
-                self.amount_total,
+                self.amount_untaxed,
             )
         eligible_type = self.env["l10n_latam.document.type"].search_count(
             Domain(self._get_l10n_latam_documents_domain()) & Domain("id", "=", self.l10n_latam_document_type_id.id),
@@ -498,6 +737,34 @@ class AccountMove(models.Model):
         return reservation
 
     def write(self, vals):
+        if "l10n_do_purchase_type" in vals:
+            for move in self:
+                if (
+                    move.country_code == "DO"
+                    and move.is_purchase_document()
+                    and move.state == "posted"
+                    and move.l10n_do_purchase_type != vals["l10n_do_purchase_type"]
+                ):
+                    lock_dates = [
+                        lock
+                        for lock in (
+                            move.company_id._get_user_fiscal_lock_date(move.journal_id),
+                            move.company_id.user_fiscalyear_lock_date,
+                            move.company_id.user_tax_lock_date,
+                            move.company_id.user_hard_lock_date,
+                        )
+                        if lock and lock > date.min
+                    ]
+                    effective_lock = max(lock_dates, default=False)
+                    if effective_lock and move.date and move.date <= effective_lock:
+                        raise UserError(
+                            self.env._(
+                                "Cannot change the DGII purchase category on %(bill)s because the period is locked "
+                                "through %(lock_date)s.",
+                                bill=move.display_name,
+                                lock_date=format_date(self.env, effective_lock),
+                            )
+                        )
         if "l10n_do_fiscal_income_type" in vals and any(
             move.country_code == "DO"
             and (move.posted_before or move.state != "draft")
@@ -513,7 +780,16 @@ class AccountMove(models.Model):
                     "An invoice with an assigned NCF cannot be changed or reset to draft. To correct it, issue a credit note."
                 )
             )
+        if vals.get("state") in {"draft", "cancel"} and self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(
+                self.env._("The offsetting entry for a voided fiscal number cannot be changed to draft or cancelled.")
+            )
         return super().write(vals)
+
+    def _reverse_moves(self, default_values_list=None, cancel=False):
+        if self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be reversed."))
+        return super()._reverse_moves(default_values_list=default_values_list, cancel=cancel)
 
     def _check_draftable(self):
         if self._l10n_do_fiscal_with_ncf():
@@ -522,12 +798,16 @@ class AccountMove(models.Model):
                     "An invoice with an assigned NCF cannot be reset to draft. To correct it, issue a credit note."
                 )
             )
+        if self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be reset to draft."))
         return super()._check_draftable()
 
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_assigned_ncf_invoice(self):
         if self._l10n_do_fiscal_with_ncf():
             raise UserError(self.env._("An invoice with an assigned NCF cannot be deleted."))
+        if self._l10n_do_fiscal_is_void_reversal():
+            raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be deleted."))
 
     def _l10n_do_fiscal_ensure_exchange_rate(self):
         """Refuse a foreign-currency document whose rate is Odoo's placeholder rather than a real rate.
@@ -576,6 +856,32 @@ class AccountMove(models.Model):
             )
 
     def _post(self, soft=True):
+        for move in self.filtered(lambda record: record.country_code == "DO"):
+            origin = move.reversed_entry_id or move.debit_origin_id
+            if origin and origin.l10n_do_fiscal_ncf_state == "annulled":
+                raise UserError(
+                    self.env._(
+                        "Cannot issue a credit or debit note for invoice %(invoice)s because its fiscal number was voided.",
+                        invoice=origin.display_name,
+                    )
+                )
+            move_prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+            if origin and move_prefix in ("B04", "B03"):
+                origin_prefix = (origin.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+                origin_ncf = (origin._l10n_do_get_ncf() or origin.l10n_latam_document_number or "").strip().upper()
+                if origin_prefix.startswith("E") or origin_ncf.startswith("E"):
+                    target_code = "E34" if move_prefix == "B04" else "E33"
+                    note_name = self.env._("Nota de Crédito") if move_prefix == "B04" else self.env._("Nota de Débito")
+                    raise UserError(
+                        self.env._(
+                            "A %(note)s (%(paper)s) cannot modify an electronic document (%(origin)s). "
+                            "Use an electronic %(note)s (%(electronic)s) instead.",
+                            note=note_name,
+                            paper=move_prefix,
+                            origin=origin_ncf or origin.display_name,
+                            electronic=target_code,
+                        )
+                    )
         self._l10n_do_fiscal_ensure_exchange_rate()
         b_invoices = self.filtered(lambda move: move._l10n_do_fiscal_is_b_invoice())
         unissued = (
@@ -634,6 +940,34 @@ class AccountMove(models.Model):
             reservation = locked_move._l10n_do_fiscal_reserve_number(soft)
             if reservation:
                 reservations[move.id] = reservation
+
+        draft_purchases = self.filtered(
+            lambda record: (
+                record.country_code == "DO"
+                and record.is_purchase_document()
+                and record.state == "draft"
+                and not record.l10n_do_purchase_type
+            )
+        )
+        if draft_purchases:
+            draft_purchases._compute_l10n_do_purchase_type()
+        missing_purchase_type = self.filtered(
+            lambda record: (
+                record.country_code == "DO"
+                and record.move_type in ("in_invoice", "in_refund")
+                and record.l10n_latam_use_documents
+                and record.l10n_latam_document_type_id
+                and not record.l10n_do_purchase_type
+            )
+        )
+        if missing_purchase_type:
+            raise UserError(
+                self.env._(
+                    "Choose the DGII Purchase Category on %(bill)s before posting, or set a default category on the "
+                    "supplier or expense account.",
+                    bill=missing_purchase_type[:1].display_name,
+                )
+            )
 
         posted_moves = super()._post(soft=soft)
         posted_ids = set(posted_moves.ids)

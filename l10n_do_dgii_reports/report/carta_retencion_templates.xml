@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_carta_retencion_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or o.company_id.partner_id.lang)"/>
+            <t t-set="anchor" t-value="o.company_id.sudo()"/>
+            <t t-set="anchor_tax_id" t-value="anchor.vat or anchor.partner_id._l10n_do_domestic_tax_id() or ''"/>
+            <div class="page">
+                <div t-if="o.is_provisional" class="alert alert-warning text-center fw-bold mb-4" role="status">
+                    PROVISIONAL: DGII Payment Date Not Yet Recorded
+                </div>
+
+                <div class="mb-4">
+                    <h2 t-if="o.is_provisional" class="mb-1">Constancia Provisional de Retención</h2>
+                    <h2 t-else="" class="mb-1">Carta de Retención</h2>
+                    <p class="text-muted small mb-0">Reglamento 139-98, Art. 77</p>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <div class="text-uppercase text-muted small fw-bold">Withholding Agent (Tax Filing Unit)</div>
+                        <div class="fw-bold" t-field="anchor.name"/>
+                        <div t-if="anchor_tax_id">RNC/Cédula: <span t-out="anchor_tax_id"/></div>
+                        <div t-if="anchor.street" t-out="anchor.street"/>
+                        <div t-if="anchor.city" t-out="anchor.city"/>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-uppercase text-muted small fw-bold">Supplier</div>
+                        <div class="fw-bold" t-out="o.partner_name or o.partner_id.name"/>
+                        <div t-if="o.partner_tax_id">RNC/Cédula: <span t-out="o.partner_tax_id"/></div>
+                        <div t-if="o.has_partner_address" t-out="o.partner_address"/>
+                        <div t-else="" class="text-muted fst-italic small">No legal domicile recorded on supplier contact</div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-4">
+                        <div class="text-uppercase text-muted small fw-bold">Period</div>
+                        <div t-out="o.declaration_id.period_code"/>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-uppercase text-muted small fw-bold">Paid to DGII On</div>
+                        <div t-if="o.remitted_on" t-field="o.remitted_on"/>
+                        <div t-else="" class="text-muted">Pending</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-uppercase text-muted small fw-bold">Documents</div>
+                        <div t-out="o.document_count"/>
+                    </div>
+                </div>
+
+                <table class="table table-sm o_main_table mb-4">
+                    <thead>
+                        <tr>
+                            <th>Concept</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="o.itbis_base_amount &gt; 0 and o.isr_base_amount &gt; 0 and o.itbis_base_amount != o.isr_base_amount">
+                            <tr>
+                                <td>ITBIS Withholding Base</td>
+                                <td class="text-end">
+                                    <span t-field="o.itbis_base_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>ISR Withholding Base</td>
+                                <td class="text-end">
+                                    <span t-field="o.isr_base_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </tr>
+                        </t>
+                        <tr t-else="">
+                            <td>Taxable Base</td>
+                            <td class="text-end">
+                                <span t-field="o.base_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>ITBIS Withheld</td>
+                            <td class="text-end">
+                                <span t-field="o.itbis_withheld" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>ISR Withheld</td>
+                            <td class="text-end">
+                                <span t-field="o.isr_withheld" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                        <tr class="fw-bold border-top">
+                            <td>Total Withheld</td>
+                            <td class="text-end">
+                                <span t-field="o.total_withheld" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div t-if="o.declaration_id.dgii_receipt_number" class="small text-muted mb-4">
+                    DGII Filing Receipt: <span t-out="o.declaration_id.dgii_receipt_number"/>
+                    <t t-if="o.declaration_id.filed_on">
+                        (<span t-field="o.declaration_id.filed_on"/>)
+                    </t>
+                </div>
+
+                <div class="row mt-5 pt-4">
+                    <div class="col-6">
+                        <div class="border-top pt-2 small text-muted">
+                            Authorized Signature (<span t-out="anchor.name"/>)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_carta_retencion">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="l10n_do_dgii_reports.report_carta_retencion_document"
+                   t-lang="o.partner_id.lang or o.company_id.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>
