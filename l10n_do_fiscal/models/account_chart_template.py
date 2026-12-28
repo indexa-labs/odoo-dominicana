@@ -870,6 +870,7 @@ class AccountChartTemplate(models.AbstractModel):
         A group that no entry used yet bills the ITBIS of services, as a new chart's does; one already used keeps the
         ITBIS it has. A withholding that the company configured another way is left alone, and so is the group.
         """
+        self = self.with_context(tracking_disable=True)
         chart = self.with_company(company)
         group = chart.ref(DO_PROFESSIONAL_SERVICES_GROUP, raise_if_not_found=False)
         itbis = chart.ref("ret_100_tax_person", raise_if_not_found=False)
@@ -902,7 +903,7 @@ class AccountChartTemplate(models.AbstractModel):
                         values["l10n_do_fiscal_withholding_itbis_tax_id"] = chart._l10n_do_fiscal_billed_itbis(
                             group, itbis | isr
                         ).id
-                    tax.write(values)
+                    tax.with_context(tracking_disable=True).write(values)
                 chart._l10n_do_fiscal_sync_tax_tags(company)
         except ValidationError as error:
             _logger.info("%s keeps Odoo's professional-services taxes as they are: %s", company.name, error)
@@ -913,6 +914,7 @@ class AccountChartTemplate(models.AbstractModel):
 
         The install hook runs it. It changes only accounts still on Odoo's defaults and untranslated labels.
         """
+        self = self.with_context(tracking_disable=True)
         companies = self.env["res.company"].search([("chart_template", "=", "do")])
         if not companies:
             return
@@ -948,6 +950,7 @@ class AccountChartTemplate(models.AbstractModel):
     def _l10n_do_fiscal_sync_tax_policy_flags(self, company):
         """Apply NG 02-2026 / State e-CF flags, invoicing indicators, additional codes, foreign ISR cleanup,
         and in-place concept tax tags via Command.set on repartition_line.tag_ids."""
+        self = self.with_context(tracking_disable=True)
         chart = self.with_company(company)
         for xmlid in DO_NG0226_EXEMPT_TAX_XMLIDS:
             tax = chart.ref(xmlid, raise_if_not_found=False)
@@ -1000,6 +1003,7 @@ class AccountChartTemplate(models.AbstractModel):
 
     def _l10n_do_fiscal_sync_tax_tags(self, company):
         """Attach concept-named base & tax grids strictly in-place via Command.set on existing repartition lines."""
+        self = self.with_context(tracking_disable=True)
         chart = self.with_company(company)
         for xmlid, (base_refs, tax_refs) in DO_CONCEPT_TAG_MAP.items():
             tax = chart.ref(xmlid, raise_if_not_found=False)
@@ -1017,7 +1021,7 @@ class AccountChartTemplate(models.AbstractModel):
                     continue
                 desired = rep_line.tag_ids | add_tags
                 if desired != rep_line.tag_ids:
-                    rep_line.write({"tag_ids": [Command.set(desired.ids)]})
+                    rep_line.with_context(tracking_disable=True).write({"tag_ids": [Command.set(desired.ids)]})
 
     def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
         """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""

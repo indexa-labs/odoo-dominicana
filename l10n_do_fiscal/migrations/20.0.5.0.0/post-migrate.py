@@ -64,7 +64,7 @@ def _attach_tax_tag(cr, rel_meta, tax, tag):
 
 def migrate(cr, version):
     """Sync Phase 3A concept tags/flags and restore stashed legacy withholding classifications."""
-    env = api.Environment(cr, SUPERUSER_ID, {})
+    env = api.Environment(cr, SUPERUSER_ID, {"tracking_disable": True})
     chart_model = env["account.chart.template"]
 
     cr.execute(

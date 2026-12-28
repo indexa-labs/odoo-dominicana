@@ -190,7 +190,7 @@ def _restore_stashed_contingencies(env):
 
 def migrate(cr, version):
     """Sync Phase 1 taxes/tags/account purchase types, consolidate same-RNC branches, backfill payments, and restore contingencies."""
-    env = api.Environment(cr, SUPERUSER_ID, {})
+    env = api.Environment(cr, SUPERUSER_ID, {"tracking_disable": True})
     env["account.chart.template"]._l10n_do_fiscal_update_existing_companies()
     _migrate_same_rnc_branches(env)
     _backfill_posted_payment_forms(env)
