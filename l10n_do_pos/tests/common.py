@@ -31,7 +31,7 @@ class BSeriesPosCommon(TestPointOfSaleHttpCommon):
                 "amount": 18,
                 "type_tax_use": "sale",
                 "company_id": company.id,
-                "l10n_do_tax_classification": "itbis_18",
+                "l10n_do_invoicing_indicator": "1",
             }
         )
         cls.env["product.product"].create(

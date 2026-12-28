@@ -461,3 +461,42 @@ class DominicanWithholdingNettingTests(TransactionCase):
         self.assertEqual(payment.withholding_amount, 54.0)
         self.assertEqual(payment.withholding_net_amount, 2306.0)
         self.assertEqual((bill_b01.amount_residual, bill_e31.amount_residual), (0.0, 0.0))
+
+    def test_payment_only_write_off_and_grouped_withhold_only_are_refused(self):
+        taxes = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral")
+        bill_1 = self._post_bill(self.corporate_supplier, taxes, price_unit=1000.0)
+        bill_2 = self._post_bill(self.corporate_supplier, taxes, price_unit=1000.0)
+
+        # Payment Only write-off settling a bill with withholding due to 0.00 is refused.
+        wizard = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=bill_1.ids)
+            .create(
+                {
+                    "journal_id": self.bank_journal.id,
+                    "payment_date": "2026-08-20",
+                    "withhold": "payment",
+                    "amount": 1126.0,
+                    "payment_difference_handling": "reconcile",
+                    "writeoff_account_id": self.company.withholding_tax_base_account_id.id,
+                }
+            )
+        )
+        with self.assertRaisesRegex(UserError, "write-off"):
+            wizard._create_payments()
+
+        # Grouped Withhold Only on multiple bills with withholding due is refused.
+        grouped_wh = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=(bill_1 | bill_2).ids)
+            .create(
+                {
+                    "journal_id": self.bank_journal.id,
+                    "payment_date": "2026-08-20",
+                    "group_payment": True,
+                    "withhold": "withhold",
+                }
+            )
+        )
+        with self.assertRaisesRegex(UserError, "Grouped Withhold Only"):
+            grouped_wh._create_payments()

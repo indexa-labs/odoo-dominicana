@@ -10,29 +10,25 @@ from odoo.fields import Domain
 from odoo.tools import date_utils, float_repr
 from odoo.tools.binary import BinaryBytes
 
+from ..models.account_tax import DO_ISC_ADDITIONAL_TAX_CODES
 from ..models.ncf_number import MAX_608_ROWS
 from ..models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
-from ..tools.payment_forms import resolve_payment_form, to_607_column
+from ..tools.payment_forms import (
+    PAYMENT_FORMS as CANONICAL_PAYMENT_FORMS,
+)
+from ..tools.payment_forms import (
+    resolve_payment_form,
+    to_607_column,
+)
 
 # Norma General 10-18: a B02 consumer invoice is reported in the 607 only from this untaxed value, with buyer ID.
 CONSUMER_DOCUMENT_CODES = ("02",)
 
-PAYMENT_FORMS = ("cash", "bank", "card", "credit", "gift", "barter", "other")
+_PAYMENT_FORM_KEYS = tuple(code for code, _label in CANONICAL_PAYMENT_FORMS)
+PAYMENT_FORMS = (*_PAYMENT_FORM_KEYS[:3], "credit", *_PAYMENT_FORM_KEYS[3:])
 
-CLASSIFICATION_KINDS = {
-    "itbis_18": "itbis",
-    "itbis_16": "itbis",
-    "zero_rated": "itbis",
-    "exempt": "itbis",
-    "non_billable": "itbis",
-    "legal_tip": "tip",
-    "itbis_withholding": "itbis_withheld",
-    "itbis_withholding_professional": "itbis_withheld",
-    "isr_withholding": "isr_withheld",
-    "isr_withholding_professional": "isr_withheld",
-}
-# The Dominican chart's tax groups, for the taxes that have no classification (ISC has none).
-GROUP_KINDS = {
+# Fallback Dominican chart tax groups for taxes lacking concept tags or explicit codes.
+_GROUP_FALLBACK_KINDS = {
     "tax_group_isc": "isc",
     "tax_group_tip": "tip",
     "tax_group_itbis_18": "itbis",
@@ -248,9 +244,20 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                     ):
                         prior_moves |= counterpart
 
-        withholding_classifications = [k for k, v in CLASSIFICATION_KINDS.items() if v in WITHHELD_KINDS]
+        wh_tags = self._model_for_scope("account.account.tag", use_sudo).search(
+            [
+                ("applicability", "=", "taxes"),
+                "|",
+                "|",
+                ("name", "=like", "tax.wh.itbis.%"),
+                ("name", "=like", "tax.wh.isr.%"),
+                ("name", "in", ("A.50", "tax.isr.purchase")),
+            ]
+        )
         withholding_group_ids = [gid for gid, v in kinds.items() if v in WITHHELD_KINDS]
-        tax_domain = Domain("line_ids.tax_line_id.l10n_do_tax_classification", "in", withholding_classifications)
+        tax_domain = Domain("line_ids.tax_line_id.l10n_do_isr_type", "!=", False)
+        if wh_tags:
+            tax_domain |= Domain("line_ids.tax_line_id.repartition_line_ids.tag_ids", "in", wh_tags.ids)
         if withholding_group_ids:
             tax_domain |= Domain("line_ids.tax_line_id.tax_group_id", "in", withholding_group_ids)
         inv_domain = (
@@ -442,14 +449,36 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         Chart = self._model_for_scope("account.chart.template", use_sudo)
         for company in companies or self.company_id:
             chart = Chart.with_company(company)
-            for xmlid, kind in GROUP_KINDS.items():
+            for xmlid, kind in _GROUP_FALLBACK_KINDS.items():
                 group = chart.ref(xmlid, raise_if_not_found=False)
                 if group:
                     kinds[group.id] = kind
         return kinds
 
     def _tax_kind(self, tax, kinds):
-        return CLASSIFICATION_KINDS.get(tax.l10n_do_tax_classification) or kinds.get(tax.tax_group_id.id, "other")
+        wh_kind = tax._l10n_do_fiscal_withholding_kind()
+        if wh_kind == "itbis_withholding":
+            return "itbis_withheld"
+        if wh_kind == "isr_withholding":
+            return "isr_withheld"
+        if tax.l10n_do_additional_tax_code == "001":
+            return "tip"
+        if tax.l10n_do_additional_tax_code in DO_ISC_ADDITIONAL_TAX_CODES:
+            return "isc"
+        if tax.l10n_do_additional_tax_code:
+            return "other"
+        if tax.l10n_do_invoicing_indicator:
+            return "itbis"
+        tag_names = set(tax.repartition_line_ids.tag_ids.mapped("name"))
+        if any(name.startswith("tax.tip.") for name in tag_names):
+            return "tip"
+        if any(name.startswith("tax.isc.") for name in tag_names):
+            return "isc"
+        if any(name.startswith("tax.itbis.") for name in tag_names):
+            return "itbis"
+        if any(name.startswith(("tax.other.", "tax.cdt.")) for name in tag_names):
+            return "other"
+        return kinds.get(tax.tax_group_id.id, "other")
 
     def _tax_amounts(self, move, kinds):
         """Sum the move's tax lines in the company currency by 607 column, positive for a tax charged."""

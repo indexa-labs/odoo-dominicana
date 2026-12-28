@@ -1,6 +1,6 @@
 from odoo.tests.common import TransactionCase, tagged
 
-from ..models.account_tax import DO_TAX_METADATA_PRESETS
+from ..models.account_tax import DO_ADDITIONAL_TAX_PRESETS, DO_TAX_INDICATOR_PRESETS
 
 
 @tagged("post_install", "-at_install")
@@ -46,13 +46,24 @@ class NewCompanyTests(TransactionCase):
 
     def test_the_chart_classifies_its_taxes(self):
         template = self.chart._parse_csv("do", "account.tax", module="l10n_do")
-        for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
+        for xmlid, indicator in DO_TAX_INDICATOR_PRESETS.items():
             with self.subTest(xmlid):
                 tax = self.chart.ref(xmlid, raise_if_not_found=False)
-                # A preset names a tax of one Odoo 20.0 revision, and only that revision's template creates it.
-                self.assertEqual(bool(tax), xmlid in template)
+                if xmlid in template:
+                    self.assertTrue(tax)
                 if tax:
-                    self.assertEqual(tax.l10n_do_tax_classification, classification)
+                    self.assertEqual(tax.l10n_do_invoicing_indicator, indicator)
+        for xmlid, code in DO_ADDITIONAL_TAX_PRESETS.items():
+            with self.subTest(xmlid):
+                tax = self.chart.ref(xmlid, raise_if_not_found=False)
+                if xmlid in template:
+                    self.assertTrue(tax)
+                if tax:
+                    self.assertEqual(tax.l10n_do_additional_tax_code, code)
+        for xmlid in ("l10n_do_fiscal_tax_9_sale", "l10n_do_fiscal_tax_8_sale"):
+            tax = self.chart.ref(xmlid, raise_if_not_found=False)
+            self.assertTrue(tax)
+            self.assertFalse(tax.l10n_do_invoicing_indicator)
 
     def test_odoos_professional_services_group_is_the_only_one_and_withholds_on_the_itbis_of_services(self):
         services_itbis, itbis, isr = (

@@ -117,14 +117,39 @@ class DominicanTaxTagsAndRulesTests(TransactionCase):
         self.assertEqual(self.chart.ref("tax_0_sale_itbis").l10n_do_invoicing_indicator, "3")
         self.assertEqual(self.chart.ref("tax_0_sale").l10n_do_invoicing_indicator, "4")
         self.assertEqual(self.chart.ref("tax_tip_sale").l10n_do_additional_tax_code, "001")
+        self.assertFalse(self.chart.ref("l10n_do_fiscal_tax_9_sale").l10n_do_invoicing_indicator)
+        self.assertFalse(self.chart.ref("l10n_do_fiscal_tax_8_sale").l10n_do_invoicing_indicator)
 
+        # Mutual exclusion: a tax cannot carry both an invoicing indicator and an additional tax code.
         with self.assertRaises(ValidationError):
             self.env["account.tax"].create(
                 {
-                    "name": "CDT sin código",
-                    "amount": 2.0,
+                    "name": "Indicador y adicional",
+                    "amount": 18.0,
                     "type_tax_use": "sale",
-                    "l10n_do_tax_classification": "special_regime_additional",
+                    "l10n_do_invoicing_indicator": "1",
+                    "l10n_do_additional_tax_code": "002",
+                }
+            )
+        # Withholding taxes cannot carry either.
+        with self.assertRaises(ValidationError):
+            self.env["account.tax"].create(
+                {
+                    "name": "Retención con indicador",
+                    "amount": -18.0,
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": True,
+                    "l10n_do_invoicing_indicator": "1",
+                }
+            )
+        with self.assertRaises(ValidationError):
+            self.env["account.tax"].create(
+                {
+                    "name": "Retención con adicional",
+                    "amount": -2.0,
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": True,
+                    "l10n_do_additional_tax_code": "002",
                 }
             )
         cdt = self.env["account.tax"].create(
@@ -132,11 +157,22 @@ class DominicanTaxTagsAndRulesTests(TransactionCase):
                 "name": "CDT 2%",
                 "amount": 2.0,
                 "type_tax_use": "sale",
-                "l10n_do_tax_classification": "special_regime_additional",
                 "l10n_do_additional_tax_code": "002",
             }
         )
         self.assertEqual(cdt.l10n_do_additional_tax_code, "002")
+
+        # Indicator suggestion works on unclassified 18%/16% taxes and skips taxes with an additional code.
+        custom_18 = self.env["account.tax"].create({"name": "Custom ITBIS 18", "amount": 18.0, "type_tax_use": "sale"})
+        self.assertEqual(custom_18.l10n_do_invoicing_indicator_suggestion, "1")
+        custom_18.action_l10n_do_fiscal_accept_suggestion()
+        self.assertEqual(custom_18.l10n_do_invoicing_indicator, "1")
+        self.assertFalse(custom_18.l10n_do_invoicing_indicator_suggestion)
+
+        # Withholding kind helper covers concept tags, negative bill-booked withholdings, and group fallbacks.
+        self.assertEqual(self.chart.ref("ret_30_tax_moral")._l10n_do_fiscal_withholding_kind(), "itbis_withholding")
+        self.assertEqual(self.chart.ref("ret_15_income_person")._l10n_do_fiscal_withholding_kind(), "isr_withholding")
+        self.assertFalse(self.chart.ref("tax_18_sale")._l10n_do_fiscal_withholding_kind())
 
     def test_ley_32_23_art_34_state_sales_keep_itbis_and_exempt_ecf_from_5_percent_isr(self):
         gov_pos = self.chart.ref("position_gov")
@@ -233,7 +269,9 @@ class DominicanTaxTagsAndRulesTests(TransactionCase):
         )
         payment = wizard._create_payments()
         self.assertEqual(payment.withholding_amount, 0.0)
+        self.assertEqual(bill_e31.withholding_total_amount_currency, 0.0)
         self.assertEqual(bill_e31.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(bill_e31.withholding_net_residual_amount_currency, 0.0)
 
         # Mixed B01 + exempt E31 excess withholding directs user to reduce to non-exempt due.
         bill_b01 = self.env["account.move"].create(

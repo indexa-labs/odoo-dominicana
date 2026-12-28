@@ -6,13 +6,12 @@ from odoo.addons.account.models.chart_template import template
 from odoo.exceptions import ValidationError
 
 from .account_tax import (
-    DO_CLASSIFICATION_TO_INDICATOR,
+    DO_ADDITIONAL_TAX_PRESETS,
     DO_FOREIGN_ISR_TAX_XMLIDS,
     DO_NG0226_EXEMPT_TAX_XMLIDS,
-    DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS,
     DO_STATE_ECF_EXEMPT_TAX_XMLIDS,
-    DO_TAX_METADATA_PRESETS,
-    DO_WITHHOLDING_CLASSIFICATIONS,
+    DO_TAX_INDICATOR_PRESETS,
+    DO_WITHHOLDING_PURCHASE_XMLIDS,
 )
 
 # Concept-named base and tax tags applied strictly in-place via Command.set on repartition_line.tag_ids.
@@ -210,10 +209,7 @@ DO_TAKEAWAY_EXEMPT_TAX = "l10n_do_fiscal_tax_0_sale_takeout"
 
 # Odoo's records for professional services from a resident individual, which carry the payment-stage withholding.
 DO_PROFESSIONAL_SERVICES_GROUP = "tax_group_person_services_15"
-DO_PROFESSIONAL_SERVICES_WITHHOLDINGS = {
-    "ret_100_tax_person": "itbis_withholding_professional",
-    "ret_15_income_person": "isr_withholding_professional",
-}
+DO_PROFESSIONAL_SERVICES_WITHHOLDINGS = ("ret_100_tax_person", "ret_15_income_person")
 
 # Odoo's Dominican template posts cash register differences to the cash discount accounts.
 DO_CASH_DIFFERENCE_ACCOUNTS = (
@@ -429,7 +425,7 @@ class AccountChartTemplate(models.AbstractModel):
                 "invoice_label@es": exempt["description@es"],
                 "fiscal_position_ids": "position_restaurant_takeout",
                 "original_tax_ids": "tax_0_sale",
-                "l10n_do_tax_classification": "exempt",
+                "l10n_do_invoicing_indicator": "4",
             }
         }
         self._deref_account_tags("do", taxes)
@@ -474,31 +470,29 @@ class AccountChartTemplate(models.AbstractModel):
 
     @template("do", "account.tax")
     def _get_do_fiscal_tax_classifications(self):
-        """Classify the chart's taxes, and an existing chart's unclassified taxes when the add-on is installed.
+        """Preset e-CF invoicing indicators and additional tax codes on chart taxes without overwriting company edits.
 
-        The professional-services ITBIS is classified after loading: its constraint needs the billed ITBIS, which the
-        loader links only once every tax exists. On an existing chart, the install hook classifies both
-        professional-services withholdings with the fields they need, and a tax the company classified or turned into
-        another kind of tax is left alone.
+        The professional-services ITBIS is linked after loading: its constraint needs the billed ITBIS, which the
+        loader links only once every tax exists. On an existing chart, the install hook configures both
+        professional-services withholdings with the fields they need.
         """
-        classifications = {}
+        presets = {}
         template = self._l10n_do_fiscal_template_taxes()
-        for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
-            if classification == "itbis_withholding_professional" or xmlid not in template:
+        for xmlid, indicator in DO_TAX_INDICATOR_PRESETS.items():
+            if xmlid not in template:
                 continue
             tax = self.ref(xmlid, raise_if_not_found=False)
-            if tax and (
-                tax.l10n_do_tax_classification
-                or classification in DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS
-                or (
-                    tax.type_tax_use == "sale"
-                    if classification in DO_WITHHOLDING_CLASSIFICATIONS
-                    else tax.is_withholding_tax
-                )
-            ):
+            if tax and (tax.l10n_do_invoicing_indicator or tax.l10n_do_additional_tax_code or tax.is_withholding_tax):
                 continue
-            classifications[xmlid] = {"l10n_do_tax_classification": classification}
-        return classifications
+            presets[xmlid] = {"l10n_do_invoicing_indicator": indicator}
+        for xmlid, code in DO_ADDITIONAL_TAX_PRESETS.items():
+            if xmlid not in template:
+                continue
+            tax = self.ref(xmlid, raise_if_not_found=False)
+            if tax and (tax.l10n_do_additional_tax_code or tax.l10n_do_invoicing_indicator or tax.is_withholding_tax):
+                continue
+            presets[xmlid] = {"l10n_do_additional_tax_code": code}
+        return presets
 
     @template("do", "account.tax")
     def _get_do_fiscal_payment_time_withholdings(self):
@@ -508,7 +502,6 @@ class AccountChartTemplate(models.AbstractModel):
         606 reports a withholding only with its payment date. A Comprobante de Compras (E41) still states the amounts
         when it is issued, computed from these taxes.
         """
-        purchases = [xmlid for xmlid, kind in DO_TAX_METADATA_PRESETS.items() if kind in DO_WITHHOLDING_CLASSIFICATIONS]
         sales = [
             "ret_100_tax_person_sale",
             "ret_10_income_person_sale",
@@ -518,7 +511,11 @@ class AccountChartTemplate(models.AbstractModel):
             "ret_5_income_gov",
         ]
         template = self._l10n_do_fiscal_template_taxes()
-        return {xmlid: {"is_withholding_tax": True} for xmlid in purchases + sales if xmlid in template}
+        return {
+            xmlid: {"is_withholding_tax": True}
+            for xmlid in (*DO_WITHHOLDING_PURCHASE_XMLIDS, *sales)
+            if xmlid in template
+        }
 
     @template("do", "account.tax")
     def _get_do_fiscal_ng0226_exempt_taxes(self):
@@ -561,7 +558,6 @@ class AccountChartTemplate(models.AbstractModel):
                 "tax_group_id": "tax_group_isr",
                 "is_withholding_tax": True,
                 "l10n_do_isr_type": "9",
-                "l10n_do_tax_classification": "isr_withholding",
                 "repartition_line_ids": [
                     Command.create({"repartition_type": "base", "document_type": "invoice"}),
                     Command.create(
@@ -593,7 +589,6 @@ class AccountChartTemplate(models.AbstractModel):
                 "tax_group_id": "tax_group_isr",
                 "is_withholding_tax": True,
                 "l10n_do_isr_type": False,
-                "l10n_do_tax_classification": "isr_withholding",
                 "repartition_line_ids": [
                     Command.create({"repartition_type": "base", "document_type": "invoice"}),
                     Command.create(
@@ -702,7 +697,6 @@ class AccountChartTemplate(models.AbstractModel):
                 "tax_group_id": "tax_group_isr",
                 "is_withholding_tax": True,
                 "l10n_do_isr_type": False,
-                "l10n_do_tax_classification": "isr_withholding",
                 "active": False,
                 "repartition_line_ids": [
                     Command.create({"repartition_type": "base", "document_type": "invoice"}),
@@ -858,14 +852,13 @@ class AccountChartTemplate(models.AbstractModel):
         return services if services and services in itbis else itbis[:1]
 
     def _l10n_do_fiscal_preset_withholding_roles(self):
-        """Classify a new chart's professional-services ITBIS, with the ITBIS its group bills."""
+        """Link a new chart's professional-services ITBIS withholding to the ITBIS its group bills."""
         itbis = self.ref("ret_100_tax_person", raise_if_not_found=False)
         group = self.ref(DO_PROFESSIONAL_SERVICES_GROUP, raise_if_not_found=False)
-        if not itbis or not group or itbis.l10n_do_tax_classification:
+        if not itbis or not group or itbis.l10n_do_fiscal_withholding_itbis_tax_id:
             return
         itbis._l10n_do_fiscal_preset_classification(
             {
-                "l10n_do_tax_classification": "itbis_withholding_professional",
                 "l10n_do_fiscal_withholding_itbis_tax_id": self._l10n_do_fiscal_billed_itbis(group, itbis).id,
             }
         )
@@ -875,21 +868,19 @@ class AccountChartTemplate(models.AbstractModel):
         withholding.
 
         A group that no entry used yet bills the ITBIS of services, as a new chart's does; one already used keeps the
-        ITBIS it has. A withholding that the company classified another way is left alone, and so is the group.
+        ITBIS it has. A withholding that the company configured another way is left alone, and so is the group.
         """
         chart = self.with_company(company)
         group = chart.ref(DO_PROFESSIONAL_SERVICES_GROUP, raise_if_not_found=False)
-        withholdings = {
-            chart.ref(xmlid, raise_if_not_found=False): classification
-            for xmlid, classification in DO_PROFESSIONAL_SERVICES_WITHHOLDINGS.items()
-        }
+        itbis = chart.ref("ret_100_tax_person", raise_if_not_found=False)
+        isr = chart.ref("ret_15_income_person", raise_if_not_found=False)
         if (
             not group
-            or not all(withholdings)
-            or any(tax.l10n_do_tax_classification not in (False, value) for tax, value in withholdings.items())
+            or not itbis
+            or not isr
+            or any(tax.l10n_do_invoicing_indicator or tax.l10n_do_additional_tax_code for tax in (itbis | isr))
         ):
             return
-        itbis, isr = withholdings
         goods = chart.ref("tax_18_purch", raise_if_not_found=False)
         services = chart.ref("tax_18_purch_serv", raise_if_not_found=False)
         try:
@@ -901,18 +892,18 @@ class AccountChartTemplate(models.AbstractModel):
                     and not self.env["account.move.line"].search_count([("tax_ids", "in", group.ids)], limit=1)
                 ):
                     group.children_tax_ids = [Command.unlink(goods.id), Command.link(services.id)]
-                for tax, classification in withholdings.items():
+                for tax in itbis | isr:
                     values = {
                         "is_withholding_tax": True,
                         "price_include_override": "tax_excluded",
                         "is_base_affected": False,
-                        "l10n_do_tax_classification": classification,
                     }
                     if tax == itbis:
                         values["l10n_do_fiscal_withholding_itbis_tax_id"] = chart._l10n_do_fiscal_billed_itbis(
                             group, itbis | isr
                         ).id
                     tax.write(values)
+                chart._l10n_do_fiscal_sync_tax_tags(company)
         except ValidationError as error:
             _logger.info("%s keeps Odoo's professional-services taxes as they are: %s", company.name, error)
 
@@ -975,19 +966,24 @@ class AccountChartTemplate(models.AbstractModel):
             tax = chart.ref(xmlid, raise_if_not_found=False)
             if tax and tax.l10n_do_isr_type:
                 tax.l10n_do_isr_type = False
-        tip = chart.ref("tax_tip_sale", raise_if_not_found=False)
-        if tip and not tip.l10n_do_additional_tax_code:
-            tip.l10n_do_additional_tax_code = "001"
-        for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
-            indicator = DO_CLASSIFICATION_TO_INDICATOR.get(classification)
-            if not indicator:
-                continue
+        for xmlid, code in DO_ADDITIONAL_TAX_PRESETS.items():
             tax = chart.ref(xmlid, raise_if_not_found=False)
-            if tax and not tax.l10n_do_invoicing_indicator:
+            if (
+                tax
+                and not tax.l10n_do_additional_tax_code
+                and not tax.l10n_do_invoicing_indicator
+                and not tax.is_withholding_tax
+            ):
+                tax.l10n_do_additional_tax_code = code
+        for xmlid, indicator in DO_TAX_INDICATOR_PRESETS.items():
+            tax = chart.ref(xmlid, raise_if_not_found=False)
+            if (
+                tax
+                and not tax.l10n_do_invoicing_indicator
+                and not tax.l10n_do_additional_tax_code
+                and not tax.is_withholding_tax
+            ):
                 tax.l10n_do_invoicing_indicator = indicator
-        takeaway = chart.ref(DO_TAKEAWAY_EXEMPT_TAX, raise_if_not_found=False)
-        if takeaway and not takeaway.l10n_do_invoicing_indicator:
-            takeaway.l10n_do_invoicing_indicator = "4"
         self._l10n_do_fiscal_sync_tax_tags(company)
 
     def _l10n_do_fiscal_resolve_tag(self, ref_or_name):

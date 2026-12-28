@@ -329,23 +329,30 @@ class BSeriesDateTests(TransactionCase):
         self._record(days_ago(30), contingency_start=days_ago(20))
         self._assert_refused(self._invoice(invoice_date=days_ago(10)), CONTINGENCY_OVER)
 
-    def test_a_credit_note_is_issued_in_every_state_of_the_date(self):
+    def test_a_credit_note_is_blocked_post_cutover_outside_contingency(self):
         self._record(days_ago(-1))
         invoices = [self._invoice() for _state in range(4)]
         for invoice in invoices:
             invoice.action_post()
-        states = (
-            (invoices[0], False, False),
-            (invoices[1], days_ago(30), False),
-            (invoices[2], days_ago(30), days_ago(3)),
-            (invoices[3], days_ago(30), days_ago(15)),
-        )
-        for number, (invoice, ecf_only_from, contingency_start) in enumerate(states, start=1):
-            with self.subTest(ecf_only_from=ecf_only_from, contingency_start=contingency_start):
+        # Pre-cutover and inside an active contingency: B04 posts and assigns an NCF.
+        for number, (invoice, ecf_only_from, contingency_start) in enumerate(
+            ((invoices[0], False, False), (invoices[2], days_ago(30), days_ago(3))), start=1
+        ):
+            with self.subTest(allowed=True, ecf_only_from=ecf_only_from, contingency_start=contingency_start):
                 self._record(ecf_only_from, contingency_start=contingency_start)
                 credit_note = self._credit_note(invoice)
                 credit_note.action_post()
                 self.assertEqual(credit_note._l10n_do_get_ncf(), f"B040000000{number}")
+        # Post-cutover without contingency and after contingency ended: manual B04 is blocked, guiding to E34.
+        for invoice, ecf_only_from, contingency_start in (
+            (invoices[1], days_ago(30), False),
+            (invoices[3], days_ago(30), days_ago(15)),
+        ):
+            with self.subTest(allowed=False, ecf_only_from=ecf_only_from, contingency_start=contingency_start):
+                self._record(ecf_only_from, contingency_start=contingency_start)
+                credit_note = self._credit_note(invoice)
+                with self.assertRaisesRegex(UserError, "E34"):
+                    credit_note.action_post()
 
     def test_another_company_keeps_its_own_date(self):
         self._record(days_ago(30))
@@ -537,12 +544,13 @@ class BSeriesDateTests(TransactionCase):
         self._record(TODAY)
         invoice.invoice_date = False
         self.assertIn(ELECTRONIC_ONLY, invoice.alerts["l10n_do_fiscal_b_series_date"]["message"])
-        # A posted invoice and its credit note (B04) carry no such alert.
+        # A posted invoice carries no alert; a post-cutover B04 credit note outside contingency guides to E34.
         self._record(days_ago(-1))
         invoice.action_post()
         self.assertNotIn("l10n_do_fiscal_b_series_date", invoice.alerts or {})
         self._record(days_ago(30))
-        self.assertNotIn("l10n_do_fiscal_b_series_date", self._credit_note(invoice).alerts or {})
+        credit_alert = self._credit_note(invoice).alerts["l10n_do_fiscal_b_series_date"]
+        self.assertIn("E34", credit_alert["message"])
 
     def test_the_alert_follows_the_invoice_date_on_the_form(self):
         self._record(days_ago(30), contingency_start=days_ago(2))

@@ -59,7 +59,7 @@ msgid ""
 "- When the sales journal that Odoo proposes on a new invoice already has posted entries, the install creates the sales journal \"Facturas fiscales\" (code `FISC`, or `FISC2` when that code is taken) with documents, and puts it first. It takes the income account of the journal it precedes, which stays as it was for reference. A draft left in the earlier journal posts without an e-CF; move it to \"Facturas fiscales\" first.\n"
 "- Purchase journals with posted entries keep not using documents, so existing bills are recorded as before.\n"
 "- Contacts with an 11-digit cédula are recomputed as people rather than companies, archived contacts included.\n"
-"- Sales taxes without a DGII classification are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under \"Sales Taxes to Classify\", because the DGII reports otherwise place one by its tax group. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and \"Use Suggestions\" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.\n"
+"- Sales taxes without an e-CF invoicing indicator are listed in Invoicing › Configuration › Settings › Dominican Republic (DGII), under \"Sales Taxes to Classify\", because the DGII reports otherwise place one by its tax group. A 18% or 16% tax gets ITBIS 18% or ITBIS 16% as a suggestion, and \"Use Suggestions\" applies it to the selected taxes. A 0% tax has no suggestion, because exempt and zero-rated are different treatments. Withholdings on sales are not listed; the e-CF does not support them yet.\n"
 "- An account that already has the code `11080399` becomes the withholding base account instead of a second account.\n"
 "- Cash differences move from the cash discount accounts `42040400` and `61081000`, where Odoo's chart puts them, to `42040300` Ingresos por Sobrante en Caja and `61080100` Pérdidas por Faltante en Caja. This changes the company defaults and the cash, bank, and credit card journals only where they still use the discount accounts. New companies start with the surplus and shortage accounts.\n"
 "- The ITBIS sales and purchase taxes get Spanish invoice labels, such as \"18% ITBIS Ventas\", in the installed Spanish languages. A label already translated stays as it is.\n"
@@ -157,6 +157,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"%(refusal)s Use an electronic Nota de Crédito (E34) outside a declared "
+"contingency."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
 msgid "%s: choose its void reason."
 msgstr ""
@@ -172,13 +180,6 @@ msgstr ""
 msgid ""
 ".\n"
 "                    An Accounting Administrator with access to that company can update these settings."
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
-msgid ""
-".\n"
-"                    It is reported in Format 608 and cannot be sent as a valid receipt."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -210,7 +211,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__005
-msgid "005 - First License Plate (17%)"
+msgid "005 - First Vehicle Registration Tax (17%)"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -232,12 +233,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__024
-msgid "024 - ISC Ad-Valorem Tobacco (20%)"
+msgid "024 - ISC Ad-Valorem Grape Wine (10%)"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__025
-msgid "025 - ISC Ad-Valorem Other"
+msgid "025 - ISC Ad-Valorem Vermouth and Fresh Grape Wines (10%)"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -248,12 +249,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__036
-msgid "036 - ISC Ad-Valorem Hydrocarbons"
+msgid "036 - ISC Ad-Valorem Cigarettes, Pack of 20 (20%)"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__039
-msgid "039 - Other Additional Tax"
+msgid "039 - ISC Ad-Valorem Other Cigarettes, Pack of 10 (20%)"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -331,6 +332,14 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
 msgid "<strong>Valid Through</strong>"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"A %(note)s (%(paper)s) cannot modify an electronic document (%(origin)s). "
+"Use an electronic %(note)s (%(electronic)s) instead."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -450,7 +459,17 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_tax.py:0
-msgid "A tax withheld at payment needs a withholding DGII classification."
+msgid ""
+"A tax cannot have both an e-CF invoicing indicator and an additional tax "
+"code."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid ""
+"A withholding tax cannot have an e-CF invoicing indicator or an additional "
+"tax code."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -600,11 +619,6 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__special_regime_additional
-msgid "Additional Tax (Special Regimes)"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_additional_tax_code
 msgid "Additional Tax Code"
 msgstr ""
@@ -638,13 +652,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "An accepted authorization cannot be deleted."
-msgstr ""
-
-#. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_tax.py:0
-msgid ""
-"An additional tax for Special Regimes requires a DGII additional tax code."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -969,10 +976,26 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid ""
+"Cannot settle this bill with a write-off while %(due)s is still due to "
+"withhold. Keep the difference open or choose Withhold and Pay."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/migrations/20.0.4.0.0/post-migrate.py:0
 msgid ""
 "Cannot transfer %(doc)s authorization %(r1_start)s..%(r1_end)s from %(c1)s: "
 "it overlaps with %(r2_start)s..%(r2_end)s on %(c2)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_partial_reconcile.py:0
+msgid ""
+"Cannot unreconcile the offsetting entry of a voided fiscal number. Its "
+"fiscal number is voided in Format 608 and cannot be reopened."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1266,11 +1289,6 @@ msgid "Cédula"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
-msgid "DGII Classification"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.actions.act_window,name:l10n_do_fiscal.action_l10n_do_fiscal_contingency
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_contingency
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_list
@@ -1485,6 +1503,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_partial_reconcile__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_method_line__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__display_name
@@ -1723,7 +1742,6 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__4
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__exempt
 msgid "Exempt"
 msgstr ""
 
@@ -1872,6 +1890,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Fiscal number voided on %(date)s. Reported on Format 608 and excluded from "
+"Format 607."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_follower_ids
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_follower_ids
 msgid "Followers"
@@ -1983,6 +2009,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
 msgid ""
+"Grouped Withhold Only payments are not supported when bills have withholding"
+" due. Register withholding one bill at a time, or choose Withhold and Pay."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/account_payment_register.py:0
+msgid ""
 "Grouped partial payments are not supported when bills have withholding due. "
 "Pay the bills separately."
 msgstr ""
@@ -2012,19 +2046,12 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification
-msgid ""
-"How the DGII reports this tax. An ITBIS or ISR withholding applies on the "
-"bill, or at payment when Withhold is set. The professional-services "
-"withholdings apply at payment, at -18% of the billed ITBIS and -15% ISR."
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_account__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_partial_reconcile__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_method_line__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__id
@@ -2055,42 +2082,20 @@ msgid "INDEXA SRL"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__isr_withholding
-msgid "ISR Withholding"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__isr_withholding_professional
-msgid "ISR Withholding (Professional Services)"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__3
 msgid "ITBIS 0%"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__2
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_16
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification_suggestion__itbis_16
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator_suggestion__2
 msgid "ITBIS 16%"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__1
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_18
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification_suggestion__itbis_18
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator_suggestion__1
 msgid "ITBIS 18%"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_withholding
-msgid "ITBIS Withholding"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_withholding_professional
-msgid "ITBIS Withholding (Professional Services)"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2261,11 +2266,6 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_latam_document_type
 msgid "Latam Document Type"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__legal_tip
-msgid "Legal Tip"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2497,7 +2497,6 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__0
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__non_billable
 msgid "Not Billable"
 msgstr ""
 
@@ -2510,6 +2509,18 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
 msgid "Not yet announced"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Nota de Crédito"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Nota de Débito"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2781,6 +2792,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
 msgid "Outage Window"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_partial_reconcile
+msgid "Partial Reconcile"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3328,8 +3344,8 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification_suggestion
-msgid "Suggested Classification"
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_invoicing_indicator_suggestion
+msgid "Suggested Indicator"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3402,13 +3418,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid "The B-series identity policy does not support %(document)s."
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_tax_classification_suggestion
-msgid ""
-"The DGII classification that this tax's rate usually has. Confirm it before "
-"using it."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3548,6 +3557,13 @@ msgstr ""
 msgid ""
 "The default fiscal document %(document)s no longer applies to this customer "
 "and was cleared."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_invoicing_indicator_suggestion
+msgid ""
+"The e-CF invoicing indicator that this tax's rate usually has. Confirm it "
+"before using it."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3858,11 +3874,6 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
-msgid "This fiscal number was voided on"
-msgstr ""
-
-#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
 msgid "This invoice already has a posted credit note and cannot be voided."
@@ -4111,6 +4122,12 @@ msgid "Voided"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_annulled_banner
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_annulled_banner
+msgid "Voided Notice"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_annulled_on
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_annulled_on
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__annulled_on
@@ -4220,18 +4237,10 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#. odoo-python
-#: code:addons/l10n_do_fiscal/models/account_tax.py:0
-msgid ""
-"Withholding taxes on sales are not supported on the e-CF yet. Use a purchase"
-" tax."
-msgstr ""
-
-#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid ""
-"Without a DGII classification, the DGII reports place a sales tax by its tax"
-" group."
+"Without an e-CF invoicing indicator, the DGII reports place a sales tax by "
+"its tax group."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4263,11 +4272,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Your company is ready to invoice"
-msgstr ""
-
-#. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__zero_rated
-msgid "Zero-Rated"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4482,7 +4486,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
-msgid "sales taxes have no DGII classification."
+msgid "sales taxes have no e-CF invoicing indicator."
 msgstr ""
 
 #. module: l10n_do_fiscal

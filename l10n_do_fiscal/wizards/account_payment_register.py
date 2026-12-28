@@ -2,7 +2,6 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from ..models.account_move_withholding import _WH_AMOUNT_FIELDS, _l10n_do_fiscal_withholding_key
-from ..models.account_tax import DO_WITHHOLDING_CLASSIFICATIONS
 
 
 class AccountPaymentRegister(models.TransientModel):
@@ -170,13 +169,32 @@ class AccountPaymentRegister(models.TransientModel):
                     raise UserError(self.env._("Nothing to withhold on this payment date."))
                 if self.withhold != "payment" and not self.withholding_line_ids:
                     self.write({"withhold": "payment", "amount": self.amount})
+            elif self.withhold == "withhold" and len(bills) > 1:
+                raise UserError(
+                    self.env._(
+                        "Grouped Withhold Only payments are not supported when bills have withholding due. "
+                        "Register withholding one bill at a time, or choose Withhold and Pay."
+                    )
+                )
             elif self.withhold != "withhold":
                 is_partial = self._l10n_do_fiscal_is_partial_payment()
+                is_write_off = (
+                    self.payment_difference_handling == "reconcile"
+                    and currency.compare_amounts(self.amount, full_amount) < 0
+                )
                 if len(bills) > 1 and is_partial:
                     raise UserError(
                         self.env._(
                             "Grouped partial payments are not supported when bills have withholding due. "
                             "Pay the bills separately."
+                        )
+                    )
+                if is_write_off and self.withhold == "payment":
+                    raise UserError(
+                        self.env._(
+                            "Cannot settle this bill with a write-off while %(due)s is still due to withhold. "
+                            "Keep the difference open or choose Withhold and Pay.",
+                            due=currency.format(due),
                         )
                     )
                 if is_partial or self.withhold == "payment":
@@ -229,8 +247,10 @@ class AccountPaymentRegisterWithholdingLine(models.TransientModel):
     _inherit = "account.payment.register.withholding.line"
 
     @api.depends(
-        "tax_id.l10n_do_tax_classification",
         "tax_id.is_withholding_tax",
+        "tax_id.l10n_do_isr_type",
+        "tax_id.tax_group_id",
+        "tax_id.repartition_line_ids.tag_ids",
         "payment_register_id.line_ids.move_id",
     )
     def _compute_comodel_percentage_paid_factor(self):
@@ -238,11 +258,8 @@ class AccountPaymentRegisterWithholdingLine(models.TransientModel):
         # Dominican vendor-bill lines already hold the exact remaining credit-note-netted settlement target
         # in source_*_amount_currency, so apply 100% of that net target without prorating by partial payments.
         for line in self:
-            if (
-                line.tax_id.l10n_do_tax_classification in DO_WITHHOLDING_CLASSIFICATIONS
-                and line.payment_register_id.line_ids.move_id.filtered(
-                    lambda move: move._l10n_do_fiscal_has_withholding()
-                )
+            if line.tax_id._l10n_do_fiscal_withholding_kind() and line.payment_register_id.line_ids.move_id.filtered(
+                lambda move: move._l10n_do_fiscal_has_withholding()
             ):
                 line.comodel_percentage_paid_factor = 1.0
         return result

@@ -213,6 +213,11 @@ class TaxUnitMultiCompanyAndContingencyTests(TransactionCase):
         inv_b1 = self._invoice(self.branch_1, invoice_date=date(2026, 10, 15))
         (inv_a | inv_b1).action_post()
         self.assertEqual(contingency.pending_replacement_count, 2)
+        b04 = self.env.ref("l10n_do_fiscal.b04_ncf")
+        self._authorize(self.anchor, b04, 1, 10)
+        cn_a = inv_a._reverse_moves([{"l10n_latam_document_type_id": b04.id, "invoice_date": date(2026, 10, 16)}])
+        cn_a.action_post()
+        self.assertEqual(contingency.pending_replacement_count, 3)
         action = contingency.action_view_pending_replacements()
         self.assertEqual(action["res_model"], "account.move")
 
@@ -491,6 +496,31 @@ class TaxUnitMultiCompanyAndContingencyTests(TransactionCase):
             )
             bill.action_post()
             self.assertEqual(bill._l10n_do_get_ncf(), expected)
+
+        # Negative buyer/supplier identity enforcement for external/API B11 and B17 creation.
+        no_rnc_vendor = self.env["res.partner"].create({"name": "Sin RNC", "country_id": self.env.ref("base.do").id})
+        for doc_type, vendor, expected_err in (
+            (b11, no_rnc_vendor, "valid Dominican RNC or cédula"),
+            (b17, informal_vendor, "foreign supplier"),
+        ):
+            bad_bill = (
+                self.env["account.move"]
+                .with_company(self.anchor)
+                .create(
+                    {
+                        "move_type": "in_invoice",
+                        "partner_id": vendor.id,
+                        "invoice_date": date(2026, 10, 15),
+                        "l10n_latam_document_type_id": doc_type.id,
+                        "l10n_do_purchase_type": "2",
+                        "invoice_line_ids": [
+                            Command.create({"product_id": self.service.id, "price_unit": 100, "tax_ids": []})
+                        ],
+                    }
+                )
+            )
+            with self.assertRaisesRegex(UserError, expected_err):
+                bad_bill.action_post()
 
         # Sales invoices with B14, B15, B16 -> auto-numbered.
         special_buyer = self.env["res.partner"].create(

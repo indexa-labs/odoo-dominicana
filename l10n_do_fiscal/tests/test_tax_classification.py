@@ -135,8 +135,9 @@ class DominicanTaxClassificationTests(TransactionCase):
         withholding = self._comprobante_de_compras_group().children_tax_ids.filtered("is_withholding_tax")
         self.assertRecordValues(
             withholding,
-            [{"amount": -18.0, "type_tax_use": "purchase", "l10n_do_tax_classification": "itbis_withholding"}],
+            [{"amount": -18.0, "type_tax_use": "purchase", "is_withholding_tax": True}],
         )
+        self.assertEqual(withholding._l10n_do_fiscal_withholding_kind(), "itbis_withholding")
 
     def _comprobante_de_compras_group(self):
         # Odoo 20.0 withholds 100% under new XML IDs from odoo/odoo@89ffcfcac; this add-on does it on older revisions.

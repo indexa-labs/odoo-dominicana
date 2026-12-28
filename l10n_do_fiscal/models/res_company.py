@@ -227,14 +227,16 @@ class ResCompany(models.Model):
                 )
 
     def _l10n_do_fiscal_unclassified_taxes(self):
-        """Return the company's sales taxes that have no DGII classification, leaving out the chart's own taxes."""
+        """Return the company's sales taxes that have no e-CF indicator or additional tax code."""
         self.ensure_one()
         domain = [
             ("company_id", "=", self.id),
             ("type_tax_use", "=", "sale"),
             ("amount_type", "!=", "group"),
             ("amount", ">=", 0),
-            ("l10n_do_tax_classification", "=", False),
+            ("is_withholding_tax", "=", False),
+            ("l10n_do_invoicing_indicator", "=", False),
+            ("l10n_do_additional_tax_code", "=", False),
         ]
         if self.chart_template == "do":
             chart_taxes = (

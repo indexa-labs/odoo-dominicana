@@ -7,7 +7,6 @@ from odoo.tools import SQL
 from .account_tax import (
     DO_LEY3026_EFFECTIVE_DATE,
     DO_NG0226_EFFECTIVE_DATE,
-    DO_WITHHOLDING_CLASSIFICATIONS,
 )
 
 _WH_AMOUNT_FIELDS = (
@@ -61,7 +60,7 @@ class AccountMove(models.Model):
             self.country_code == "DO"
             and self.move_type == "in_invoice"
             and self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy().filtered(
-                lambda tax: tax.is_withholding_tax and tax.l10n_do_tax_classification in DO_WITHHOLDING_CLASSIFICATIONS
+                lambda tax: tax.is_withholding_tax and bool(tax._l10n_do_fiscal_withholding_kind())
             )
         )
 
@@ -171,9 +170,7 @@ class AccountMove(models.Model):
         documents = self | self.reversal_move_ids.filtered(lambda move: move.state == "posted")
         reference_taxes = self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy()
         withholding_taxes = reference_taxes._l10n_do_fiscal_professional_withholdings()
-        itbis = withholding_taxes.filtered(
-            lambda tax: tax.l10n_do_tax_classification == "itbis_withholding_professional"
-        )
+        itbis = withholding_taxes.filtered(lambda tax: tax._l10n_do_fiscal_is_professional_itbis_withholding())
         isr = withholding_taxes - itbis
         if len(itbis) != 1 or len(isr) != 1:
             raise UserError(
@@ -310,8 +307,8 @@ class AccountMove(models.Model):
         "line_ids.amount_currency",
         "invoice_line_ids.tax_ids",
         "invoice_line_ids.tax_ids.children_tax_ids",
-        "invoice_line_ids.tax_ids.l10n_do_tax_classification",
-        "invoice_line_ids.tax_ids.children_tax_ids.l10n_do_tax_classification",
+        "invoice_line_ids.tax_ids.repartition_line_ids.tag_ids",
+        "invoice_line_ids.tax_ids.children_tax_ids.repartition_line_ids.tag_ids",
         "invoice_line_ids.tax_ids.amount",
         "invoice_line_ids.tax_ids.children_tax_ids.amount",
         "invoice_line_ids.tax_ids.price_include",
@@ -399,6 +396,7 @@ class AccountMove(models.Model):
         "l10n_do_fiscal_withholding_target_amount_currency",
         "l10n_do_fiscal_withholding_supported",
         "amount_residual",
+        "withholding_deducted_amount_currency",
         "reconciled_payment_ids.date",
     )
     def _compute_residual_withholding_amount(self):
@@ -565,6 +563,9 @@ class AccountMove(models.Model):
         "line_ids.tax_ids.children_tax_ids.l10n_do_exempt_state_ecf",
         "reversal_move_ids.state",
         "reversal_move_ids.withholding_total_amount_currency",
+        "amount_residual",
+        "withholding_deducted_amount_currency",
+        "reconciled_payment_ids.date",
     )
     def _compute_withholding_total_amount(self):
         result = super()._compute_withholding_total_amount()
@@ -598,7 +599,15 @@ class AccountMove(models.Model):
                         total += tax_data.get("tax_amount_currency", 0.0)
             sale.withholding_total_amount_currency = sale.currency_id.round(-total)
         for bill in self.filtered(lambda move: move._l10n_do_fiscal_has_withholding()):
-            if bill._l10n_do_fiscal_is_ng0226_exempt():
+            exempt_payment_date = (
+                max(bill.reconciled_payment_ids.mapped("date"))
+                if bill.state == "posted"
+                and bill.currency_id.is_zero(bill.amount_residual)
+                and bill.currency_id.is_zero(bill.withholding_deducted_amount_currency)
+                and bill.reconciled_payment_ids
+                else None
+            )
+            if bill._l10n_do_fiscal_is_ng0226_exempt(payment_date=exempt_payment_date):
                 total = 0.0
                 for line in bill.line_ids.filtered(lambda item: item.tax_ids):
                     non_exempt = line.tax_ids.flatten_taxes_hierarchy().filtered(

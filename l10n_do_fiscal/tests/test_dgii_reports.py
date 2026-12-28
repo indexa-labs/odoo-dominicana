@@ -961,3 +961,31 @@ class DgiiReportTests(HttpCase):
         card_607, _wizard = self._report("607", 9, 2026)
         self.assertEqual(card_607.split("\r\n")[1].split("|")[16], "")
         self.assertEqual(card_607.split("\r\n")[1].split("|")[18], "1180.00")
+
+    def test_table_i_additional_tax_code_isc_classification(self):
+        tax_039 = self.env["account.tax"].create(
+            {
+                "name": "ISC Ad-Valorem Cigarrillos 10",
+                "type_tax_use": "sale",
+                "amount_type": "percent",
+                "amount": 20.0,
+                "company_id": self.company.id,
+                "l10n_do_additional_tax_code": "039",
+            }
+        )
+        tax_005 = self.env["account.tax"].create(
+            {
+                "name": "Primera Placa 17%",
+                "type_tax_use": "sale",
+                "amount_type": "percent",
+                "amount": 17.0,
+                "company_id": self.company.id,
+                "l10n_do_additional_tax_code": "005",
+            }
+        )
+        wizard = self.env["l10n_do_fiscal.dgii.report"].new(
+            {"company_id": self.company.id, "report_type": "607", "month": "9", "year": 2026}
+        )
+        kinds = wizard._tax_group_kinds(self.company)
+        self.assertEqual(wizard._tax_kind(tax_039, kinds), "isc")
+        self.assertEqual(wizard._tax_kind(tax_005, kinds), "other")
