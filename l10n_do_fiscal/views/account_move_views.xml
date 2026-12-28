@@ -16,11 +16,23 @@
             </xpath>
             <xpath expr="//field[@name='invoice_date']" position="after">
                 <field name="l10n_do_fiscal_ncf_number_ids" invisible="1"/>
+                <field name="l10n_do_ncf_placeholder" invisible="1"/>
                 <field name="l10n_do_fiscal_income_type"
+                       widget="filterable_selection"
                        invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund']"
                        readonly="state != 'draft' or posted_before"/>
                 <field name="l10n_do_fiscal_cancellation_type"
                        invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund'] or state != 'cancel' or l10n_do_fiscal_ncf_number_ids or not l10n_latam_document_number"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_move_form_l10n_do_purchase_type" model="ir.ui.view">
+        <field name="name">account.move.form.dominican.purchase.type</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_do.account_move_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='l10n_do_purchase_type']" position="attributes">
+                <attribute name="widget">filterable_selection</attribute>
             </xpath>
         </field>
     </record>
@@ -36,11 +48,26 @@
                     <field name="l10n_do_fiscal_ncf_annulled_on" class="fw-bold d-inline" nolabel="1"/>.
                     It is reported in Format 608 and cannot be sent as a valid receipt.
                 </div>
+                <div class="alert alert-warning" role="alert" name="l10n_do_fiscal_credit_note_over_30_days_banner"
+                     invisible="not l10n_do_fiscal_is_credit_note_over_30_days">
+                    Issued more than 30 days after the original invoice: ITBIS is not refunded or credited (Art. 338 CT).
+                </div>
+            </xpath>
+            <xpath expr="//widget[@name='web_ribbon'][contains(@invisible, &quot;payment_state != 'paid'&quot;)]" position="attributes">
+                <attribute name="invisible">l10n_do_fiscal_ncf_state == 'annulled' or payment_state != 'paid' or move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund', 'out_receipt', 'in_receipt')</attribute>
+            </xpath>
+            <xpath expr="//widget[@name='web_ribbon'][contains(@invisible, &quot;payment_state != 'paid'&quot;)]" position="after">
+                <widget name="web_ribbon" title="Voided" bg_color="text-bg-danger"
+                        invisible="l10n_do_fiscal_ncf_state != 'annulled'"/>
             </xpath>
             <xpath expr="//field[@name='l10n_latam_document_type_id']" position="after">
                 <field name="l10n_do_fiscal_ncf_state" widget="badge"
                        decoration-danger="l10n_do_fiscal_ncf_state == 'annulled'"
                        invisible="l10n_do_fiscal_ncf_state != 'annulled'"/>
+            </xpath>
+            <xpath expr="//field[@name='l10n_latam_document_number']" position="attributes">
+                <attribute name="widget">char_with_placeholder_field</attribute>
+                <attribute name="options">{'placeholder_field': 'l10n_do_ncf_placeholder'}</attribute>
             </xpath>
         </field>
     </record>

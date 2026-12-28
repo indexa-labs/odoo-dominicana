@@ -63,7 +63,7 @@ class DominicanBuyerDocumentTests(TransactionCase):
         abroad = self._buyer(l10n_do_buyer_identity="foreign", l10n_do_default_document="export")
         self.assertTrue(abroad._l10n_do_is_foreign_buyer())
         self.assertEqual(abroad.l10n_do_document_prefixes["e"], ["E46", "E32"])
-        self.assertEqual(abroad.l10n_do_document_prefixes["b"], ["B02"])
+        self.assertEqual(abroad.l10n_do_document_prefixes["b"], ["B16", "B02"])
 
         # Without an identity, a contact without a country is Dominican and cannot buy as an exporter.
         self.assertFalse(self._buyer()._l10n_do_is_foreign_buyer())
@@ -198,10 +198,12 @@ class DominicanBuyerDocumentTests(TransactionCase):
         self.assertFalse(credit_no_ecf.l10n_latam_document_type_id)
 
         # Inside an active Decreto 587-24 contingency, B04 is proposed again.
-        self.company.write(
+        self.env["l10n_do_fiscal.contingency"].create(
             {
-                "l10n_do_fiscal_contingency_start": date(2026, 11, 5),
-                "l10n_do_fiscal_contingency_reference": "OFV-587",
+                "company_id": self.company.id,
+                "contingency_type": "b_series_15d",
+                "date_start": date(2026, 11, 5),
+                "authority_reference": "OFV-587",
             }
         )
         credit_contingency = self.env["account.move"].create(
@@ -339,3 +341,52 @@ class DominicanBuyerDocumentTests(TransactionCase):
             form.invoice_date = date(2026, 8, 10)
         aug_bill = form.save()
         self.assertTrue(aug_bill.invoice_line_ids.tax_ids.flatten_taxes_hierarchy().filtered("l10n_do_exempt_ng0226"))
+
+    def test_item_kind_defaults_productless_lines_to_service_and_derives_purchase_type(self):
+        consu = self.env["product.product"].create({"name": "Silla", "type": "consu"})
+        service = self.env["product.product"].create({"name": "Soporte", "type": "service"})
+        self.assertEqual(consu.l10n_do_item_kind, "goods")
+        self.assertEqual(service.l10n_do_item_kind, "service")
+
+        expense_account = self.company.expense_account_id
+        expense_account.l10n_do_purchase_type = "2"
+        supplier = self._buyer(name="Suplidor 606", vat="101850043")
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": supplier.id,
+                "invoice_line_ids": [
+                    Command.create({"name": "Sin producto", "account_id": expense_account.id, "price_unit": 500}),
+                    Command.create({"product_id": consu.id, "account_id": expense_account.id, "price_unit": 200}),
+                ],
+            }
+        )
+        self.assertEqual(bill.invoice_line_ids.mapped("l10n_do_item_kind"), ["service", "goods"])
+        self.assertEqual(bill.l10n_do_purchase_type, "2")
+
+        # Posting immediately without reading l10n_do_purchase_type first still populates it before posting.
+        immediate_bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": supplier.id,
+                "invoice_date": date(2026, 10, 15),
+                "l10n_latam_document_number": "B0100000099",
+                "invoice_line_ids": [
+                    Command.create({"name": "Servicio inmediato", "account_id": expense_account.id, "price_unit": 300})
+                ],
+            }
+        )
+        immediate_bill.action_post()
+        self.assertEqual(immediate_bill.l10n_do_purchase_type, "2")
+
+        # Vendor NCF paste normalizes and auto-detects prefix.
+        with Form(self.env["account.move"].with_context(default_move_type="in_invoice")) as form:
+            form.partner_id = supplier
+            form.l10n_latam_document_number = " e31-0000000007 "
+            self.assertEqual(form.l10n_latam_document_number, "E310000000007")
+            self.assertEqual(form.l10n_latam_document_type_id.doc_code_prefix, "E31")
+
+    def test_dominican_document_type_display_name_leads_with_dgii_name(self):
+        b01 = self.env.ref("l10n_do_fiscal.b01_ncf")
+        self.assertTrue(b01.display_name.endswith("(B01)"))
+        self.assertFalse(b01.display_name.startswith("(B01)"))

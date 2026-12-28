@@ -9,13 +9,24 @@ from odoo.tools.sql import table_exists
 
 # The DGII registers a company under a 9-digit RNC and a Dominican individual under their 11-digit cédula.
 _RNC_PATTERN = re.compile(r"\d{9}|\d{11}")
+_QUICK_PASTE_NCF_PATTERN = re.compile(r"(B\d{2})(\d{8})", re.IGNORECASE)
 # The B documents this add-on issues: their DGII code and internal type.
-_B_DOCUMENT_TYPES = {"B01": ("01", "invoice"), "B02": ("02", "invoice"), "B04": ("04", "credit_note")}
+_B_DOCUMENT_TYPES = {
+    "B01": ("01", "invoice"),
+    "B02": ("02", "invoice"),
+    "B04": ("04", "credit_note"),
+    "B11": ("11", "invoice"),
+    "B13": ("13", "invoice"),
+    "B14": ("14", "invoice"),
+    "B15": ("15", "invoice"),
+    "B16": ("16", "invoice"),
+    "B17": ("17", "invoice"),
+}
 # DGII Norma General 06-2018, articles 6 and 7(c): B-series sequences follow the 2-calendar-year validity limit.
-# B01 always requires an explicit expiry date; B02 and B04 default to 31 December of authorized_on.year + 1 and
-# fall back to that same 2-calendar-year limit when left blank. Aviso 20-26 (23 December 2026) highlights the
-# 1 January 2027 lapse of unused 2025 sequences.
-_B_REQUIRED_EXPIRY_PREFIXES = {"B01"}
+# B01 and special/self-issued B types require an explicit expiry date; B02 and B04 default to 31 December of
+# authorized_on.year + 1 and fall back to that same 2-calendar-year limit when left blank. Aviso 20-26
+# (23 December 2026) highlights the 1 January 2027 lapse of unused 2025 sequences.
+_B_REQUIRED_EXPIRY_PREFIXES = {"B01", "B11", "B13", "B14", "B15", "B16", "B17"}
 _B_FALLBACK_EXPIRY_PREFIXES = {"B02", "B04"}
 _AVISO_20_26_GRANT_YEAR = 2025
 _MAX_NCF_SEQUENCE = 99_999_999
@@ -34,6 +45,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     _description = "B-series NCF authorization"
     _order = "authorized_on, id"
     _check_company_auto = True
+    _check_company_domain = models.check_company_domain_parent_of
 
     _sequence_bounds = models.Constraint(
         "CHECK(sequence_start > 0 AND sequence_start <= sequence_end AND sequence_end <= 99999999)",
@@ -45,7 +57,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     )
 
     company_id = fields.Many2one(
-        "res.company", required=True, index=True, ondelete="restrict", default=lambda self: self.env.company
+        "res.company",
+        required=True,
+        index=True,
+        ondelete="restrict",
+        default=lambda self: self.env.company._l10n_do_tax_unit_company(),
     )
     issuer_rnc = fields.Char(string="Issuer RNC", required=True, readonly=True, copy=False, index=True)
     document_type_id = fields.Many2one(
@@ -55,7 +71,12 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         readonly=True,
         copy=False,
         ondelete="restrict",
-        domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02', 'B04'])]",
+        domain="[('country_id.code', '=', 'DO'), ('doc_code_prefix', 'in', ['B01', 'B02', 'B04', 'B11', 'B13', 'B14', 'B15', 'B16', 'B17'])]",
+    )
+    quick_paste = fields.Char(
+        string="Paste First & Last NCF",
+        store=False,
+        copy=False,
     )
     sequence_start = fields.Integer(
         string="First Number", required=True, readonly=True, copy=False, help=_SEQUENCE_HELP
@@ -105,6 +126,48 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     numbers_left = fields.Integer(compute="_compute_numbers_left")
     usage_percent = fields.Float(string="Used", compute="_compute_usage_percent")
     needs_next_authorization = fields.Boolean(compute="_compute_needs_next_authorization")
+
+    @api.onchange("quick_paste")
+    def _onchange_quick_paste(self):
+        if not self.quick_paste or self.state != "draft":
+            return
+        matches = _QUICK_PASTE_NCF_PATTERN.findall(self.quick_paste)
+        if not matches:
+            return
+        prefix = matches[0][0].upper()
+        if any(match_prefix.upper() != prefix for match_prefix, _num in matches):
+            return {
+                "warning": {
+                    "title": self.env._("Mismatched NCF prefixes"),
+                    "message": self.env._("The pasted start and end NCFs must share the same B-series prefix."),
+                }
+            }
+        doc_type = (
+            self.env["l10n_latam.document.type"].search(
+                [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", prefix)],
+                limit=1,
+            )
+            if prefix in _B_DOCUMENT_TYPES
+            else self.env["l10n_latam.document.type"]
+        )
+        if not doc_type:
+            return {
+                "warning": {
+                    "title": self.env._("Unsupported NCF prefix"),
+                    "message": self.env._(
+                        "Prefix %(prefix)s does not match an available B-series document type.",
+                        prefix=prefix,
+                    ),
+                }
+            }
+        start = int(matches[0][1])
+        end = int(matches[-1][1])
+        if not (0 < start <= end <= _MAX_NCF_SEQUENCE):
+            return
+        self.document_type_id = doc_type
+        self.sequence_start = start
+        self.sequence_end = end
+        self.starting_number = start
 
     @api.depends("authorized_on")
     def _compute_valid_through(self):
@@ -212,18 +275,29 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     @api.model
     def _validated_company_rnc(self, company):
-        if not company or company.account_fiscal_country_id.code != "DO" or company.partner_id.country_id.code != "DO":
+        if not company:
             raise ValidationError(self.env._("The authorization issuer must be a Dominican Republic company."))
-        partner = company.partner_id.commercial_partner_id
-        # Invoices, receipts, and the DGII reports print the company's tax ID, so the issuer RNC lives there.
-        if is_identifier_void(partner.vat):
-            raise RedirectWarning(
-                self.env._("Add your company's RNC, or your cédula. The DGII issues fiscal numbers to it."),
-                company.action_l10n_do_fiscal_setup_company(),
-                self.env._("Add RNC"),
+        fiscal_country, partner_country, raw_vat, valid_rnc = company._l10n_do_tax_unit_rnc_info()
+        if fiscal_country != "DO" or partner_country != "DO":
+            raise ValidationError(self.env._("The authorization issuer must be a Dominican Republic company."))
+        # Invoices, receipts, and the DGII reports print the Tax-Unit Anchor's tax ID, so the issuer RNC lives there.
+        if is_identifier_void(raw_vat):
+            anchor_id = company._l10n_do_tax_unit_anchor_id()
+            if anchor_id in self.env.companies.ids:
+                anchor = self.env["res.company"].browse(anchor_id)
+                raise RedirectWarning(
+                    self.env._("Add your company's RNC, or your cédula. The DGII issues fiscal numbers to it."),
+                    anchor.action_l10n_do_fiscal_setup_company(),
+                    self.env._("Add RNC"),
+                )
+            raise UserError(
+                self.env._(
+                    "Add the RNC or cédula on %(company)s. The DGII issues fiscal numbers to it.",
+                    company=company._l10n_do_tax_unit_anchor_name(),
+                )
             )
         # The buyer rule also accepts a number the DGII issued despite its check digit.
-        rnc = re.sub(r"\D", "", partner._l10n_do_valid_domestic_tax_id())
+        rnc = re.sub(r"\D", "", valid_rnc)
         if not _RNC_PATTERN.fullmatch(rnc):
             raise ValidationError(self.env._("Check your company's RNC or cédula. That number is not valid."))
         return rnc
@@ -237,7 +311,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         ):
             raise ValidationError(
                 self.env._(
-                    "Only authorizations for the Factura de Crédito Fiscal (B01), the Factura de Consumo (B02), and the Nota de Crédito (B04) are supported."
+                    "Only B-series Dominican fiscal document types (B01, B02, B04, B11, B13, B14, B15, B16, B17) "
+                    "are supported for NCF authorizations."
                 )
             )
 
@@ -300,10 +375,11 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     @api.model
     def _l10n_do_fiscal_numbering_candidates(self, company, document_type):
         self._validate_document_type(document_type)
+        anchor_id = company._l10n_do_tax_unit_anchor_id()
         issuer_rnc = self._validated_company_rnc(company)
         return issuer_rnc, self.sudo().search(
             [
-                ("company_id", "=", company.id),
+                ("company_id", "=", anchor_id),
                 ("issuer_rnc", "=", issuer_rnc),
                 ("document_type_id", "=", document_type.id),
                 ("state", "=", "active"),
@@ -315,9 +391,10 @@ class L10nDoFiscalNcfAuthorization(models.Model):
     def _l10n_do_fiscal_raise_no_numbering(
         self, company, document_type, issuer_rnc, expired, future_authorization=None, document_date=None
     ):
+        anchor_id = company._l10n_do_tax_unit_anchor_id()
         other_company_authorization = self.sudo().search(
             [
-                ("company_id", "!=", company.id),
+                ("company_id", "!=", anchor_id),
                 ("issuer_rnc", "=", issuer_rnc),
                 ("document_type_id", "=", document_type.id),
                 ("state", "!=", "draft"),
@@ -350,6 +427,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 document_type=document_type.doc_code_prefix,
             )
         # The same dialog as the setup page's Add NCFs; it closes back onto the refused invoice.
+        if anchor_id not in self.env.companies.ids:
+            raise UserError(message)
         raise RedirectWarning(message, company._l10n_do_fiscal_setup_add_ncfs(document_type), self.env._("Add NCFs"))
 
     @api.model
@@ -442,7 +521,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 or activity_type in authorization.with_context(active_test=False).activity_ids.activity_type_id
             ):
                 continue
-            for user in administrators.filtered_domain([("company_ids", "in", company.id)]):
+            unit_company_ids = company._l10n_do_tax_unit_company_ids()
+            for user in administrators.filtered_domain([("company_ids", "in", unit_company_ids)]):
                 authorization.activity_schedule(
                     activity_type_id=activity_type.id,
                     note=authorization.with_context(lang=user.lang)._l10n_do_fiscal_renewal_notice(),
@@ -472,14 +552,23 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                         "Create authorizations as drafts. Odoo fills in the issuer RNC and, on activation, the database."
                     )
                 )
-            company = self.env["res.company"].browse(vals.get("company_id"))
+            company = self.env["res.company"].browse(vals.get("company_id") or self.env.company.id)
             document_type = self.env["l10n_latam.document.type"].browse(vals.get("document_type_id"))
             if not company or not document_type:
                 raise ValidationError(self.env._("Select a valid company and document type."))
             self._validate_document_type(document_type)
+            anchor_id = company._l10n_do_tax_unit_anchor_id()
+            if not self.env.su and anchor_id not in self.env.companies.ids:
+                raise AccessError(
+                    self.env._(
+                        "Only users with access to %(company)s can manage B-series NCF authorizations for this tax unit.",
+                        company=company._l10n_do_tax_unit_anchor_name(),
+                    )
+                )
             prepared_values.append(
                 {
                     **vals,
+                    "company_id": anchor_id,
                     "issuer_rnc": self._validated_company_rnc(company),
                     "state": "draft",
                     "starting_number": vals.get("starting_number", vals.get("sequence_start", 0)),
@@ -559,14 +648,24 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             ),
         }
 
+    def _l10n_do_fiscal_check_anchor_write_access(self):
+        self.ensure_one()
+        self.check_access("write")
+        if not self.env.su and self.company_id.id not in self.env.companies.ids:
+            raise AccessError(
+                self.env._(
+                    "Only users with access to %(company)s can manage B-series NCF authorizations for this tax unit.",
+                    company=self.company_id._l10n_do_tax_unit_anchor_name(),
+                )
+            )
+
     def action_activate(self):
         if "default_owner_database_uuid" in self.env.context:
             raise ValidationError(
                 self.env._("Odoo assigns the authorization's database. You cannot provide this value.")
             )
         for authorization in self:
-            authorization.ensure_one()
-            authorization.check_access("write")
+            authorization._l10n_do_fiscal_check_anchor_write_access()
             if authorization.state != "draft":
                 raise UserError(self.env._("Only draft authorizations can be activated."))
             self._lock_namespace(authorization.issuer_rnc, authorization.document_type_id.id)
@@ -633,8 +732,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
 
     def action_suspend(self):
         for authorization in self:
-            authorization.ensure_one()
-            authorization.check_access("write")
+            authorization._l10n_do_fiscal_check_anchor_write_access()
             if authorization.state != "active":
                 raise UserError(self.env._("Only active authorizations can be suspended."))
             self._lock_namespace(authorization.issuer_rnc, authorization.document_type_id.id)
@@ -816,6 +914,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         self.ensure_one()
         if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
             raise AccessError(self.env._("Only accounting managers can record a DGII expiry override."))
+        self._l10n_do_fiscal_check_anchor_write_access()
         action = self.env.ref("l10n_do_fiscal.action_ncf_expiry_override")._get_action_dict()
         action["context"] = {"default_authorization_id": self.id}
         return action
@@ -825,7 +924,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         self.ensure_one()
         if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
             raise AccessError(self.env._("Only accounting managers can record a DGII expiry override."))
-        self.check_access("write")
+        self._l10n_do_fiscal_check_anchor_write_access()
         new_date = fields.Date.to_date(new_valid_through)
         reference = (authority_reference or "").strip()
         if not isinstance(new_date, date) or not reference or not evidence_file:

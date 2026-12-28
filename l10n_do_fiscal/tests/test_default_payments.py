@@ -1,6 +1,15 @@
 from odoo import Command
 from odoo.tests.common import TransactionCase, tagged
 
+from ..tools.payment_forms import (
+    from_ecf_code,
+    normalize_payment_form,
+    resolve_payment_form,
+    to_606_code,
+    to_607_column,
+    to_ecf_code,
+)
+
 
 @tagged("post_install", "-at_install")
 class DefaultPaymentTests(TransactionCase):
@@ -50,6 +59,25 @@ class DefaultPaymentTests(TransactionCase):
                 self.assertEqual(line.payment_account_id, expected)
         self.assertEqual(self.chart.ref("sale").default_account_id, self.company.income_account_id)
         self.assertEqual(self.chart.ref("purchase").default_account_id, self.company.expense_account_id)
+
+    def test_payment_form_mappers_and_method_line_override(self):
+        self.assertEqual(normalize_payment_form("swap"), "barter")
+        self.assertEqual(to_606_code("barter"), "05")
+        self.assertEqual(to_607_column("swap"), "barter")
+        self.assertEqual(to_ecf_code("barter"), "6")
+        self.assertEqual(from_ecf_code("6"), "barter")
+
+        bank = self._journal("bank")
+        method_line = bank.inbound_payment_method_line_ids[:1]
+        self.assertFalse(method_line.l10n_do_payment_form)
+        self.assertEqual(resolve_payment_form(method_line), "bank")
+        method_line.l10n_do_payment_form = "card"
+        self.assertEqual(resolve_payment_form(method_line), "card")
+        # Editing the journal's default payment form must never clobber an explicit method-line override.
+        bank.l10n_do_payment_form = "other"
+        self.assertEqual(method_line.l10n_do_payment_form, "card")
+        self.assertEqual(resolve_payment_form(method_line), "card")
+        self.assertEqual(resolve_payment_form(bank), "other")
 
     def test_setup_reuses_journals_and_preserves_configured_accounts(self):
         journals = self.env["account.journal"].search([("company_id", "=", self.company.id)])

@@ -216,8 +216,12 @@ class FirstInvoiceTests(TransactionCase):
         step = account_journal.AccountJournal._get_onboarding_action_data(journal)
         self.assertEqual(step["title"], "Set Up Your Company")
         self.assertEqual(
-            (step["action"]["res_model"], step["action"]["res_id"], step["action"]["target"], step["action"]["path"]),
-            ("res.company", self.company.id, "current", "dominican-setup"),
+            (step["action"]["res_model"], step["action"]["target"], step["action"]["path"]),
+            ("l10n_do_fiscal.setup.checklist", "current", "dominican-setup"),
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(step["action"]["res_id"]).company_id,
+            self.company,
         )
 
     def test_an_authorization_numbers_only_within_its_range_dates_and_database(self):

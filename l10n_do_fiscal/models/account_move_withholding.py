@@ -50,6 +50,10 @@ class AccountMove(models.Model):
         currency_field="currency_id",
         help="Withholding above the amount adjusted for credit notes. Review it with your accountant; it does not create an automatic refund or offset.",
     )
+    l10n_do_fiscal_is_credit_note_over_30_days = fields.Boolean(
+        string="Credit Note Over 30 Days",
+        compute="_compute_l10n_do_fiscal_is_credit_note_over_30_days",
+    )
 
     def _l10n_do_fiscal_has_withholding(self):
         self.ensure_one()
@@ -82,6 +86,35 @@ class AccountMove(models.Model):
             else (self.invoice_date or fields.Date.context_today(self))
         )
         return bool(effective_date and effective_date >= DO_NG0226_EFFECTIVE_DATE)
+
+    def _l10n_do_fiscal_is_state_ecf_isr_exempt(self):
+        """Ley 32-23 Art. 34: electronic invoices (E45/E31) issued to government entities are exempt
+        from the 5% State ISR withholding while keeping 18% ITBIS."""
+        self.ensure_one()
+        if self.country_code != "DO" or not self.is_sale_document():
+            return False
+        prefix = (self.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+        number = (self.l10n_latam_document_number or "").strip().upper()
+        return prefix.startswith("E") or number.startswith("E")
+
+    def _l10n_do_fiscal_is_credit_note_over_30_days(self):
+        """Art. 338 CT: credit notes issued more than 30 days after the original invoice date do not return ITBIS.
+        Always compares credit-note invoice_date against origin invoice_date (never today)."""
+        self.ensure_one()
+        origin = self.reversed_entry_id
+        if (
+            self.move_type not in ("out_refund", "in_refund")
+            or not origin
+            or not self.invoice_date
+            or not origin.invoice_date
+        ):
+            return False
+        return (self.invoice_date - origin.invoice_date).days > 30
+
+    @api.depends("move_type", "invoice_date", "reversed_entry_id.invoice_date")
+    def _compute_l10n_do_fiscal_is_credit_note_over_30_days(self):
+        for move in self:
+            move.l10n_do_fiscal_is_credit_note_over_30_days = move._l10n_do_fiscal_is_credit_note_over_30_days()
 
     def _l10n_do_fiscal_has_professional_withholding(self):
         self.ensure_one()
@@ -347,7 +380,12 @@ class AccountMove(models.Model):
                 else 0.0
             )
 
-    @api.depends("l10n_do_fiscal_withholding_target_amount_currency", "l10n_do_fiscal_withholding_supported")
+    @api.depends(
+        "l10n_do_fiscal_withholding_target_amount_currency",
+        "l10n_do_fiscal_withholding_supported",
+        "amount_residual",
+        "reconciled_payment_ids.date",
+    )
     def _compute_residual_withholding_amount(self):
         result = super()._compute_residual_withholding_amount()
         for move in self:
@@ -355,6 +393,22 @@ class AccountMove(models.Model):
                 move.withholding_residual_amount_currency = max(
                     move.l10n_do_fiscal_withholding_target_amount_currency - move.withholding_deducted_amount_currency,
                     0.0,
+                )
+            elif (
+                move._l10n_do_fiscal_has_withholding()
+                and move.state == "posted"
+                and move.currency_id.is_zero(move.amount_residual)
+                and move.currency_id.is_zero(move.withholding_deducted_amount_currency)
+                and any(
+                    move._l10n_do_fiscal_is_ng0226_exempt(payment_date=payment.date)
+                    for payment in move.reconciled_payment_ids
+                )
+            ):
+                # Pre-2026-09-16 E31 bill settled on or after 2026-09-16 under NG 02-2026 leaves 0.00 due.
+                exempt_date = max(move.reconciled_payment_ids.mapped("date"))
+                move.withholding_residual_amount_currency = move._l10n_do_fiscal_remaining_withholding_amount(
+                    payment_date=exempt_date,
+                    check_date=False,
                 )
         return result
 
@@ -488,12 +542,42 @@ class AccountMove(models.Model):
         "commercial_partner_id.l10n_do_fiscal_tax_regime",
         "line_ids.tax_ids.l10n_do_exempt_ng0226",
         "line_ids.tax_ids.children_tax_ids.l10n_do_exempt_ng0226",
+        "line_ids.tax_ids.l10n_do_exempt_state_ecf",
+        "line_ids.tax_ids.children_tax_ids.l10n_do_exempt_state_ecf",
         "reversal_move_ids.state",
         "reversal_move_ids.withholding_total_amount_currency",
     )
     def _compute_withholding_total_amount(self):
         result = super()._compute_withholding_total_amount()
         AccountTax = self.env["account.tax"]
+        for sale in self.filtered(
+            lambda move: (
+                move._l10n_do_fiscal_is_state_ecf_isr_exempt()
+                and move.line_ids.tax_ids.flatten_taxes_hierarchy().filtered("l10n_do_exempt_state_ecf")
+            )
+        ):
+            total = 0.0
+            for line in sale.line_ids.filtered(lambda item: item.tax_ids):
+                non_exempt = line.tax_ids.flatten_taxes_hierarchy().filtered(
+                    lambda tax: tax.is_withholding_tax and not tax.l10n_do_exempt_state_ecf
+                )
+                if not non_exempt:
+                    continue
+                base_line = AccountTax._prepare_base_line_for_taxes_computation(
+                    line,
+                    tax_ids=non_exempt,
+                    price_unit=line.price_unit,
+                    quantity=line.quantity,
+                    currency_id=sale.currency_id,
+                    calculate_withholding_taxes=True,
+                )
+                AccountTax._add_tax_details_in_base_line(base_line, sale.company_id)
+                AccountTax._round_base_lines_tax_details([base_line], sale.company_id)
+                for tax_data in base_line.get("tax_details", {}).get("taxes_data", []):
+                    tax = tax_data.get("tax")
+                    if tax and tax.is_withholding_tax:
+                        total += tax_data.get("tax_amount_currency", 0.0)
+            sale.withholding_total_amount_currency = sale.currency_id.round(-total)
         for bill in self.filtered(lambda move: move._l10n_do_fiscal_has_withholding()):
             if bill._l10n_do_fiscal_is_ng0226_exempt():
                 total = 0.0

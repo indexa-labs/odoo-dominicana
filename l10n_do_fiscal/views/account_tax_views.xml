@@ -7,6 +7,13 @@
         <field name="arch" type="xml">
             <field name="l10n_do_isr_type" position="before">
                 <field name="l10n_do_tax_classification" invisible="country_code != 'DO'"/>
+                <field name="l10n_do_invoicing_indicator"
+                       widget="badges_selection"
+                       invisible="country_code != 'DO' or is_withholding_tax or type_tax_use not in ('sale', 'purchase')"/>
+                <field name="l10n_do_additional_tax_code"
+                       widget="filterable_selection"
+                       invisible="country_code != 'DO' or is_withholding_tax"
+                       required="l10n_do_tax_classification == 'special_regime_additional'"/>
             </field>
             <field name="l10n_do_isr_type" position="after">
                 <field name="l10n_do_fiscal_withholding_itbis_tax_id"
@@ -15,6 +22,8 @@
                        options="{'no_create': True, 'no_open': True}"/>
                 <field name="l10n_do_exempt_ng0226"
                        invisible="country_code != 'DO' or not is_withholding_tax or type_tax_use != 'purchase'"/>
+                <field name="l10n_do_exempt_state_ecf"
+                       invisible="country_code != 'DO' or not is_withholding_tax or type_tax_use != 'sale'"/>
             </field>
         </field>
     </record>

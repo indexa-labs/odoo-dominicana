@@ -5,23 +5,30 @@
         <field name="model">l10n_do_fiscal.ecf.contingency</field>
         <field name="arch" type="xml">
             <form string="e-CF Only Date and Contingency">
+                <field name="can_edit_policy" invisible="1"/>
+                <field name="active_contingency_id" invisible="1"/>
+                <div class="alert alert-info mb-3" role="status" invisible="can_edit_policy">
+                    Managed by <field name="tax_unit_anchor_name" class="fw-bold d-inline" readonly="1" nolabel="1"/>.
+                    An Accounting Administrator with access to that company can update these settings.
+                </div>
                 <div class="text-muted mb-3">
                     Grandes Locales and Medianos issue only e-CF from 1 November 2026. Leave blank if the DGII has not announced a date for your company.
                 </div>
                 <group>
                     <field name="company_id" readonly="1" force_save="1" groups="base.group_multi_company"
                            options="{'no_open': True}"/>
-                    <field name="ecf_only_from" placeholder="Not yet announced"/>
+                    <field name="ecf_only_from" placeholder="Not yet announced" readonly="not can_edit_policy"/>
                 </group>
                 <group string="DGII contingency">
                     <div class="text-muted" colspan="2">
                         Allows B-series numbering for 15 calendar days from the declared start date.
                     </div>
-                    <field name="contingency_start" required="contingency_reference"/>
-                    <field name="contingency_reference" required="contingency_start"/>
+                    <field name="contingency_start" required="contingency_reference" readonly="not can_edit_policy"/>
+                    <field name="contingency_reference" required="contingency_start" readonly="not can_edit_policy"/>
                 </group>
                 <footer>
-                    <button name="action_save" type="object" string="Save" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_save" type="object" string="Save" class="btn-primary" data-hotkey="q"
+                            invisible="not can_edit_policy"/>
                     <button special="cancel" string="Discard" data-hotkey="x"/>
                 </footer>
             </form>

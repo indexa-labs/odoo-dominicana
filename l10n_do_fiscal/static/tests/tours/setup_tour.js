@@ -49,18 +49,13 @@ registry.category("web_tour.tours").add("l10n_do_fiscal_setup_new_owner", {
             run: "click",
         },
         {
-            content: "open the tax regimes",
-            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] .o_select_menu_toggler",
-            run: "click",
-        },
-        {
             content: "choose the ordinary regime",
-            trigger: ".o-dropdown--menu .o_select_menu_item:contains('Ordinary regime')",
+            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] .o_selection_badge:contains('Ordinary regime')",
             run: "click",
         },
         {
             content: "the tax regime is chosen",
-            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] input:value(Ordinary regime)",
+            trigger: ".modal .o_field_widget[name='l10n_do_fiscal_tax_regime'] .o_selection_badge.active:contains('Ordinary regime')",
         },
         {
             content: "type the company's RNC",

@@ -1,8 +1,28 @@
-from odoo import models
+from odoo import api, fields, models
+
+ITEM_KINDS = [
+    ("service", "Service"),
+    ("goods", "Goods"),
+]
 
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
+
+    l10n_do_item_kind = fields.Selection(
+        ITEM_KINDS,
+        string="Fiscal Item Kind",
+        compute="_compute_l10n_do_item_kind",
+        store=True,
+        readonly=False,
+        precompute=True,
+        help="Whether DGII Format 606 and e-CF classify this item as a service or goods.",
+    )
+
+    @api.depends("type")
+    def _compute_l10n_do_item_kind(self):
+        for product in self:
+            product.l10n_do_item_kind = "service" if product.type == "service" else "goods"
 
     def _get_category_account(self, field_name, company_field=None):
         """A Dominican service without its own revenue account goes to Ventas de Servicios, not Ventas de Bienes."""

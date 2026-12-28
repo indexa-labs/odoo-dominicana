@@ -4,6 +4,10 @@ access_l10n_do_fiscal_dgii_report_manager,DGII report manager,l10n_do_fiscal.dgi
 access_l10n_do_fiscal_ecf_contingency_manager,Record the e-CF only date and DGII contingency,l10n_do_fiscal.ecf.contingency,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"
 access_l10n_do_fiscal_ncf_annulment_manager,Annul B-series fiscal numbers,l10n_do_fiscal.ncf.annulment,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"
 access_l10n_do_fiscal_ncf_expiry_override_manager,Record DGII expiry override,l10n_do_fiscal.ncf.expiry.override,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"
+access_l10n_do_fiscal_contingency_manager,DGII contingency manager,l10n_do_fiscal.contingency,account.group_account_manager,crud,
+access_l10n_do_fiscal_setup_checklist_manager,Dominican setup checklist,l10n_do_fiscal.setup.checklist,account.group_account_manager,crud,
 access_l10n_do_fiscal_ncf_number_account_invoice,Read B-series NCF assignments,l10n_do_fiscal.ncf.number,account.group_account_invoice,r,
-ir_rule_l10n_do_fiscal_ncf_authorization_company,B-series NCF authorizations by company,l10n_do_fiscal.ncf.authorization,,crud,"[('company_id', 'in', company_ids)]"
+ir_rule_l10n_do_fiscal_ncf_authorization_company_read,B-series NCF authorizations read by company,l10n_do_fiscal.ncf.authorization,,r,"[('company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_fiscal_ncf_authorization_company_write,B-series NCF authorizations write by company,l10n_do_fiscal.ncf.authorization,,cud,"[('company_id', 'in', company_ids)]"
+ir_rule_l10n_do_fiscal_contingency_company,DGII contingencies by company,l10n_do_fiscal.contingency,,crud,"[('company_id', 'in', company_ids)]"
 ir_rule_l10n_do_fiscal_ncf_number_company,B-series NCF assignments by company,l10n_do_fiscal.ncf.number,,crud,"[('company_id', 'in', company_ids)]"

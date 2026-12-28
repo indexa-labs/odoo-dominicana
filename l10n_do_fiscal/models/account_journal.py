@@ -1,13 +1,6 @@
 from odoo import api, fields, models
 
-PAYMENT_FORMS = [
-    ("cash", "Cash"),
-    ("bank", "Cheque, transfer, or deposit"),
-    ("card", "Debit or credit card"),
-    ("gift", "Gift voucher or certificate"),
-    ("swap", "Barter"),
-    ("other", "Other"),
-]
+from ..tools.payment_forms import PAYMENT_FORMS
 
 
 class AccountJournal(models.Model):

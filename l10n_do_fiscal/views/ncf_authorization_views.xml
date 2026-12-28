@@ -62,12 +62,13 @@
                     <group>
                         <group string="Authorization">
                             <field name="company_id" domain="[('id', 'in', allowed_company_ids)]" readonly="id" options="{'no_create': True}"/>
-                            <field name="document_type_id" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="document_type_id" widget="badges_many2one" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="quick_paste" placeholder="Paste e.g. B0100000001 - B0100000500" invisible="state != 'draft'"/>
                             <field name="issuer_rnc" readonly="1" required="0" invisible="not issuer_rnc"/>
                         </group>
                         <group string="Dates">
                             <field name="authorized_on" readonly="state != 'draft'" required="1" options="{'numeric': true}"/>
-                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" required="document_prefix == 'B01'" options="{'numeric': true}"/>
+                            <field name="valid_through" string="Valid Through" readonly="state != 'draft'" required="document_prefix not in ('B02', 'B04')" options="{'numeric': true}"/>
                         </group>
                     </group>
                     <group>

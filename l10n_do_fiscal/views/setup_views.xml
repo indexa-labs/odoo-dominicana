@@ -37,11 +37,12 @@
     </record>
 
     <record id="view_company_form_l10n_do_fiscal_setup" model="ir.ui.view">
-        <field name="name">res.company.form.l10n_do_fiscal.setup</field>
-        <field name="model">res.company</field>
+        <field name="name">l10n_do_fiscal.setup.checklist.form</field>
+        <field name="model">l10n_do_fiscal.setup.checklist</field>
         <field name="priority" eval="1000"/>
         <field name="arch" type="xml">
             <form string="Set Up Your Company to Invoice" create="0" edit="0" delete="0" class="o_l10n_do_fiscal_setup_page">
+                <field name="company_id" invisible="1"/>
                 <field name="l10n_do_fiscal_issues_ecf" invisible="1"/>
                 <field name="l10n_do_fiscal_setup_next_step" invisible="1"/>
                 <field name="l10n_do_fiscal_setup_accounting_fix" invisible="1"/>
@@ -54,7 +55,8 @@
                         <field name="l10n_do_fiscal_setup_identity" class="text-muted"/>
                     </div>
                     <div class="mb-3" name="l10n_do_fiscal_setup_ecf_only">
-                        <field name="l10n_do_fiscal_setup_ecf_only" class="d-inline"/>
+                        <field name="l10n_do_fiscal_setup_ecf_only" class="d-inline"
+                               invisible="l10n_do_fiscal_setup_next_step == 'done' and not l10n_do_fiscal_issues_ecf"/>
                         <button name="action_l10n_do_fiscal_setup_ecf_contingency" type="object"
                                 string="Review the date and contingency" class="btn-link p-0 ms-1 align-baseline"/>
                     </div>

@@ -49,6 +49,12 @@ class AccountPaymentRegister(models.TransientModel):
             if not wizard.display_withholding or not wizard.can_edit_wizard:
                 continue
             bills = wizard.line_ids.move_id
+            if bills.filtered(lambda move: move._l10n_do_fiscal_is_state_ecf_isr_exempt()):
+                state_exempt_lines = wizard.withholding_line_ids.filtered(
+                    lambda line: line.tax_id.l10n_do_exempt_state_ecf
+                )
+                if state_exempt_lines and all(move._l10n_do_fiscal_is_state_ecf_isr_exempt() for move in bills):
+                    wizard.withholding_line_ids = [Command.unlink(line.id) for line in state_exempt_lines]
             do_bills = bills.filtered(lambda move: move._l10n_do_fiscal_has_withholding())
             if not do_bills:
                 continue

@@ -1,11 +1,38 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..tools.payment_forms import PAYMENT_FORMS, resolve_payment_form
 from .account_move_withholding import _l10n_do_fiscal_withholding_key
 
 
 class AccountPayment(models.Model):
     _inherit = "account.payment"
+
+    l10n_do_payment_form = fields.Selection(
+        PAYMENT_FORMS,
+        string="DGII Payment Form",
+        copy=False,
+        readonly=True,
+    )
+
+    def action_post(self):
+        for payment in self:
+            if payment.company_id.account_fiscal_country_id.code == "DO":
+                pos_method = getattr(payment, "pos_payment_method_id", False)
+                form = (
+                    resolve_payment_form(pos_method)
+                    or resolve_payment_form(payment.payment_method_line_id)
+                    or resolve_payment_form(payment.journal_id)
+                )
+                payment.l10n_do_payment_form = form or False
+        return super().action_post()
+
+    def action_draft(self):
+        result = super().action_draft()
+        for payment in self:
+            if payment.company_id.account_fiscal_country_id.code == "DO" and payment.l10n_do_payment_form:
+                payment.l10n_do_payment_form = False
+        return result
 
     def write(self, vals):
         financial_fields = {
@@ -77,6 +104,14 @@ class AccountPayment(models.Model):
             )
             withheld_exempt = self.currency_id.round(sum(exempt_lines.mapped("amount")))
             if self.currency_id.compare_amounts(withheld_exempt, allowed) > 0:
+                if self.currency_id.compare_amounts(allowed, 0.0) > 0:
+                    raise UserError(
+                        self.env._(
+                            "Reduce the withholding to %(allowed)s. The electronic invoice in this payment is "
+                            "exempt from ITBIS withholding from September 16, 2026 (Norma General 02-2026).",
+                            allowed=self.currency_id.format(allowed),
+                        )
+                    )
                 raise UserError(
                     self.env._(
                         "This e-CF payment is exempt from ITBIS withholding from September 16, 2026 "

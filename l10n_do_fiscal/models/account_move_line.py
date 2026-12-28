@@ -1,9 +1,12 @@
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
+
+from .product_template import ITEM_KINDS
 
 _FISCAL_SOURCE_FIELDS = {
     "account_id",
     "display_type",
+    "l10n_do_item_kind",
     "name",
     "product_id",
     "product_uom_id",
@@ -18,6 +21,28 @@ _FISCAL_SOURCE_FIELDS = {
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
+
+    l10n_do_item_kind = fields.Selection(
+        ITEM_KINDS,
+        string="Fiscal Item Kind",
+        compute="_compute_l10n_do_item_kind",
+        store=True,
+        readonly=False,
+        precompute=True,
+        help="Classifies this line as a service or goods for Dominican fiscal reporting and electronic invoicing.",
+    )
+
+    @api.depends("product_id")
+    def _compute_l10n_do_item_kind(self):
+        for line in self:
+            if line.move_id.state != "draft" or line.move_id.posted_before:
+                if not line.l10n_do_item_kind:
+                    line.l10n_do_item_kind = line.product_id.product_tmpl_id.l10n_do_item_kind or "service"
+                continue
+            if line.product_id:
+                line.l10n_do_item_kind = line.product_id.product_tmpl_id.l10n_do_item_kind or "service"
+            elif not line.l10n_do_item_kind:
+                line.l10n_do_item_kind = "service"
 
     @api.model_create_multi
     def create(self, vals_list):

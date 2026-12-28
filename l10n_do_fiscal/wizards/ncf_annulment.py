@@ -35,6 +35,7 @@ class NcfAnnulment(models.TransientModel):
         related="move_id.l10n_do_fiscal_ncf_number_id.fiscal_number",
         readonly=True,
     )
+    has_open_credit_note = fields.Boolean(compute="_compute_has_open_credit_note")
     authorization_id = fields.Many2one(
         "l10n_do_fiscal.ncf.authorization",
         domain="[('company_id', '=', company_id), ('state', '=', 'active')]",
@@ -83,6 +84,13 @@ class NcfAnnulment(models.TransientModel):
             self.sequence_start = self.authorization_id.next_number
             self.sequence_end = self.authorization_id.next_number
 
+    @api.depends("move_id.payment_state")
+    def _compute_has_open_credit_note(self):
+        for wizard in self:
+            wizard.has_open_credit_note = bool(
+                wizard.move_id and wizard.move_id.payment_state in ("paid", "in_payment", "partial")
+            )
+
     @api.depends("authorization_id.document_prefix", "sequence_start", "sequence_end")
     def _compute_preview_range(self):
         for wizard in self:
@@ -106,18 +114,10 @@ class NcfAnnulment(models.TransientModel):
 
     def _l10n_do_fiscal_offsetting_journal(self, company):
         journal = self.env["account.journal"].search(
-            [
-                ("company_id", "=", company.id),
-                ("type", "=", "general"),
-                ("l10n_latam_use_documents", "=", False),
-            ],
+            [("company_id", "parent_of", company.id), ("type", "=", "general")],
+            order="company_id desc, id",
             limit=1,
         )
-        if not journal:
-            journal = self.env["account.journal"].search(
-                [("company_id", "=", company.id), ("type", "=", "general")],
-                limit=1,
-            )
         if not journal:
             raise UserError(
                 self.env._(

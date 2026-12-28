@@ -95,13 +95,22 @@ class BSeriesDateTests(TransactionCase):
         return records.with_user(user).with_context(allowed_company_ids=self.company.ids)
 
     def _record(self, ecf_only_from, contingency_start=False, reference="OFV contingencia total", company=None):
-        (company or self.company).write(
-            {
-                "l10n_do_fiscal_ecf_only_from": ecf_only_from,
-                "l10n_do_fiscal_contingency_start": contingency_start,
-                "l10n_do_fiscal_contingency_reference": reference if contingency_start else False,
-            }
-        )
+        target = company or self.company
+        target.write({"l10n_do_fiscal_ecf_only_from": ecf_only_from})
+        Contingency = self.env["l10n_do_fiscal.contingency"].sudo()
+        anchor_id = target._l10n_do_tax_unit_anchor_id()
+        Contingency.search(
+            [("company_id", "=", anchor_id), ("contingency_type", "=", "b_series_15d"), ("state", "=", "active")]
+        ).write({"state": "closed"})
+        if contingency_start and (reference or "").strip():
+            Contingency.create(
+                {
+                    "company_id": anchor_id,
+                    "contingency_type": "b_series_15d",
+                    "date_start": contingency_start,
+                    "authority_reference": reference.strip(),
+                }
+            )
 
     def _invoice(self, invoice_date=TODAY, company=None, **values):
         company = company or self.company
@@ -227,16 +236,44 @@ class BSeriesDateTests(TransactionCase):
         self._assert_refused(self._invoice(), CONTINGENCY_OVER)
 
     def test_a_contingency_counts_only_with_its_reference(self):
+        self._record(days_ago(30))
         for reference in (False, "  "):
             with self.subTest(reference=reference):
-                self.company.write(
-                    {
-                        "l10n_do_fiscal_ecf_only_from": days_ago(30),
-                        "l10n_do_fiscal_contingency_start": days_ago(3),
-                        "l10n_do_fiscal_contingency_reference": reference,
-                    }
-                )
+                self._record(days_ago(30), contingency_start=days_ago(3), reference=reference)
                 self._assert_refused(self._invoice(), ELECTRONIC_ONLY)
+
+    def test_closing_or_deleting_contingency_blocks_b_series_and_future_does_not_hide_active(self):
+        self._record(days_ago(30), contingency_start=days_ago(2), reference="OFV-ACTIVE")
+        active = self.env["l10n_do_fiscal.contingency"].search(
+            [("company_id", "=", self.company.id), ("authority_reference", "=", "OFV-ACTIVE")]
+        )
+        self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal())
+        # A future scheduled contingency must not hide the currently active window.
+        future = self.env["l10n_do_fiscal.contingency"].create(
+            {
+                "company_id": self.company.id,
+                "contingency_type": "b_series_15d",
+                "date_start": days_ago(-10),
+                "authority_reference": "OFV-FUTURE",
+            }
+        )
+        self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal())
+        future.unlink()
+        # Closing the active contingency blocks B-series immediately.
+        active.write({"state": "closed"})
+        self._assert_refused(self._invoice(), ELECTRONIC_ONLY)
+        # Re-creating and deleting an unused active contingency also blocks B-series immediately.
+        unused = self.env["l10n_do_fiscal.contingency"].create(
+            {
+                "company_id": self.company.id,
+                "contingency_type": "b_series_15d",
+                "date_start": days_ago(1),
+                "authority_reference": "OFV-TEMP",
+            }
+        )
+        self.assertFalse(self.company._l10n_do_fiscal_b_series_refusal())
+        unused.unlink()
+        self._assert_refused(self._invoice(), ELECTRONIC_ONLY)
 
     def test_a_contingency_that_has_not_started_does_not_allow_today(self):
         self._record(days_ago(30), contingency_start=days_ago(-2))
@@ -298,28 +335,14 @@ class BSeriesDateTests(TransactionCase):
         for invoice in invoices:
             invoice.action_post()
         states = (
-            (invoices[0], {"l10n_do_fiscal_ecf_only_from": False, "l10n_do_fiscal_contingency_start": False}),
-            (invoices[1], {"l10n_do_fiscal_ecf_only_from": days_ago(30), "l10n_do_fiscal_contingency_start": False}),
-            (
-                invoices[2],
-                {
-                    "l10n_do_fiscal_ecf_only_from": days_ago(30),
-                    "l10n_do_fiscal_contingency_start": days_ago(3),
-                    "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
-                },
-            ),
-            (
-                invoices[3],
-                {
-                    "l10n_do_fiscal_ecf_only_from": days_ago(30),
-                    "l10n_do_fiscal_contingency_start": days_ago(15),
-                    "l10n_do_fiscal_contingency_reference": "OFV contingencia total",
-                },
-            ),
+            (invoices[0], False, False),
+            (invoices[1], days_ago(30), False),
+            (invoices[2], days_ago(30), days_ago(3)),
+            (invoices[3], days_ago(30), days_ago(15)),
         )
-        for number, (invoice, values) in enumerate(states, start=1):
-            with self.subTest(values=values):
-                self.company.write(values)
+        for number, (invoice, ecf_only_from, contingency_start) in enumerate(states, start=1):
+            with self.subTest(ecf_only_from=ecf_only_from, contingency_start=contingency_start):
+                self._record(ecf_only_from, contingency_start=contingency_start)
                 credit_note = self._credit_note(invoice)
                 credit_note.action_post()
                 self.assertEqual(credit_note._l10n_do_get_ncf(), f"B040000000{number}")
@@ -549,16 +572,11 @@ class BSeriesDateTests(TransactionCase):
             form.contingency_start = days_ago(1)
             form.contingency_reference = "OFV parcial"
         form.record.action_save()
-        self.assertRecordValues(
-            self.other_company,
-            [
-                {
-                    "l10n_do_fiscal_ecf_only_from": days_ago(1),
-                    "l10n_do_fiscal_contingency_start": days_ago(1),
-                    "l10n_do_fiscal_contingency_reference": "OFV parcial",
-                }
-            ],
+        self.assertEqual(self.other_company.l10n_do_fiscal_ecf_only_from, days_ago(1))
+        log = self.env["l10n_do_fiscal.contingency"].search(
+            [("company_id", "=", self.other_company.id), ("state", "=", "active")], limit=1
         )
+        self.assertEqual((log.date_start, log.authority_reference), (days_ago(1), "OFV parcial"))
         self.assertFalse(self.company.l10n_do_fiscal_ecf_only_from)
 
     def test_the_wizard_shows_the_recorded_values_of_the_company_it_opens_for(self):
@@ -606,7 +624,7 @@ class BSeriesDateTests(TransactionCase):
     def test_an_accountant_without_settings_rights_records_the_date_and_contingency(self):
         self.assertFalse(self.manager.has_group("base.group_erp_manager"))
         with self.assertRaises(AccessError):
-            self._as(self.manager, self.company).l10n_do_fiscal_contingency_reference = "OFV contingencia total"
+            self._as(self.manager, self.company).l10n_do_fiscal_ecf_only_from = days_ago(30)
         window = self.env["l10n_do_fiscal.ecf.contingency"]
         menu = self.env.ref("l10n_do_fiscal.menu_ecf_contingency")
         self.assertEqual(self._as(self.manager, menu)._filter_visible_menus(), menu)
@@ -619,7 +637,10 @@ class BSeriesDateTests(TransactionCase):
         with self.assertRaises(AccessError):
             self._as(self.billing_user, window).create(values)
         self._as(self.manager, window).create(values).action_save()
-        self.assertEqual(self.company.l10n_do_fiscal_contingency_reference, "OFV contingencia total")
+        log = self.env["l10n_do_fiscal.contingency"].search(
+            [("company_id", "=", self.company.id), ("state", "=", "active")], limit=1
+        )
+        self.assertEqual(log.authority_reference, "OFV contingencia total")
         # The window opens with what was recorded and asks for both values of the declaration.
         self.assertEqual(self._as(self.manager, window).create({}).contingency_start, days_ago(7))
         arch = etree.fromstring(window.get_view()["arch"])
@@ -635,22 +656,25 @@ class BSeriesDateTests(TransactionCase):
 
     def test_the_setup_page_says_which_date_applies_and_whether_b_series_is_allowed_today(self):
         company = self.company
-        self.assertEqual(company.l10n_do_fiscal_setup_ecf_only, "No e-CF only date recorded")
+        self.assertEqual(
+            company._l10n_do_fiscal_setup_checklist().l10n_do_fiscal_setup_ecf_only, "No e-CF only date recorded"
+        )
         self._record(days_ago(30))
         self.assertEqual(
-            company.l10n_do_fiscal_setup_ecf_only,
+            company._l10n_do_fiscal_setup_checklist().l10n_do_fiscal_setup_ecf_only,
             "Since October 21, 2026, you can only issue electronic invoices. You can use B-series NCFs only during "
             "a contingency you declared to the DGII.",
         )
         self._record(days_ago(30), contingency_start=days_ago(1))
         self.assertEqual(
-            company.l10n_do_fiscal_setup_ecf_only,
+            company._l10n_do_fiscal_setup_checklist().l10n_do_fiscal_setup_ecf_only,
             "Since October 21, 2026, you can only issue electronic invoices. Because of your contingency, you can use "
             "B-series NCFs until December 3, 2026.",
         )
         self._record(days_ago(-1))
         self.assertEqual(
-            company.l10n_do_fiscal_setup_ecf_only, "From November 21, 2026, you can only issue electronic invoices"
+            company._l10n_do_fiscal_setup_checklist().l10n_do_fiscal_setup_ecf_only,
+            "From November 21, 2026, you can only issue electronic invoices",
         )
         action = company.action_l10n_do_fiscal_setup_ecf_contingency()
         self.assertEqual(action["res_model"], "l10n_do_fiscal.ecf.contingency")
@@ -659,8 +683,9 @@ class BSeriesDateTests(TransactionCase):
 
     def test_the_ncf_rows_stay_about_capacity(self):
         self.assertFalse(self.company.l10n_do_fiscal_ecf_only_from)
+        checklist = self.company._l10n_do_fiscal_setup_checklist()
         self.assertEqual(
-            (self.company.l10n_do_fiscal_setup_b01_state, self.company.l10n_do_fiscal_setup_b02_state),
+            (checklist.l10n_do_fiscal_setup_b01_state, checklist.l10n_do_fiscal_setup_b02_state),
             ("ready", "ready"),
         )
 

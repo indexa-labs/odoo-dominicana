@@ -104,6 +104,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid ""
+"%(branch)s shares its Tax Filing Unit with %(anchor)s. Update the e-CF "
+"cutoff and tax regime on %(anchor)s instead."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid ""
 "%(count)s %(document_type)s numbers are left. Request the next authorization"
@@ -160,6 +168,13 @@ msgid "%s: the customer needs an RNC, cédula, or passport number."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid ""
+".\n"
+"                    An Accounting Administrator with access to that company can update these settings."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
 msgid ""
 ".\n"
@@ -171,6 +186,127 @@ msgstr ""
 msgid ""
 ".\n"
 "                    Review the existing withholding with your accountant before making a refund or offset."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__001
+msgid "001 - Legal Tip (10%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__002
+msgid "002 - Telecom Contribution CDT (2%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__003
+msgid "003 - ISC Insurance Services (16%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__004
+msgid "004 - ISC Telecommunications (10%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__005
+msgid "005 - First License Plate (17%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__1
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__1
+msgid "01 - Personnel expenses"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__2
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__2
+msgid "02 - Expenses for works, supplies, and services"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__023
+msgid "023 - ISC Ad-Valorem Alcohol (10%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__024
+msgid "024 - ISC Ad-Valorem Tobacco (20%)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__025
+msgid "025 - ISC Ad-Valorem Other"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__3
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__3
+msgid "03 - Leases"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__036
+msgid "036 - ISC Ad-Valorem Hydrocarbons"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_additional_tax_code__039
+msgid "039 - Other Additional Tax"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__4
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__4
+msgid "04 - Fixed asset expenses"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__5
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__5
+msgid "05 - Representation expenses"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__6
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__6
+msgid "06 - Other admitted deductions"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__7
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__7
+msgid "07 - Financial expenses"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__8
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__8
+msgid "08 - Extraordinary expenses"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__9
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__9
+msgid "09 - Purchases and expenses forming part of cost of sales"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__10
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__10
+msgid "10 - Acquisitions of assets"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_account__l10n_do_purchase_type__11
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_default_purchase_type__11
+msgid "11 - Insurance expenses"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_contingency__contingency_type__b_series_15d
+msgid "15-Day B-Series Contingency"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -188,8 +324,65 @@ msgid "608 Voided Numbers"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_contingency__contingency_type__offline_ecf_72h
+msgid "72-Hour Offline e-CF"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
 msgid "<strong>Valid Through</strong>"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid ""
+"A B-series contingency cannot exceed 15 calendar days (Decreto 587-24)."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A Comprobante Gubernamental (B15) requires the customer to have a valid "
+"Dominican RNC or cédula."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A Comprobante de Compras (B11) requires the supplier to have a valid "
+"Dominican RNC or cédula."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid "A Comprobante para Exportaciones (B16) requires a foreign customer."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A Comprobante para Pagos al Exterior (B17) requires a foreign supplier."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A Comprobante para Regímenes Especiales (B14) for a foreign diplomat "
+"requires their foreign identification."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"A Comprobante para Regímenes Especiales (B14) requires a valid Dominican RNC"
+" or cédula."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -261,12 +454,17 @@ msgid "A tax withheld at payment needs a withholding DGII classification."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_account
+msgid "Account"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_chart_template
 msgid "Account Chart Template"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_next_step__accounting
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_next_step__accounting
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Accounting"
 msgstr ""
@@ -279,16 +477,17 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_accounting_fix
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_accounting_fix
 msgid "Accounting fix"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_accounting_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_accounting_state
 msgid "Accounting status"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_needaction
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction
 msgid "Action Needed"
 msgstr ""
@@ -314,32 +513,43 @@ msgid "Activating lets posted invoices use this range. Continue?"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_contingency__state__active
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_authorization__state__active
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Active"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__active_contingency_id
+msgid "Active Contingency"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_ids
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_ids
 msgid "Activities"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_exception_decoration
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_decoration
 msgid "Activity Exception Decoration"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_plans_ids
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_plans_ids
 msgid "Activity Plans"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_state
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_state
 msgid "Activity State"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_type_icon
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_icon
 msgid "Activity Type Icon"
 msgstr ""
@@ -365,8 +575,15 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Add the NCFs the DGII authorized for you."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Add the RNC or cédula on %(company)s. The DGII issues fiscal numbers to it."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -380,6 +597,16 @@ msgstr ""
 msgid ""
 "Add your company's RNC, or your cédula. The DGII issues fiscal numbers to "
 "it."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__special_regime_additional
+msgid "Additional Tax (Special Regimes)"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_additional_tax_code
+msgid "Additional Tax Code"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -411,6 +638,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "An accepted authorization cannot be deleted."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_tax.py:0
+msgid ""
+"An additional tax for Special Regimes requires a DGII additional tax code."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -491,6 +725,7 @@ msgid "Attachment"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_attachment_count
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_attachment_count
 msgid "Attachment Count"
 msgstr ""
@@ -552,7 +787,7 @@ msgid "B NCF assignments"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_next_step__numbering
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_next_step__numbering
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "B-Series NCFs"
 msgstr ""
@@ -593,17 +828,17 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_numbering_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_numbering_state
 msgid "B-series NCF status"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_numbering_blocked
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_numbering_blocked
 msgid "B-series NCFs blocked"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_b_series_refused
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b_series_refused
 msgid "B-series refused today"
 msgstr ""
 
@@ -613,7 +848,9 @@ msgid "B01 Expiry Alert Days"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__swap
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__barter
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__barter
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__barter
 msgid "Barter"
 msgstr ""
 
@@ -643,6 +880,11 @@ msgid "Buyer Identity"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__can_edit_policy
+msgid "Can Edit Tax Unit Policy"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_setup_form
 msgid "Cancel"
 msgstr ""
@@ -657,8 +899,72 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
+"Cannot change the DGII purchase category on %(bill)s because the period is "
+"locked through %(lock_date)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid ""
+"Cannot change this contingency's dates because B-series fiscal numbers were "
+"issued during the removed days."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/migrations/20.0.4.0.0/post-migrate.py:0
+msgid ""
+"Cannot consolidate Tax Filing Unit for %(anchor)s: %(b1)s has tax regime "
+"'%(r1)s', which conflicts with %(b2)s ('%(r2)s')."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/migrations/20.0.4.0.0/post-migrate.py:0
+msgid ""
+"Cannot consolidate Tax Filing Unit: %(anchor)s has e-CF cutoff "
+"%(anchor_date)s, which conflicts with %(branch)s (%(branch_date)s)."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/migrations/20.0.4.0.0/post-migrate.py:0
+msgid ""
+"Cannot consolidate Tax Filing Unit: %(anchor)s has tax regime "
+"'%(anchor_reg)s', which conflicts with %(branch)s ('%(branch_reg)s')."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid ""
+"Cannot delete a contingency after B-series fiscal numbers were issued during"
+" its window. Close it instead."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/dgii_report.py:0
+msgid ""
+"Cannot generate Format %(format)s without access to every branch in this tax"
+" unit. Enable: %(branches)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
 "Cannot issue a credit or debit note for invoice %(invoice)s because its "
 "fiscal number was voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/migrations/20.0.4.0.0/post-migrate.py:0
+msgid ""
+"Cannot transfer %(doc)s authorization %(r1_start)s..%(r1_end)s from %(c1)s: "
+"it overlaps with %(r2_start)s..%(r2_end)s on %(c2)s."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -671,7 +977,15 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__cash
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__cash
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__cash
 msgid "Cash"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_government_entity_kind__central_government
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_government_entity_kind__central_government
+msgid "Central government"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -689,6 +1003,8 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__bank
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__bank
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__bank
 msgid "Cheque, transfer, or deposit"
 msgstr ""
 
@@ -700,6 +1016,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Choose the DGII Purchase Category on %(bill)s before posting, or set a "
+"default category on the supplier or expense account."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Choose the ITBIS"
@@ -707,20 +1031,27 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Choose the ITBIS you charge on your sales."
 msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Choose the ITBIS you pay on your purchases."
 msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Choose your company's tax regime."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move_line__l10n_do_item_kind
+msgid ""
+"Classifies this line as a service or goods for Dominican fiscal reporting "
+"and electronic invoicing."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -738,6 +1069,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_dgii_report_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
 msgid "Close"
 msgstr ""
 
@@ -751,13 +1083,20 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_contingency__state__closed
+msgid "Closed"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_res_company
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__company_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__company_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__company_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "Company"
 msgstr ""
@@ -765,24 +1104,24 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_next_step__company
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_next_step__company
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Company Details"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_identity
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_identity
 msgid "Company and RNC"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_company_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_company_state
 msgid "Company details status"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Complete your company details first."
 msgstr ""
 
@@ -827,8 +1166,18 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "Contingency B-Series Invoices"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__contingency_type
+msgid "Contingency Type"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_start
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_start
 msgid "Contingency start"
 msgstr ""
 
@@ -863,23 +1212,33 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__create_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__create_uid
 msgid "Created by"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__create_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__create_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__create_date
 msgid "Created on"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_is_credit_note_over_30_days
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_is_credit_note_over_30_days
+msgid "Credit Note Over 30 Days"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -904,17 +1263,46 @@ msgid "DGII Classification"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.actions.act_window,name:l10n_do_fiscal.action_l10n_do_fiscal_contingency
+#: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_contingency
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_list
+msgid "DGII Contingencies"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
+msgid "DGII Contingency"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__evidence_file
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__evidence_file
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__evidence_file
 msgid "DGII Evidence"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_purchase_type
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_purchase_type
+msgid ""
+"DGII Format 606 purchase category. Derived automatically from tax rules, "
+"supplier default, or expense account."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__l10n_do_payment_form
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__l10n_do_payment_form
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_method_line__l10n_do_payment_form
 msgid "DGII Payment Form"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_account__l10n_do_purchase_type
+msgid "DGII Purchase Category"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__authority_reference
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__authority_reference
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__authority_reference
 msgid "DGII Reference"
@@ -923,6 +1311,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_dgii_report_form
 msgid "DGII Report"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_contingency__contingency_type__dgii_outage
+msgid "DGII Service Outage"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -938,8 +1331,24 @@ msgid "DGII Taxes and NCF"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_additional_tax_code
+msgid ""
+"DGII code for additional taxes such as legal tip (001), CDT (002), or ISC."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
 msgid "DGII contingency"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_contingency
+msgid "DGII contingency log"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_invoicing_indicator
+msgid "DGII e-CF billing indicator (0 to 4) for this tax."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -987,12 +1396,20 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__card
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__card
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__card
 msgid "Debit or credit card"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__12
 msgid "December"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_government_entity_kind__decentralized_or_autonomous
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_government_entity_kind__decentralized_or_autonomous
+msgid "Decentralized or autonomous"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1004,6 +1421,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_document
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_default_document
 msgid "Default Fiscal Document"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_account__l10n_do_purchase_type
+msgid ""
+"Default Format 606 purchase category for expenses booked to this account."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_default_purchase_type
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_default_purchase_type
+msgid ""
+"Default Format 606 purchase category for vendor bills from this supplier."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1042,23 +1472,27 @@ msgid "Discard"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_account__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_method_line__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register_withholding_line__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_withholding_line__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_attachment__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__display_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__display_name
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__display_name
@@ -1094,6 +1528,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_buyer_identity__domestic
 msgid "Dominican"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_setup_checklist
+msgid "Dominican Company Setup Checklist"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1149,6 +1588,16 @@ msgid "Effective Expiry"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_effective_tax_regime
+msgid "Effective Tax Regime"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_effective_ecf_only_from
+msgid "Effective e-CF only from"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_dgii_electronic_issuer
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_dgii_electronic_issuer
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_dgii_electronic_issuer
@@ -1156,7 +1605,7 @@ msgid "Electronic Issuer (Directory)"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_ecf_only
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_ecf_only
 msgid "Electronic invoices only"
 msgstr ""
 
@@ -1173,9 +1622,27 @@ msgid "Enable LATAM documents on this journal before posting the invoice."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
+msgid ""
+"Enable all branches in this tax unit to see the complete e-CF replacement "
+"count."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__date_end
+msgid "End Date"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_number.py:0
 msgid "Enter a valid void date."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "Enter the DGII reference for this contingency."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1192,13 +1659,13 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Enter your company's RNC or your cédula."
 msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Enter your company's name as the DGII has it."
 msgstr ""
 
@@ -1247,8 +1714,14 @@ msgid "Exchange of products"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__4
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__exempt
 msgid "Exempt"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_exempt_state_ecf
+msgid "Exempt on State e-CF Sales"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1284,7 +1757,7 @@ msgid "Factura de Consumo"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_b02_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b02_state
 msgid "Factura de Consumo NCF status"
 msgstr ""
 
@@ -1295,7 +1768,7 @@ msgid "Factura de Crédito Fiscal"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_b01_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b01_state
 msgid "Factura de Crédito Fiscal NCF status"
 msgstr ""
 
@@ -1338,6 +1811,13 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
 msgid "First Number to Issue"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__l10n_do_item_kind
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_product__l10n_do_item_kind
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__l10n_do_item_kind
+msgid "Fiscal Item Kind"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1384,11 +1864,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_follower_ids
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_follower_ids
 msgid "Followers"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_partner_ids
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_partner_ids
 msgid "Followers (Partners)"
 msgstr ""
@@ -1439,7 +1921,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "From %(date)s, you can only issue electronic invoices"
 msgstr ""
 
@@ -1457,7 +1939,29 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__gift
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__gift
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__gift
 msgid "Gift voucher or certificate"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move_line__l10n_do_item_kind__goods
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__product_template__l10n_do_item_kind__goods
+msgid "Goods"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_government_authority_reference
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_government_authority_reference
+msgid "Government Authority Reference"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_government_entity_kind
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_government_entity_kind
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_government_entity_kind
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_government_entity_kind
+msgid "Government Entity"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1476,13 +1980,19 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_has_authorizations
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_has_authorizations
 msgid "Has B-series NCFs"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__has_message
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__has_message
 msgid "Has Message"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__has_open_credit_note
+msgid "Has Open Credit Note"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1502,23 +2012,27 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_account__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_chart_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move_line__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_method_line__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register_withholding_line__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_withholding_line__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_attachment__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_ir_module_module__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_latam_document_type__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_product_template__id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__id
@@ -1543,12 +2057,19 @@ msgid "ISR Withholding (Professional Services)"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__3
+msgid "ITBIS 0%"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__2
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_16
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification_suggestion__itbis_16
 msgid "ITBIS 16%"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__1
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__itbis_18
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification_suggestion__itbis_18
 msgid "ITBIS 18%"
@@ -1573,27 +2094,26 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_exception_icon
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_icon
 msgid "Icon"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_exception_icon
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_icon
 msgid "Icon to indicate an exception activity."
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
-msgid ""
-"Identifies the declaration in the Oficina Virtual's contingency history."
-msgstr ""
-
-#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_needaction
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_has_error
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_has_sms_error
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
@@ -1630,6 +2150,7 @@ msgid "Invoices"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_is_follower
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_is_follower
 msgid "Is Follower"
 msgstr ""
@@ -1642,13 +2163,20 @@ msgid "Issued Despite the Check Digit"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
+msgid ""
+"Issued more than 30 days after the original invoice: ITBIS is not refunded "
+"or credited (Art. 338 CT)."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__issuer_rnc
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__issuer_rnc
 msgid "Issuer RNC"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_issues_ecf
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_issues_ecf
 msgid "Issues e-CF"
 msgstr ""
 
@@ -1683,6 +2211,12 @@ msgid "June"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_partner__l10n_do_government_entity_kind
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_users__l10n_do_government_entity_kind
+msgid "Kind of government buyer for Comprobante Gubernamental sales."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_payment_register__l10n_do_fiscal_full_settlement
 msgid "L10N Do Fiscal Full Settlement"
 msgstr ""
@@ -1693,22 +2227,26 @@ msgid "Last Number"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__write_uid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_uid
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__write_uid
 msgid "Last Updated by"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_dgii_report__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_expiry_override__write_date
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__write_date
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__write_date
 msgid "Last Updated on"
 msgstr ""
 
@@ -1757,11 +2295,17 @@ msgid "Loss or theft of NCF books"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
+msgid "Managed by"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__3
 msgid "March"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_type_icon
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_icon
 msgid "Material Symbols icon e.g. checklist"
 msgstr ""
@@ -1772,21 +2316,29 @@ msgid "May"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_has_error
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error
 msgid "Message Delivery error"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_ids
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_ids
 msgid "Messages"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_accounting_state__missing
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_b01_state__missing
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_b02_state__missing
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_company_state__missing
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_numbering_state__missing
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Mismatched NCF prefixes"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_accounting_state__missing
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b01_state__missing
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b02_state__missing
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_company_state__missing
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_numbering_state__missing
 msgid "Missing"
 msgstr ""
 
@@ -1813,6 +2365,7 @@ msgid "Month"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__my_activity_date_deadline
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__my_activity_date_deadline
 msgid "My Activity Deadline"
 msgstr ""
@@ -1820,8 +2373,8 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-javascript
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_lookup_field.js:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "My Company"
 msgstr ""
 
@@ -1837,6 +2390,12 @@ msgid "NCF Numbers Left Alert"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_ncf_placeholder
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_ncf_placeholder
+msgid "NCF Placeholder"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__document_type_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
 msgid "NCF Type"
@@ -1846,6 +2405,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_number.py:0
 msgid "NCF assignments can only be created by the invoice posting workflow."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_tax_unit_company_id
+msgid ""
+"Nearest ancestor company carrying its own Dominican RNC or cédula, owning "
+"shared B-series NCFs and declarations."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1870,16 +2436,19 @@ msgid "Next"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_date_deadline
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_date_deadline
 msgid "Next Activity Deadline"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_summary
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_summary
 msgid "Next Activity Summary"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_type_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_type_id
 msgid "Next Activity Type"
 msgstr ""
@@ -1900,7 +2469,7 @@ msgid "Next Number"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_next_step
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_next_step
 msgid "Next setup step"
 msgstr ""
 
@@ -1914,11 +2483,12 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "No e-CF only date recorded"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__0
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_tax_classification__non_billable
 msgid "Not Billable"
 msgstr ""
@@ -1946,21 +2516,25 @@ msgid "November"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_needaction_counter
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction_counter
 msgid "Number of Actions"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_has_error_counter
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error_counter
 msgid "Number of errors"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_needaction_counter
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_needaction_counter
 msgid "Number of messages requiring action"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_has_error_counter
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_error_counter
 msgid "Number of messages with delivery error"
 msgstr ""
@@ -1994,7 +2568,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Odoo can't record card payments yet. Ask your accountant to review the card "
 "journal."
@@ -2002,7 +2576,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Odoo can't record cash payments yet. Ask your accountant to review the cash "
 "journal."
@@ -2010,7 +2584,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Odoo can't record transfer payments yet. Ask your accountant to review the "
 "transfer journal."
@@ -2018,7 +2592,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Odoo can't record your purchases yet. Ask your accountant to review the "
 "chart of accounts."
@@ -2026,7 +2600,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Odoo can't record your sales yet. Ask your accountant to review the chart of"
 " accounts."
@@ -2039,7 +2613,6 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_reference
 msgid "Oficina Virtual reference"
 msgstr ""
 
@@ -2061,7 +2634,27 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Only B-series Dominican fiscal document types (B01, B02, B04, B11, B13, B14,"
+" B15, B16, B17) are supported for NCF authorizations."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "Only accounting managers can close a contingency."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Only accounting managers can record a DGII expiry override."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "Only accounting managers can reopen a contingency."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2091,10 +2684,10 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+#: code:addons/l10n_do_fiscal/wizards/ecf_contingency.py:0
 msgid ""
-"Only authorizations for the Factura de Crédito Fiscal (B01), the Factura de "
-"Consumo (B02), and the Nota de Crédito (B04) are supported."
+"Only an Accounting Administrator with access to %(anchor)s can update this "
+"Tax Filing Unit's e-CF cutoff or contingency."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2120,24 +2713,42 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid ""
+"Only users with access to %(company)s can manage B-series NCF authorizations"
+" for this tax unit."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__01
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__01
 msgid "Operating income (non-financial)"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_b01_state__optional
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b01_state__optional
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Optional"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_payment_method_line__l10n_do_payment_form
+msgid ""
+"Optional override of the journal's DGII payment form for settlements "
+"registered with this method line."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_effective_tax_regime__ordinary
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__ordinary
 msgid "Ordinary regime"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__other
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__other
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__other
 msgid "Other"
 msgstr ""
 
@@ -2148,8 +2759,20 @@ msgid "Other income"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_government_entity_kind__other_noncommercial_government
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_government_entity_kind__other_noncommercial_government
+msgid "Other noncommercial government entity"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_effective_tax_regime__other
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__other
 msgid "Other regime"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
+msgid "Outage Window"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2162,6 +2785,16 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_partner_tax_regime
 msgid "Passport / Foreign ID"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__quick_paste
+msgid "Paste First & Last NCF"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid "Paste e.g. B0100000001 - B0100000500"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2187,6 +2820,11 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_setup_journal_list
 msgid "Payment Journals"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model,name:l10n_do_fiscal.model_account_payment_method_line
+msgid "Payment Method Line"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2228,6 +2866,11 @@ msgid "Payment withholding line"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__pending_replacement_count
+msgid "Pending e-CF Replacements"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
@@ -2241,6 +2884,12 @@ msgstr ""
 msgid ""
 "Posted withholding lines cannot be changed. Review any correction with your "
 "accountant."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Prefix %(prefix)s does not match an available B-series document type."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2279,23 +2928,39 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_purchase_type
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_purchase_type
+msgid "Purchase Type"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-javascript
 #: code:addons/l10n_do_fiscal/static/src/taxpayer_lookup/taxpayer_directory.js:0
 msgid "RNC"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_accounting_state__ready
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_b01_state__ready
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_b02_state__ready
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_company_state__ready
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_next_step__done
-#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_setup_numbering_state__ready
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_special_regime_basis_kind__ratified_agreement
+msgid "Ratified agreement"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_special_regime_basis_kind__ratified_contract
+msgid "Ratified contract"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_accounting_state__ready
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b01_state__ready
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_b02_state__ready
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_company_state__ready
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_next_step__done
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_numbering_state__ready
 msgid "Ready"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_ready_message
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_ready_message
 msgid "Ready to invoice message"
 msgstr ""
 
@@ -2320,13 +2985,32 @@ msgid "Record DGII Expiry Override"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_l10n_do_fiscal_contingency
+msgid "Record DGII contingencies and track e-CF replacements."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_do_fiscal_ncf_expiry_override
 msgid "Record DGII expiry override"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_l10n_do_fiscal_contingency
+msgid "Record a DGII contingency"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_annulment__mode__unused_range
 msgid "Record spoiled or lost numbers"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_payment_withholding.py:0
+msgid ""
+"Reduce the withholding to %(allowed)s. The electronic invoice in this "
+"payment is exempt from ITBIS withholding from September 16, 2026 (Norma "
+"General 02-2026)."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2374,6 +3058,11 @@ msgid "Rental income"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
+msgid "Reopen"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
 msgid ""
 "Request fiscal number sequences in the DGII Oficina Virtual, then enter the range and expiry date from\n"
@@ -2381,6 +3070,7 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_user_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_user_id
 msgid "Responsible User"
 msgstr ""
@@ -2418,6 +3108,7 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__message_has_sms_error
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__message_has_sms_error
 msgid "SMS Delivery error"
 msgstr ""
@@ -2480,7 +3171,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
-msgid "Select one customer before applying the B-series buyer policy."
+msgid "Select one contact before applying the B-series identity policy."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2506,6 +3197,12 @@ msgid "Sequence number"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move_line__l10n_do_item_kind__service
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__product_template__l10n_do_item_kind__service
+msgid "Service"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_journal.py:0
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
@@ -2515,6 +3212,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 #: model:ir.actions.server,name:l10n_do_fiscal.action_open_l10n_do_fiscal_setup
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_l10n_do_fiscal_setup
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form_setup
@@ -2531,13 +3229,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_effective_tax_regime__rst
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_fiscal_tax_regime__rst
 msgid "Simplified Tax Regime (RST)"
 msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Since %(date)s, you can only issue electronic invoices. Because of your "
 "contingency, you can use B-series NCFs until %(end)s."
@@ -2545,10 +3244,17 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Since %(date)s, you can only issue electronic invoices. You can use B-series"
 " NCFs only during a contingency you declared to the DGII."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_tax__l10n_do_exempt_state_ecf
+msgid ""
+"Skip this 5% State ISR withholding on electronic invoices to government "
+"entities (Ley 32-23 Art. 34)."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2559,6 +3265,35 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_government_entity_kind__social_security
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_partner__l10n_do_government_entity_kind__social_security
+msgid "Social security"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_special_regime_authority_reference
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_special_regime_authority_reference
+msgid "Special Regime Authority Reference"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_special_regime_basis_kind
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_special_regime_basis_kind
+msgid "Special Regime Legal Basis"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_special_regime_basis_kind__special_law
+msgid "Special law"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__date_start
+msgid "Start Date"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__state
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__state
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__state
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_search
@@ -2566,6 +3301,7 @@ msgid "Status"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_state
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_state
 msgid ""
 "Status based on activities\n"
@@ -2605,6 +3341,27 @@ msgid "Tax"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__tax_unit_anchor_name
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_tax_unit_name
+msgid "Tax Filing Unit"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_tax_unit_company_id
+msgid "Tax Filing Unit Company"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__tax_unit_access_incomplete
+msgid "Tax Unit Access Incomplete"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_is_tax_unit_branch
+msgid "Tax Unit Branch"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid ""
@@ -2636,9 +3393,7 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
-msgid ""
-"The B-series buyer policy supports only the Factura de Crédito Fiscal (B01) "
-"and the Factura de Consumo (B02)."
+msgid "The B-series identity policy does not support %(document)s."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2698,6 +3453,14 @@ msgstr ""
 msgid ""
 "The Odoo database identity is unavailable. The authorization cannot be "
 "activated."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid ""
+"The RNC of %(company)s cannot be changed while B-series NCF authorizations "
+"exist for it. Create a new company record for a different legal entity."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2766,10 +3529,9 @@ msgid "The authorized range must be between 1 and 99,999,999."
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_contingency_start
-msgid ""
-"The day the company declared, in the Oficina Virtual, that it cannot issue "
-"e-CF."
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "The contingency end date cannot precede its start date."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2877,6 +3639,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "The offsetting entry for a voided fiscal number cannot be reversed."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "The pasted start and end NCFs must share the same B-series prefix."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3107,6 +3875,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ncf_annulment_view_form
+msgid ""
+"This invoice has payments recorded; voiding leaves an open credit on the "
+"customer account."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "This invoice is already being posted. Try again when it finishes."
@@ -3189,7 +3964,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "To invoice, connect an electronic invoicing service."
 msgstr ""
 
@@ -3200,8 +3975,15 @@ msgid "Too many lookups. Wait %(seconds)s seconds."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_contingency__activity_exception_decoration
 #: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__activity_exception_decoration
 msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Unsupported NCF prefix"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3256,6 +4038,17 @@ msgid "Used"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_default_purchase_type
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_default_purchase_type
+msgid "Usual Purchase Category"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.report_invoice_document
+msgid "VOIDED FISCAL NUMBER"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_partner__l10n_do_consumer_id_valid
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_users__l10n_do_consumer_id_valid
 msgid "Valid Consumer Identification"
@@ -3305,6 +4098,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_ncf_number__state__annulled
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_ncf_annulled
 msgid "Voided"
 msgstr ""
 
@@ -3335,17 +4129,17 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_numbering_hint
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_numbering_hint
 msgid "What the B-series NCFs lack"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_accounting_hint
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_accounting_hint
 msgid "What the accounting lacks"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_setup_company_hint
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_setup_checklist__l10n_do_fiscal_setup_company_hint
 msgid "What the company details lack"
 msgstr ""
 
@@ -3357,11 +4151,23 @@ msgid "When Odoo last looked up this RNC or cédula in the directory."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_product_product__l10n_do_item_kind
+#: model:ir.model.fields,help:l10n_do_fiscal.field_product_template__l10n_do_item_kind
+msgid ""
+"Whether DGII Format 606 and e-CF classify this item as a service or goods."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_cancellation_type
 #: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_fiscal_cancellation_type
 msgid ""
 "Why the fiscal number of this cancelled document is no longer used. The DGII"
 " asks for it on the cancelled numbers report (Format 608)."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_list
+msgid "Window"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3433,7 +4239,13 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "You do not have access to the tax-unit anchor company."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid ""
 "Your company can invoice with B-series NCFs through %(date)s. From %(next)s,"
 " you will need electronic invoices."
@@ -3441,7 +4253,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/res_company.py:0
+#: code:addons/l10n_do_fiscal/wizards/setup_checklist.py:0
 msgid "Your company is ready to invoice"
 msgstr ""
 
@@ -3457,10 +4269,100 @@ msgid "and %s more"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_bovine
+msgid "base.wh.isr.bovine"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_dividend
+msgid "base.wh.isr.dividend"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_fees
+msgid "base.wh.isr.fees"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_foreign_27
+msgid "base.wh.isr.foreign_27"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_foreign_royalties_15
+msgid "base.wh.isr.foreign_royalties_15"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_foreign_tech_15
+msgid "base.wh.isr.foreign_tech_15"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_other_services
+msgid "base.wh.isr.other_services"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_rent
+msgid "base.wh.isr.rent"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_isr_sale
+msgid "base.wh.isr.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_individual
+msgid "base.wh.itbis.individual"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_informal
+msgid "base.wh.itbis.informal"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_nonprofit
+msgid "base.wh.itbis.nonprofit"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_sale
+msgid "base.wh.itbis.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_security
+msgid "base.wh.itbis.security"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_base_wh_itbis_services_30
+msgid "base.wh.itbis.services_30"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_invoicing_indicator
+msgid "e-CF Invoicing Indicator"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.actions.act_window,name:l10n_do_fiscal.action_ecf_contingency
 #: model:ir.ui.menu,name:l10n_do_fiscal.menu_ecf_contingency
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.ecf_contingency_view_form
 msgid "e-CF Only Date and Contingency"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__replacement_deadline
+msgid "e-CF Replacement Deadline"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
+msgid "e-CF Replacements"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3498,4 +4400,109 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.res_config_settings_view_form
 msgid "sales taxes have no DGII classification."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_isc_purchase
+msgid "tax.isc.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_isc_sale
+msgid "tax.isc.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_other_purchase
+msgid "tax.other.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_other_sale
+msgid "tax.other.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_prop_purchase
+msgid "tax.prop.purchase"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_tip_sale
+msgid "tax.tip.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_bovine
+msgid "tax.wh.isr.bovine"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_dividend
+msgid "tax.wh.isr.dividend"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_fees
+msgid "tax.wh.isr.fees"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_foreign_27
+msgid "tax.wh.isr.foreign_27"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_foreign_royalties_15
+msgid "tax.wh.isr.foreign_royalties_15"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_foreign_tech_15
+msgid "tax.wh.isr.foreign_tech_15"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_other_services
+msgid "tax.wh.isr.other_services"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_rent
+msgid "tax.wh.isr.rent"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_sale
+msgid "tax.wh.isr.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_individual
+msgid "tax.wh.itbis.individual"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_informal
+msgid "tax.wh.itbis.informal"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_nonprofit
+msgid "tax.wh.itbis.nonprofit"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_sale
+msgid "tax.wh.itbis.sale"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_security
+msgid "tax.wh.itbis.security"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_services_30
+msgid "tax.wh.itbis.services_30"
 msgstr ""

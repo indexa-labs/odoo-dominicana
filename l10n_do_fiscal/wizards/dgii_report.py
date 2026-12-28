@@ -12,11 +12,12 @@ from odoo.tools.binary import BinaryBytes
 
 from ..models.ncf_number import MAX_608_ROWS
 from ..models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
+from ..tools.payment_forms import resolve_payment_form, to_607_column
 
 # Norma General 10-18: a B02 consumer invoice is reported in the 607 only from this untaxed value, with buyer ID.
 CONSUMER_DOCUMENT_CODES = ("02",)
 
-PAYMENT_FORMS = ("cash", "bank", "card", "credit", "gift", "swap", "other")
+PAYMENT_FORMS = ("cash", "bank", "card", "credit", "gift", "barter", "other")
 
 CLASSIFICATION_KINDS = {
     "itbis_18": "itbis",
@@ -97,6 +98,47 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             else:
                 report.date_from = report.date_to = False
 
+    def _tax_unit_scope(self, require_full_access=True):
+        """Return (anchor, unit_companies, valid_rnc, has_archived) for the report's tax unit."""
+        self.ensure_one()
+        anchor_id = self.company_id._l10n_do_tax_unit_anchor_id()
+        active_ids, archived_ids = self.company_id._l10n_do_tax_unit_company_groups()
+        missing_ids = [cid for cid in active_ids if cid not in self.env.companies.ids]
+        if missing_ids and require_full_access:
+            missing_names = [
+                row["name"]
+                for row in self.env["res.company"].sudo().browse(missing_ids).read(["name"])
+                if row.get("name")
+            ]
+            raise UserError(
+                self.env._(
+                    "Cannot generate Format %(format)s without access to every branch in this tax unit. "
+                    "Enable: %(branches)s.",
+                    format=self.report_type,
+                    branches=", ".join(missing_names),
+                )
+            )
+        fiscal_country_code, _partner_country_code, raw_vat, valid_rnc = self.company_id._l10n_do_tax_unit_rnc_info()
+        rnc = valid_rnc or re.sub(r"\D", "", raw_vat or "")
+        if require_full_access:
+            if fiscal_country_code != "DO":
+                raise UserError(self.env._("The DGII reports are for companies in the Dominican Republic."))
+            if len(rnc) not in (9, 11):
+                raise UserError(self.env._("Enter the company's RNC before generating a DGII report."))
+        if require_full_access:
+            unit_ids = active_ids + archived_ids
+        else:
+            unit_ids = [cid for cid in active_ids if cid in self.env.companies.ids] + archived_ids
+            if not unit_ids:
+                unit_ids = [self.company_id.id]
+        anchor = self.env["res.company"].browse(anchor_id)
+        unit_companies = self.env["res.company"].with_context(active_test=False).browse(unit_ids)
+        return anchor, unit_companies, rnc, bool(archived_ids)
+
+    def _model_for_scope(self, model_name, use_sudo=False):
+        model = self.env[model_name]
+        return model.sudo() if use_sudo else model
+
     @api.depends("company_id", "report_type", "month", "year")
     def _compute_consumer_summary(self):
         for report in self:
@@ -104,9 +146,16 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             report.consumer_amount = 0.0
             if report.report_type != "607" or not report.date_from:
                 continue
-            domain = report._sales_domain() & Domain("l10n_latam_document_type_id.code", "in", CONSUMER_DOCUMENT_CODES)
+            _anchor, unit_companies, _rnc, has_archived = report._tax_unit_scope(require_full_access=False)
+            domain = report._sales_domain(unit_companies.ids) & Domain(
+                "l10n_latam_document_type_id.code", "in", CONSUMER_DOCUMENT_CODES
+            )
             domain &= Domain("move_type", "=", "out_invoice") & Domain("debit_origin_id", "=", False)
-            moves = self.env["account.move"].search(domain).filtered(lambda move: move._l10n_do_get_ncf())
+            moves = (
+                report._model_for_scope("account.move", has_archived)
+                .search(domain)
+                .filtered(lambda move: move._l10n_do_get_ncf())
+            )
             report.consumer_count = len(moves)
             report.consumer_amount = report.company_id.currency_id.round(sum(moves.mapped("amount_untaxed_signed")))
 
@@ -117,14 +166,13 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     def action_download(self):
         """Build the TXT file for the month and hand it to the browser."""
         self.ensure_one()
-        company = self.company_id
-        if company.account_fiscal_country_id.code != "DO":
-            raise UserError(self.env._("The DGII reports are for companies in the Dominican Republic."))
-        rnc = re.sub(r"\D", "", company.vat or "")
-        if len(rnc) not in (9, 11):
-            raise UserError(self.env._("Enter the company's RNC before generating a DGII report."))
+        _anchor, unit_companies, rnc, has_archived = self._tax_unit_scope(require_full_access=True)
         period = f"{self.year:04d}{int(self.month):02d}"
-        rows = self._sales_rows() if self.report_type == "607" else self._cancelled_rows()
+        rows = (
+            self._sales_rows(unit_companies, use_sudo=has_archived)
+            if self.report_type == "607"
+            else self._cancelled_rows(unit_companies, use_sudo=has_archived)
+        )
         lines = [f"{self.report_type}|{rnc}|{period}|{len(rows)}", *("|".join(row) for row in rows)]
         # The DGII's own tool writes CRLF between lines and nothing after the last one.
         self.write(
@@ -149,10 +197,11 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     # 607: sales
     # ------------------------------------------------------------------
 
-    def _sales_domain(self):
+    def _sales_domain(self, company_ids=None):
+        company_ids = company_ids or self.company_id.ids
         return Domain(
             [
-                ("company_id", "=", self.company_id.id),
+                ("company_id", "in", company_ids),
                 ("move_type", "in", ("out_invoice", "out_refund")),
                 ("state", "=", "posted"),
                 ("invoice_date", ">=", self.date_from),
@@ -162,12 +211,16 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             ]
         ) & ~Domain("l10n_do_fiscal_ncf_number_ids.state", "=", "annulled")
 
-    def _prior_month_withheld_moves(self, kinds):
+    def _prior_month_withheld_moves(self, kinds, company_ids=None, use_sudo=False):
         """Return prior-month posted sales invoices that received a withholding in [date_from, date_to]."""
-        prior_moves = self.env["account.move"]
-        payments = self.env["account.payment"].search(
+        company_ids = company_ids or self.company_id.ids
+        company_id_set = set(company_ids)
+        Move = self._model_for_scope("account.move", use_sudo)
+        Payment = self._model_for_scope("account.payment", use_sudo)
+        prior_moves = Move
+        payments = Payment.search(
             [
-                ("company_id", "=", self.company_id.id),
+                ("company_id", "in", company_ids),
                 ("move_id.state", "=", "posted"),
                 ("date", ">=", self.date_from),
                 ("date", "<=", self.date_to),
@@ -184,7 +237,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 for partial in line.matched_debit_ids | line.matched_credit_ids:
                     counterpart = (partial.debit_move_id + partial.credit_move_id - line).move_id
                     if (
-                        counterpart.company_id == self.company_id
+                        counterpart.company_id.id in company_id_set
                         and counterpart.move_type == "out_invoice"
                         and counterpart.state == "posted"
                         and counterpart.invoice_date
@@ -203,7 +256,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         inv_domain = (
             Domain(
                 [
-                    ("company_id", "=", self.company_id.id),
+                    ("company_id", "in", company_ids),
                     ("move_type", "=", "out_invoice"),
                     ("state", "=", "posted"),
                     ("invoice_date", "<", self.date_from),
@@ -214,7 +267,7 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             & ~Domain("l10n_do_fiscal_ncf_number_ids.state", "=", "annulled")
             & tax_domain
         )
-        for move in self.env["account.move"].search(inv_domain):
+        for move in Move.search(inv_domain):
             if move in prior_moves:
                 continue
             amounts = self._tax_amounts(move, kinds)
@@ -239,10 +292,14 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
                 prior_moves |= move
         return prior_moves
 
-    def _sales_rows(self):
+    def _sales_rows(self, unit_companies=None, use_sudo=False):
         """One 607 detail row per fiscal document dated in the month (plus prior-month withheld invoices)."""
-        kinds = self._tax_group_kinds()
-        moves = self.env["account.move"].search(self._sales_domain()) | self._prior_month_withheld_moves(kinds)
+        unit_companies = unit_companies or self.company_id
+        kinds = self._tax_group_kinds(unit_companies, use_sudo=use_sudo)
+        Move = self._model_for_scope("account.move", use_sudo)
+        moves = Move.search(self._sales_domain(unit_companies.ids)) | self._prior_month_withheld_moves(
+            kinds, unit_companies.ids, use_sudo=use_sudo
+        )
         issues, entries = [], []
         for move in moves:
             ncf = move._l10n_do_get_ncf()
@@ -379,14 +436,16 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             return foreign_id, "3"
         return "", ""
 
-    def _tax_group_kinds(self):
-        """Map each tax group of the company's chart to the 607 column its taxes belong to."""
+    def _tax_group_kinds(self, companies=None, use_sudo=False):
+        """Map each tax group of the tax unit's charts to the 607 column its taxes belong to."""
         kinds = {}
-        chart = self.env["account.chart.template"].with_company(self.company_id)
-        for xmlid, kind in GROUP_KINDS.items():
-            group = chart.ref(xmlid, raise_if_not_found=False)
-            if group:
-                kinds[group.id] = kind
+        Chart = self._model_for_scope("account.chart.template", use_sudo)
+        for company in companies or self.company_id:
+            chart = Chart.with_company(company)
+            for xmlid, kind in GROUP_KINDS.items():
+                group = chart.ref(xmlid, raise_if_not_found=False)
+                if group:
+                    kinds[group.id] = kind
         return kinds
 
     def _tax_kind(self, tax, kinds):
@@ -422,10 +481,16 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         return settlements
 
     def _payment_form(self, line):
-        """Return the 607 payment-form column for a line that settled an invoice, from its journal's DGII form."""
+        """Return the 607 payment-form column for a line that settled an invoice."""
         if line.move_id.is_invoice(include_receipts=True):
             return "other"  # A credit note applied to the invoice.
-        return (line.payment_id.journal_id or line.move_id.journal_id).l10n_do_payment_form or "other"
+        if line.payment_id:
+            source = line.payment_id
+        elif pos_payments := getattr(line.move_id, "pos_payment_ids", False):
+            source = pos_payments[0]
+        else:
+            source = line.statement_line_id or line.move_id
+        return to_607_column(resolve_payment_form(source))
 
     def _payment_withholdings(self, line, amount, kinds):
         """Return (kind, DOP amount, date) for what the customer withheld at a payment, for the share it settled."""
@@ -448,11 +513,14 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
     # 608: cancelled numbers
     # ------------------------------------------------------------------
 
-    def _cancelled_rows(self):
+    def _cancelled_rows(self, unit_companies=None, use_sudo=False):
         """One 608 detail row per voided B-series fiscal number dated in the month: number, date, and reason code."""
-        annulled = self.env["l10n_do_fiscal.ncf.number"].search(
+        company_ids = (unit_companies or self.company_id).ids
+        NcfNumber = self._model_for_scope("l10n_do_fiscal.ncf.number", use_sudo)
+        Move = self._model_for_scope("account.move", use_sudo)
+        annulled = NcfNumber.search(
             [
-                ("company_id", "=", self.company_id.id),
+                ("company_id", "in", company_ids),
                 ("state", "=", "annulled"),
                 ("annulled_on", ">=", self.date_from),
                 ("annulled_on", "<=", self.date_to),
@@ -476,10 +544,10 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
             & Domain("date", ">=", self.date_from)
             & Domain("date", "<=", self.date_to)
         )
-        legacy_cancelled = self.env["account.move"].search(
+        legacy_cancelled = Move.search(
             Domain(
                 [
-                    ("company_id", "=", self.company_id.id),
+                    ("company_id", "in", company_ids),
                     ("move_type", "in", ("out_invoice", "out_refund")),
                     ("state", "=", "cancel"),
                     ("l10n_latam_document_type_id", "!=", False),
@@ -492,14 +560,12 @@ class L10nDoFiscalDgiiReport(models.TransientModel):
         legacy_with_ncf = [(move, ncf) for move in legacy_cancelled if (ncf := move._l10n_do_get_ncf())]
         if legacy_with_ncf:
             covered_ncfs = seen_ncfs | set(
-                self.env["l10n_do_fiscal.ncf.number"]
-                .search(
+                NcfNumber.search(
                     [
-                        ("company_id", "=", self.company_id.id),
+                        ("company_id", "in", company_ids),
                         ("fiscal_number", "in", [ncf for _move, ncf in legacy_with_ncf]),
                     ]
-                )
-                .mapped("fiscal_number")
+                ).mapped("fiscal_number")
             )
             for move, ncf in legacy_with_ncf:
                 if ncf in covered_ncfs:

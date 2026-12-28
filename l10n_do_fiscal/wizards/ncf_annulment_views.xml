@@ -5,6 +5,10 @@
         <field name="model">l10n_do_fiscal.ncf.annulment</field>
         <field name="arch" type="xml">
             <form string="Void Fiscal Numbers">
+                <field name="has_open_credit_note" invisible="1"/>
+                <div class="alert alert-info" role="status" invisible="mode != 'invoice' or not has_open_credit_note">
+                    This invoice has payments recorded; voiding leaves an open credit on the customer account.
+                </div>
                 <group>
                     <field name="company_id" readonly="1" force_save="1" groups="base.group_multi_company"
                            options="{'no_open': True}"/>

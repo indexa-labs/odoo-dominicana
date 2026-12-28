@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_form_l10n_do_purchase_type" model="ir.ui.view">
+        <field name="name">account.account.form.l10n_do_fiscal.purchase_type</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field
+                    name="l10n_do_purchase_type"
+                    widget="filterable_selection"
+                    invisible="company_fiscal_country_code != 'DO'"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_list_l10n_do_purchase_type" model="ir.ui.view">
+        <field name="name">account.account.list.l10n_do_fiscal.purchase_type</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field
+                    name="l10n_do_purchase_type"
+                    invisible="company_fiscal_country_code != 'DO'"
+                    optional="hide"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

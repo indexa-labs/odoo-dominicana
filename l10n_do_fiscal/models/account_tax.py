@@ -5,9 +5,44 @@ from odoo.exceptions import ValidationError
 from odoo.tools import float_compare
 
 DO_LEY3026_EFFECTIVE_DATE = date(2026, 7, 1)
+DO_LEY3026_BANK_TAX_DATE = date(2026, 7, 3)
 DO_NG0226_EFFECTIVE_DATE = date(2026, 9, 16)
 DO_NG0226_EXEMPT_TAX_XMLIDS = ("ret_30_tax_moral", "ret_100_tax_security")
-DO_FOREIGN_ISR_TAX_XMLIDS = ("ret_27_income_remittance", "ret_15_income_foreign_royalties_technology")
+DO_STATE_ECF_EXEMPT_TAX_XMLIDS = ("ret_5_income_gov",)
+DO_FOREIGN_ISR_TAX_XMLIDS = (
+    "ret_27_income_remittance",
+    "ret_15_income_foreign_royalties_technology",
+    "l10n_do_fiscal_ret_15_income_foreign_tech",
+)
+
+DO_INVOICING_INDICATORS = [
+    ("0", "Not Billable"),
+    ("1", "ITBIS 18%"),
+    ("2", "ITBIS 16%"),
+    ("3", "ITBIS 0%"),
+    ("4", "Exempt"),
+]
+
+DO_CLASSIFICATION_TO_INDICATOR = {
+    "non_billable": "0",
+    "itbis_18": "1",
+    "itbis_16": "2",
+    "zero_rated": "3",
+    "exempt": "4",
+}
+
+DO_ADDITIONAL_TAX_CODES = [
+    ("001", "001 - Legal Tip (10%)"),
+    ("002", "002 - Telecom Contribution CDT (2%)"),
+    ("003", "003 - ISC Insurance Services (16%)"),
+    ("004", "004 - ISC Telecommunications (10%)"),
+    ("005", "005 - First License Plate (17%)"),
+    ("023", "023 - ISC Ad-Valorem Alcohol (10%)"),
+    ("024", "024 - ISC Ad-Valorem Tobacco (20%)"),
+    ("025", "025 - ISC Ad-Valorem Other"),
+    ("036", "036 - ISC Ad-Valorem Hydrocarbons"),
+    ("039", "039 - Other Additional Tax"),
+]
 
 DO_BASE_TAX_CLASSIFICATIONS = frozenset({"itbis_18", "itbis_16", "zero_rated", "exempt", "non_billable"})
 DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS = frozenset(
@@ -60,6 +95,7 @@ class AccountTax(models.Model):
             ("exempt", "Exempt"),
             ("non_billable", "Not Billable"),
             ("legal_tip", "Legal Tip"),
+            ("special_regime_additional", "Additional Tax (Special Regimes)"),
             ("itbis_withholding", "ITBIS Withholding"),
             ("isr_withholding", "ISR Withholding"),
             ("itbis_withholding_professional", "ITBIS Withholding (Professional Services)"),
@@ -91,6 +127,20 @@ class AccountTax(models.Model):
         string="Exempt on e-CF Payments",
         help="Skip this withholding on e-CF payments to corporate suppliers from September 16, 2026 (Norma General 02-2026).",
     )
+    l10n_do_exempt_state_ecf = fields.Boolean(
+        string="Exempt on State e-CF Sales",
+        help="Skip this 5% State ISR withholding on electronic invoices to government entities (Ley 32-23 Art. 34).",
+    )
+    l10n_do_invoicing_indicator = fields.Selection(
+        DO_INVOICING_INDICATORS,
+        string="e-CF Invoicing Indicator",
+        help="DGII e-CF billing indicator (0 to 4) for this tax.",
+    )
+    l10n_do_additional_tax_code = fields.Selection(
+        DO_ADDITIONAL_TAX_CODES,
+        string="Additional Tax Code",
+        help="DGII code for additional taxes such as legal tip (001), CDT (002), or ISC.",
+    )
 
     @api.depends("amount", "amount_type", "type_tax_use", "is_withholding_tax", "l10n_do_tax_classification")
     def _compute_l10n_do_tax_classification_suggestion(self):
@@ -110,6 +160,14 @@ class AccountTax(models.Model):
     def action_l10n_do_fiscal_accept_suggestion(self):
         for tax in self.filtered("l10n_do_tax_classification_suggestion"):
             tax.l10n_do_tax_classification = tax.l10n_do_tax_classification_suggestion
+
+    @api.model
+    def _l10n_do_fiscal_bank_transfer_tax(self, company, on_date=None):
+        """Return the Ley 30-26 0.20% bank transfer tax on/after 2026-07-03, or the 0.15% tax before."""
+        effective_date = fields.Date.to_date(on_date) if on_date else fields.Date.context_today(self)
+        chart = self.env["account.chart.template"].with_company(company)
+        xmlid = "l10n_do_fiscal_tax_020_bank" if effective_date >= DO_LEY3026_BANK_TAX_DATE else "tax_0015_bank"
+        return chart.ref(xmlid, raise_if_not_found=False) or self.browse()
 
     def _l10n_do_fiscal_professional_classified(self):
         return self.filtered(lambda tax: tax.l10n_do_tax_classification in DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS)
@@ -146,6 +204,16 @@ class AccountTax(models.Model):
         for tax in self:
             if tax.l10n_do_tax_classification != "itbis_withholding_professional":
                 tax.l10n_do_fiscal_withholding_itbis_tax_id = False
+
+    @api.constrains("l10n_do_tax_classification", "l10n_do_additional_tax_code")
+    def _check_l10n_do_additional_tax_code(self):
+        if any(
+            tax.l10n_do_tax_classification == "special_regime_additional" and not tax.l10n_do_additional_tax_code
+            for tax in self
+        ):
+            raise ValidationError(
+                self.env._("An additional tax for Special Regimes requires a DGII additional tax code.")
+            )
 
     @api.constrains(
         "l10n_do_tax_classification",

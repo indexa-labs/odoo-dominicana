@@ -6,8 +6,15 @@
         <field name="inherit_id" ref="account.view_account_journal_form"/>
         <field name="arch" type="xml">
             <field name="type" position="after">
-                <field name="l10n_do_payment_form" invisible="type not in ('bank', 'cash', 'credit') or country_code != 'DO'"/>
+                <field name="l10n_do_payment_form" widget="badges_selection"
+                       invisible="type not in ('bank', 'cash', 'credit') or country_code != 'DO'"/>
             </field>
+            <xpath expr="//field[@name='inbound_payment_method_line_ids']/list/field[@name='name']" position="after">
+                <field name="l10n_do_payment_form" column_invisible="parent.country_code != 'DO'"/>
+            </xpath>
+            <xpath expr="//field[@name='outbound_payment_method_line_ids']/list/field[@name='name']" position="after">
+                <field name="l10n_do_payment_form" column_invisible="parent.country_code != 'DO'"/>
+            </xpath>
         </field>
     </record>
 </odoo>

@@ -6,12 +6,112 @@ from odoo.addons.account.models.chart_template import template
 from odoo.exceptions import ValidationError
 
 from .account_tax import (
+    DO_CLASSIFICATION_TO_INDICATOR,
     DO_FOREIGN_ISR_TAX_XMLIDS,
     DO_NG0226_EXEMPT_TAX_XMLIDS,
     DO_PROFESSIONAL_WITHHOLDING_CLASSIFICATIONS,
+    DO_STATE_ECF_EXEMPT_TAX_XMLIDS,
     DO_TAX_METADATA_PRESETS,
     DO_WITHHOLDING_CLASSIFICATIONS,
 )
+
+# Concept-named base and tax tags applied strictly in-place via Command.set on repartition_line.tag_ids.
+# Preserves all existing upstream tags (such as A.50 and tax.isr.purchase) on every tax.
+DO_CONCEPT_TAG_MAP = {
+    "tax_tip_sale": ((), ("l10n_do_fiscal.tag_tax_tip_sale",)),
+    "ret_100_tax_person": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_individual",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_individual",),
+    ),
+    "ret_100_tax_nonprofit": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_nonprofit",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_nonprofit",),
+    ),
+    "ret_100_tax_security": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_security",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_security", "A.50"),
+    ),
+    "ret_30_tax_moral": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_services_30",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_services_30",),
+    ),
+    "ret_30_tax_freelance": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_services_30",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_services_30",),
+    ),
+    "ret_75_tax_nonformal": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_informal",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_informal",),
+    ),
+    "ret_100_tax_nonformal": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_informal",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_informal",),
+    ),
+    "ret_15_income_person": (
+        ("l10n_do_fiscal.tag_base_wh_isr_fees",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_fees",),
+    ),
+    "ret_15_income_rent": (
+        ("l10n_do_fiscal.tag_base_wh_isr_rent",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_rent",),
+    ),
+    "ret_10_income_dividend": (
+        ("l10n_do_fiscal.tag_base_wh_isr_dividend",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_dividend",),
+    ),
+    "ret_3_income_person": (
+        ("l10n_do_fiscal.tag_base_wh_isr_other_services",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_other_services",),
+    ),
+    "ret_2_income_transfer": (
+        ("l10n_do_fiscal.tag_base_wh_isr_other_services",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_other_services",),
+    ),
+    "ret_3_income_article_70": (
+        ("l10n_do_fiscal.tag_base_wh_isr_other_services",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_other_services",),
+    ),
+    "l10n_do_fiscal_ret_1_income_bovine": (
+        ("l10n_do_fiscal.tag_base_wh_isr_bovine",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_bovine", "l10n_do.tag_tax_isr_purchase"),
+    ),
+    "ret_27_income_remittance": (
+        ("l10n_do_fiscal.tag_base_wh_isr_foreign_27",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_foreign_27",),
+    ),
+    "ret_15_income_foreign_royalties_technology": (
+        ("l10n_do_fiscal.tag_base_wh_isr_foreign_royalties_15",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_foreign_royalties_15",),
+    ),
+    "l10n_do_fiscal_ret_15_income_foreign_tech": (
+        ("l10n_do_fiscal.tag_base_wh_isr_foreign_tech_15",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_foreign_tech_15", "l10n_do.tag_tax_isr_purchase"),
+    ),
+    "ret_100_tax_person_sale": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_sale",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_sale",),
+    ),
+    "ret_30_tax_moral_sale": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_sale",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_sale",),
+    ),
+    "ret_30_tax_freelance_sale": (
+        ("l10n_do_fiscal.tag_base_wh_itbis_sale",),
+        ("l10n_do_fiscal.tag_tax_wh_itbis_sale",),
+    ),
+    "ret_10_income_person_sale": (
+        ("l10n_do_fiscal.tag_base_wh_isr_sale",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_sale",),
+    ),
+    "ret_10_income_rent_sale": (
+        ("l10n_do_fiscal.tag_base_wh_isr_sale",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_sale",),
+    ),
+    "ret_5_income_gov": (
+        ("l10n_do_fiscal.tag_base_wh_isr_sale",),
+        ("l10n_do_fiscal.tag_tax_wh_isr_sale",),
+    ),
+}
 
 _logger = logging.getLogger(__name__)
 
@@ -46,6 +146,43 @@ DO_CASH_DIFFERENCE_ACCOUNTS = (
     ("default_cash_difference_income_account_id", "profit_account_id", "l10n_do_42040400", "l10n_do_42040300"),
     ("default_cash_difference_expense_account_id", "loss_account_id", "l10n_do_61081000", "l10n_do_61080100"),
 )
+
+
+_DO_PURCHASE_TYPE_EXACT = {
+    "61020600": "11",
+    "61021100": "11",
+    "61070700": "11",
+    "61020800": "3",
+    "21021200": "9",
+    "11100200": "3",
+    "11100300": "11",
+    "11100500": "2",
+}
+
+_DO_PURCHASE_TYPE_PREFIXES = (
+    (("1201", "1204", "1205"), "10"),
+    (("1105", "1301", "5101", "5102"), "9"),
+    (("6101",), "1"),
+    (("6102", "6103"), "2"),
+    (("6104", "6105"), "4"),
+    (("6106",), "5"),
+    (("6107",), "7"),
+    (("6108",), "8"),
+    (("7102",), "6"),
+)
+
+
+def _l10n_do_fiscal_default_account_purchase_type(code):
+    """Map a Dominican chart account code to its default Format 606 purchase category ('1'..'11')."""
+    code = (code or "").strip()
+    if not code:
+        return False
+    if code in _DO_PURCHASE_TYPE_EXACT:
+        return _DO_PURCHASE_TYPE_EXACT[code]
+    for prefixes, purchase_type in _DO_PURCHASE_TYPE_PREFIXES:
+        if code.startswith(prefixes):
+            return purchase_type
+    return False
 
 
 class AccountChartTemplate(models.AbstractModel):
@@ -137,6 +274,16 @@ class AccountChartTemplate(models.AbstractModel):
             elif account_type == "asset_receivable" and code not in trade_receivables:
                 corrections[xmlid] = {"account_type": "asset_current"}
         return corrections
+
+    @template("do", "account.account")
+    def _get_do_fiscal_account_purchase_types(self):
+        """Seed default Format 606 purchase categories on Dominican chart accounts."""
+        result = {}
+        for xmlid, account in self._parse_csv("do", "account.account", module="l10n_do").items():
+            purchase_type = _l10n_do_fiscal_default_account_purchase_type(account.get("code"))
+            if purchase_type:
+                result[xmlid] = {"l10n_do_purchase_type": purchase_type}
+        return result
 
     @template("do", "account.tax")
     def _get_do_fiscal_comprobante_de_compras_taxes(self):
@@ -311,6 +458,119 @@ class AccountChartTemplate(models.AbstractModel):
         template = self._l10n_do_fiscal_template_taxes()
         return {xmlid: {"l10n_do_isr_type": False} for xmlid in DO_FOREIGN_ISR_TAX_XMLIDS if xmlid in template}
 
+    def _l10n_do_fiscal_phase1_new_tax_defs(self):
+        """Return template definitions for the 4 Phase 1 statutory taxes."""
+        accounts = self._parse_csv("do", "account.account", module="l10n_do")
+        tech_account = "l10n_do_21030310" if "l10n_do_21030310" in accounts else "l10n_do_21030307"
+        return {
+            "l10n_do_fiscal_tax_020_bank": {
+                "name": "0.20% Trans.",
+                "description": "0.20% Bank Transfer (Ley 30-26, from 2026-07-03)",
+                "description@es": "0.20% Transferencia Bancaria (Ley 30-26, desde 03/07/2026)",
+                "invoice_label": "0.20% Bank Transfer (Ley 30-26, from 2026-07-03)",
+                "invoice_label@es": "0.20% Transferencia Bancaria (Ley 30-26, desde 03/07/2026)",
+                "amount": 0.2,
+                "amount_type": "percent",
+                "type_tax_use": "none",
+                "tax_group_id": "tax_group_other_tax",
+                "price_include_override": "tax_included",
+            },
+            "l10n_do_fiscal_ret_1_income_bovine": {
+                "name": "-1% ISR Bovino (N04-25)",
+                "description": "Withholding 1% Income Tax Bovine Livestock (N04-25)",
+                "description@es": "Retención 1% ISR Ganado Bovino (N04-25)",
+                "invoice_label": "-1% ISR (N04-25)",
+                "invoice_label@es": "-1% ISR (N04-25)",
+                "amount": -1.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": "tax_group_isr",
+                "is_withholding_tax": True,
+                "l10n_do_isr_type": "9",
+                "l10n_do_tax_classification": "isr_withholding",
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": "l10n_do_21030309",
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": "l10n_do_21030309",
+                        }
+                    ),
+                ],
+            },
+            "l10n_do_fiscal_ret_15_income_foreign_tech": {
+                "name": "-15% ISR Tech Ext. (Art. 305-2)",
+                "description": "Withholding 15% ISR Foreign Software, Online Ads & Data (Art. 305-2)",
+                "description@es": "Retención 15% ISR Software, Publicidad en Línea y Datos al Exterior (Art. 305-2)",
+                "invoice_label": "-15% ISR (Art. 305-2)",
+                "invoice_label@es": "-15% ISR (Art. 305-2)",
+                "amount": -15.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": "tax_group_isr",
+                "is_withholding_tax": True,
+                "l10n_do_isr_type": False,
+                "l10n_do_tax_classification": "isr_withholding",
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": tech_account,
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": tech_account,
+                        }
+                    ),
+                ],
+            },
+            "l10n_do_fiscal_tax_group_gov_sale": {
+                "name": "18% ITBIS + -5% ISR Gov.",
+                "description": "18% ITBIS with 5% Government ISR Withholding",
+                "description@es": "18% ITBIS con Retención 5% ISR Gubernamental",
+                "amount": 18.0,
+                "amount_type": "group",
+                "type_tax_use": "sale",
+                "tax_group_id": "tax_group_itbis_18",
+                "children_tax_ids": "tax_18_sale,ret_5_income_gov",
+                "fiscal_position_ids": "position_gov",
+                "original_tax_ids": "tax_18_sale",
+            },
+        }
+
+    @template("do", "account.tax")
+    def _get_do_fiscal_phase1_statutory_taxes(self):
+        """Seed Ley 30-26 0.20% bank transfer tax, Norma 04-25 1% bovine ISR, Art. 305-2 15% foreign tech ISR,
+        and a government sales tax group that keeps 18% ITBIS alongside -5% State ISR."""
+        template = self._l10n_do_fiscal_template_taxes()
+        new_taxes = self._l10n_do_fiscal_new_records(self._l10n_do_fiscal_phase1_new_tax_defs())
+        updates = {}
+        if "ret_5_income_gov" in template:
+            updates["ret_5_income_gov"] = {"l10n_do_exempt_state_ecf": True}
+        if "tax_tip_sale" in template:
+            updates["tax_tip_sale"] = {"l10n_do_additional_tax_code": "001"}
+        if "tax_0015_bank" in template:
+            updates["tax_0015_bank"] = {
+                "description": "0.15% Bank Transfer (until 2026-07-02)",
+                "description@es": "0.15% Transferencia Bancaria (hasta 02/07/2026)",
+            }
+        return new_taxes | updates
+
     @template("do", "res.company")
     def _get_do_res_company(self):
         values = super()._get_do_res_company()
@@ -462,20 +722,99 @@ class AccountChartTemplate(models.AbstractModel):
             return
         for company in companies:
             self._l10n_do_fiscal_use_cash_difference_accounts(company)
+            if not company.parent_id or self.env["account.tax"].with_context(active_test=False).search_count(
+                [("company_id", "=", company.id)], limit=1
+            ):
+                chart = self.with_company(company)
+                missing = chart._l10n_do_fiscal_new_records(chart._l10n_do_fiscal_phase1_new_tax_defs())
+                if missing:
+                    chart._load_data({"account.tax": missing})
             self._l10n_do_fiscal_sync_tax_policy_flags(company)
+            self._l10n_do_fiscal_seed_account_purchase_types(company)
         self._load_translations(companies=companies)
 
+    def _l10n_do_fiscal_seed_account_purchase_types(self, company):
+        """Seed default Format 606 purchase categories on existing DO accounts where blank (preserving user edits)."""
+        Account = self.env["account.account"].with_context(active_test=False).with_company(company)
+        accounts = Account.search(
+            [
+                ("company_ids", "in", company.id),
+                ("l10n_do_purchase_type", "=", False),
+            ]
+        )
+        for account in accounts:
+            purchase_type = _l10n_do_fiscal_default_account_purchase_type(account.code)
+            if purchase_type:
+                account.l10n_do_purchase_type = purchase_type
+
     def _l10n_do_fiscal_sync_tax_policy_flags(self, company):
-        """Apply NG 02-2026 exemption flags and clear domestic 606 ISR types on foreign remittance taxes."""
+        """Apply NG 02-2026 / State e-CF flags, invoicing indicators, additional codes, foreign ISR cleanup,
+        and in-place concept tax tags via Command.set on repartition_line.tag_ids."""
         chart = self.with_company(company)
         for xmlid in DO_NG0226_EXEMPT_TAX_XMLIDS:
             tax = chart.ref(xmlid, raise_if_not_found=False)
             if tax and not tax.l10n_do_exempt_ng0226:
                 tax.l10n_do_exempt_ng0226 = True
+        for xmlid in DO_STATE_ECF_EXEMPT_TAX_XMLIDS:
+            tax = chart.ref(xmlid, raise_if_not_found=False)
+            if tax and not tax.l10n_do_exempt_state_ecf:
+                tax.l10n_do_exempt_state_ecf = True
+        gov_pos = chart.ref("position_gov", raise_if_not_found=False)
+        gov_ret = chart.ref("ret_5_income_gov", raise_if_not_found=False)
+        gov_group = chart.ref("l10n_do_fiscal_tax_group_gov_sale", raise_if_not_found=False)
+        if gov_pos and gov_ret and gov_group and gov_pos in gov_ret.fiscal_position_ids:
+            gov_ret.write({"fiscal_position_ids": [Command.unlink(gov_pos.id)]})
         for xmlid in DO_FOREIGN_ISR_TAX_XMLIDS:
             tax = chart.ref(xmlid, raise_if_not_found=False)
             if tax and tax.l10n_do_isr_type:
                 tax.l10n_do_isr_type = False
+        tip = chart.ref("tax_tip_sale", raise_if_not_found=False)
+        if tip and not tip.l10n_do_additional_tax_code:
+            tip.l10n_do_additional_tax_code = "001"
+        for xmlid, classification in DO_TAX_METADATA_PRESETS.items():
+            indicator = DO_CLASSIFICATION_TO_INDICATOR.get(classification)
+            if not indicator:
+                continue
+            tax = chart.ref(xmlid, raise_if_not_found=False)
+            if tax and not tax.l10n_do_invoicing_indicator:
+                tax.l10n_do_invoicing_indicator = indicator
+        takeaway = chart.ref(DO_TAKEAWAY_EXEMPT_TAX, raise_if_not_found=False)
+        if takeaway and not takeaway.l10n_do_invoicing_indicator:
+            takeaway.l10n_do_invoicing_indicator = "4"
+        self._l10n_do_fiscal_sync_tax_tags(company)
+
+    def _l10n_do_fiscal_resolve_tag(self, ref_or_name):
+        if "." in ref_or_name and ref_or_name.split(".", 1)[0] in ("l10n_do_fiscal", "l10n_do"):
+            return self.env.ref(ref_or_name, raise_if_not_found=False) or self.env["account.account.tag"]
+        return self.env["account.account.tag"].search(
+            [
+                ("name", "=", ref_or_name),
+                ("applicability", "=", "taxes"),
+                ("country_id", "=", self.env.ref("base.do").id),
+            ],
+            limit=1,
+        )
+
+    def _l10n_do_fiscal_sync_tax_tags(self, company):
+        """Attach concept-named base & tax grids strictly in-place via Command.set on existing repartition lines."""
+        chart = self.with_company(company)
+        for xmlid, (base_refs, tax_refs) in DO_CONCEPT_TAG_MAP.items():
+            tax = chart.ref(xmlid, raise_if_not_found=False)
+            if not tax:
+                continue
+            base_tags = self.env["account.account.tag"]
+            for ref_name in base_refs:
+                base_tags |= self._l10n_do_fiscal_resolve_tag(ref_name)
+            tax_tags = self.env["account.account.tag"]
+            for ref_name in tax_refs:
+                tax_tags |= self._l10n_do_fiscal_resolve_tag(ref_name)
+            for rep_line in tax.repartition_line_ids:
+                add_tags = base_tags if rep_line.repartition_type == "base" else tax_tags
+                if not add_tags:
+                    continue
+                desired = rep_line.tag_ids | add_tags
+                if desired != rep_line.tag_ids:
+                    rep_line.write({"tag_ids": [Command.set(desired.ids)]})
 
     def _l10n_do_fiscal_use_cash_difference_accounts(self, company):
         """Move the company defaults and journals still on the cash discount accounts to the surplus and shortage."""

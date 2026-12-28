@@ -10,8 +10,22 @@ from odoo.tools import SQL
 from odoo.tools.partner_identifiers import is_identifier_void
 
 from ..tools import taxpayer_directory
+from .account_account import PURCHASE_TYPES
 
-_B_DOCUMENT_PREFIXES = {"B01", "B02"}
+GOVERNMENT_ENTITY_KINDS = [
+    ("central_government", "Central government"),
+    ("decentralized_or_autonomous", "Decentralized or autonomous"),
+    ("social_security", "Social security"),
+    ("other_noncommercial_government", "Other noncommercial government entity"),
+]
+
+SPECIAL_REGIME_BASIS_KINDS = [
+    ("special_law", "Special law"),
+    ("ratified_contract", "Ratified contract"),
+    ("ratified_agreement", "Ratified agreement"),
+]
+
+_B_DOCUMENT_PREFIXES = {"B01", "B02", "B11", "B13", "B14", "B15", "B16", "B17"}
 # DGII asks for the buyer's identity on a B02 consumer invoice from DOP 250,000 untaxed (607 / CA3465),
 # and on an E32 consumer invoice from DOP 250,000 total (RFCE).
 CONSUMER_IDENTITY_THRESHOLD_DOP = 250000
@@ -35,13 +49,13 @@ _ISSUED_EXCEPTION = "issued_exception"
 _compact_tax_id = taxpayer_directory.compact_tax_id
 
 
-# Each default fiscal document and its prefix in the B and E series. The B series supports B01 and B02 only.
+# Each default fiscal document and its prefix in the B and E series.
 L10N_DO_DOCUMENTS = {
     "consumer": {"b": "B02", "e": "E32"},
     "fiscal_credit": {"b": "B01", "e": "E31"},
-    "government": {"e": "E45"},
-    "special_regime": {"e": "E44"},
-    "export": {"e": "E46"},
+    "government": {"b": "B15", "e": "E45"},
+    "special_regime": {"b": "B14", "e": "E44"},
+    "export": {"b": "B16", "e": "E46"},
 }
 
 
@@ -145,12 +159,24 @@ class ResPartner(models.Model):
         string="Directory Lists Another Regime",
         compute="_compute_l10n_do_dgii_payment_regime_differs",
     )
+    l10n_do_government_entity_kind = fields.Selection(
+        GOVERNMENT_ENTITY_KINDS,
+        string="Government Entity",
+        help="Kind of government buyer for Comprobante Gubernamental sales.",
+    )
+    l10n_do_default_purchase_type = fields.Selection(
+        PURCHASE_TYPES,
+        string="Usual Purchase Category",
+        help="Default Format 606 purchase category for vendor bills from this supplier.",
+    )
 
     def _commercial_fields(self):
         return [
             *super()._commercial_fields(),
             "l10n_do_fiscal_tax_regime",
             "l10n_do_default_document",
+            "l10n_do_government_entity_kind",
+            "l10n_do_default_purchase_type",
             *LOOKUP_FIELDS,
         ]
 
@@ -225,6 +251,10 @@ class ResPartner(models.Model):
                 )
 
     def write(self, vals):
+        if "vat" in vals:
+            companies = self.env["res.company"].sudo().search([("partner_id", "in", self.ids)])
+            if companies:
+                companies._l10n_do_check_rnc_immutability(vals["vat"])
         if vals.get("vat") and self.env["res.company"].sudo().search_count(
             [("l10n_do_final_consumer_partner_id", "in", self.ids)], limit=1
         ):
@@ -330,6 +360,12 @@ class ResPartner(models.Model):
         issued = commercial.l10n_do_dgii_issued_exception and compact == _compact_tax_id(commercial.vat)
         return compact if issued or Partner._check_vat_number("DO", compact) else ""
 
+    def _l10n_do_government_eligibility(self):
+        """Return the government entity kind and authority reference for this buyer."""
+        self.ensure_one()
+        rnc = self._l10n_do_valid_domestic_tax_id()
+        return self.commercial_partner_id.l10n_do_government_entity_kind, rnc and f"DGII RNC {rnc}"
+
     def _l10n_do_foreign_tax_id(self):
         """Return the foreign buyer's non-empty passport or foreign identification, or an empty string."""
         self.ensure_one()
@@ -362,18 +398,19 @@ class ResPartner(models.Model):
         return [L10N_DO_DOCUMENTS[document][family] for document in documents]
 
     def _l10n_do_fiscal_check_buyer_policy(self, document_type, currency, amount_untaxed):
-        """Apply the shared, explicit B01/B02 buyer-purpose and identity policy.
+        """Apply the shared B-series buyer/supplier identity policy across B01, B02, B11, B13, B14, B15, B16, B17.
 
         B02 buyer identity follows DGII Format 607 / CA3465: required from DOP 250,000 untaxed, accepting either a
         valid Dominican RNC/cédula or a foreign buyer's non-empty passport / foreign identification.
         """
         if len(self) > 1:
-            raise UserError(self.env._("Select one customer before applying the B-series buyer policy."))
+            raise UserError(self.env._("Select one contact before applying the B-series identity policy."))
         prefix = document_type.doc_code_prefix
         if prefix not in _B_DOCUMENT_PREFIXES:
             raise UserError(
                 self.env._(
-                    "The B-series buyer policy supports only the Factura de Crédito Fiscal (B01) and the Factura de Consumo (B02)."
+                    "The B-series identity policy does not support %(document)s.",
+                    document=document_type.display_name,
                 )
             )
 
@@ -384,7 +421,39 @@ class ResPartner(models.Model):
                     "A Factura de Crédito Fiscal (B01) requires the customer to have a valid Dominican RNC or cédula."
                 )
             )
-
+        if prefix == "B15" and not tax_id:
+            raise UserError(
+                self.env._(
+                    "A Comprobante Gubernamental (B15) requires the customer to have a valid Dominican RNC or cédula."
+                )
+            )
+        if prefix == "B11" and not tax_id:
+            raise UserError(
+                self.env._(
+                    "A Comprobante de Compras (B11) requires the supplier to have a valid Dominican RNC or cédula."
+                )
+            )
+        if prefix == "B14":
+            identity = self.commercial_partner_id.l10n_do_buyer_identity if self else False
+            if identity == "foreign_diplomat":
+                foreign_id = self._l10n_do_foreign_tax_id()
+                if not foreign_id:
+                    raise UserError(
+                        self.env._(
+                            "A Comprobante para Regímenes Especiales (B14) for a foreign diplomat requires their foreign identification."
+                        )
+                    )
+                return foreign_id
+            if not tax_id:
+                raise UserError(
+                    self.env._(
+                        "A Comprobante para Regímenes Especiales (B14) requires a valid Dominican RNC or cédula."
+                    )
+                )
+        if prefix == "B16" and (not self or not self._l10n_do_is_foreign_buyer()):
+            raise UserError(self.env._("A Comprobante para Exportaciones (B16) requires a foreign customer."))
+        if prefix == "B17" and (not self or not self._l10n_do_is_foreign_buyer()):
+            raise UserError(self.env._("A Comprobante para Pagos al Exterior (B17) requires a foreign supplier."))
         if prefix == "B02":
             if currency.name != "DOP":
                 raise UserError(self.env._("A Factura de Consumo (B02) cannot be issued in a foreign currency yet."))

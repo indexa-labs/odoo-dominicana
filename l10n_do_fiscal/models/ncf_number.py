@@ -8,6 +8,7 @@ from odoo.tools.misc import format_date
 from .account_move import CANCELLATION_TYPES
 
 MAX_608_ROWS = 4999
+_SELF_ISSUED_PURCHASE_PREFIXES = frozenset({"B11", "B13", "B17"})
 _VALID_CANCELLATION_CODES = frozenset(code for code, _label in CANCELLATION_TYPES)
 
 
@@ -147,6 +148,10 @@ class L10nDoFiscalNcfNumber(models.Model):
         authorization = self.env["l10n_do_fiscal.ncf.authorization"].browse(vals.get("authorization_id"))
         move = self.env["account.move"].browse(vals.get("move_id"))
         sequence_number = vals.get("sequence_number")
+        prefix = authorization.document_type_id.doc_code_prefix
+        allowed_move_types = (
+            ("in_invoice",) if prefix in _SELF_ISSUED_PURCHASE_PREFIXES else ("out_invoice", "out_refund")
+        )
         if (
             not authorization.exists()
             or len(authorization) != 1
@@ -154,9 +159,9 @@ class L10nDoFiscalNcfNumber(models.Model):
             or not move.exists()
             or len(move) != 1
             or move.state != "posted"
-            or move.company_id != authorization.company_id
+            or move.company_id._l10n_do_tax_unit_anchor_id() != authorization.company_id.id
             or move.l10n_latam_document_type_id != authorization.document_type_id
-            or move.move_type not in ("out_invoice", "out_refund")
+            or move.move_type not in allowed_move_types
             or not isinstance(sequence_number, int)
             or isinstance(sequence_number, bool)
             or sequence_number < authorization.starting_number
@@ -167,11 +172,10 @@ class L10nDoFiscalNcfNumber(models.Model):
             raise ValidationError(
                 self.env._("The assigned number does not match its authorization and posted invoice.")
             )
-        prefix = authorization.document_type_id.doc_code_prefix
         fiscal_number = f"{prefix}{sequence_number:08d}"
         return {
             **vals,
-            "company_id": authorization.company_id.id,
+            "company_id": move.company_id.id,
             "issuer_rnc": authorization.issuer_rnc,
             "document_type_id": authorization.document_type_id.id,
             "fiscal_number": fiscal_number,
@@ -235,11 +239,9 @@ class L10nDoFiscalNcfNumber(models.Model):
     def _l10n_do_fiscal_check_lock_date(self, company, annulled_date, journal=None):
         locks = [
             company._get_user_fiscal_lock_date(journal) if journal else False,
-            company._get_user_lock_date("fiscalyear_lock_date"),
-            company._get_user_lock_date("tax_lock_date"),
-            company.fiscalyear_lock_date,
-            company.hard_lock_date,
-            company.tax_lock_date,
+            company.user_fiscalyear_lock_date,
+            company.user_tax_lock_date,
+            company.user_hard_lock_date,
         ]
         effective_lock = max((d for d in locks if d and d > date.min), default=False)
         if effective_lock and annulled_date <= effective_lock:
@@ -259,9 +261,10 @@ class L10nDoFiscalNcfNumber(models.Model):
             if annulled_date.month == 12
             else date(annulled_date.year, annulled_date.month + 1, 1)
         )
+        unit_company_ids = company._l10n_do_tax_unit_company_ids()
         existing = self.sudo().search_count(
             [
-                ("company_id", "=", company.id),
+                ("company_id", "in", unit_company_ids),
                 ("state", "=", "annulled"),
                 ("annulled_on", ">=", month_start),
                 ("annulled_on", "<", next_month_start),
