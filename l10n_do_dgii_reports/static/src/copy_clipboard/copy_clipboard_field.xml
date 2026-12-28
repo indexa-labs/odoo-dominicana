@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="l10n_do_dgii_reports.CopyClipboardChar">
+        <div class="d-flex w-100 text-truncate dgii_copy_clipboard">
+            <Field t-props="this.fieldProps"/>
+            <button t-if="this.props.record.data[this.props.name]"
+                    class="btn o_clipboard_button o_btn_char_copy btn-link btn-link-inline text-nowrap"
+                    t-ref="this.buttonRef"
+                    type="button"
+                    t-att-aria-label="this.copyAriaLabel"
+                    t-att-title="this.copyAriaLabel"
+                    t-on-click.stop="this.onCopyClick">
+                <span class="oi mx-1" data-icon="assignment" aria-hidden="true"/>
+            </button>
+        </div>
+    </t>
+</templates>

@@ -1,1 +1,1 @@
-from . import it1_file_wizard
+from . import declaration_file_wizard

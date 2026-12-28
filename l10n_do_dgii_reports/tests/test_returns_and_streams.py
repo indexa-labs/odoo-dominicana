@@ -305,7 +305,7 @@ class TestReturnsAndStreams(TransactionCase):
                     "partner_id": self.supplier_corp.id,
                     "journal_id": self.bank_journal.id,
                     "date": "2026-09-25",
-                    "amount": 3486.0,
+                    "amount": 3540.0,
                     "withhold": "withhold_pay",
                     "withholding_line_ids": [
                         Command.create(
@@ -326,6 +326,18 @@ class TestReturnsAndStreams(TransactionCase):
             lambda aml: aml.account_id.account_type == "liability_payable"
         )
         (pay_line | bill_lines).reconcile()
+
+        # Separate assertions for liability, bank outflow, and withholding lines on the settled mixed payment.
+        pay_payable = sum(
+            aml.balance for aml in payment.move_id.line_ids if aml.account_id.account_type == "liability_payable"
+        )
+        pay_liquidity = sum(
+            aml.balance for aml in payment.move_id.line_ids if aml.account_id == payment.outstanding_account_id
+        )
+        pay_wh_tax = sum(aml.balance for aml in payment.move_id.line_ids if aml.tax_line_id.is_withholding_tax)
+        self.assertAlmostEqual(pay_payable, 3540.0, places=2)
+        self.assertAlmostEqual(pay_liquidity, -3486.0, places=2)
+        self.assertAlmostEqual(pay_wh_tax, -54.0, places=2)
 
         wh = self.streams.withholding_stream(self.company, date(2026, 9, 1), date(2026, 9, 30), use_sudo=False)
         self.assertAlmostEqual(wh["bill_withholdings"][bill_b01.id]["itbis_withheld"], 54.0, places=2)
@@ -1481,3 +1493,1091 @@ class TestReturnsAndStreams(TransactionCase):
         self.assertTrue(decl_ir17.source_drifted)
         fp_it1_after = self.streams.source_fingerprint(self.company, "it1", date(2026, 8, 1), date(2026, 8, 31))
         self.assertNotEqual(fp_it1_before, fp_it1_after)
+
+    def test_18_holidays_and_business_day_due_dates(self):
+        from ..tools.holidays import (
+            compute_due_date,
+            do_public_holidays,
+            easter_sunday,
+            next_do_business_day,
+        )
+
+        # Easter / Good Friday / Corpus Christi 2026
+        self.assertEqual(easter_sunday(2026), date(2026, 4, 5))
+        holidays_2026 = do_public_holidays(2026)
+        self.assertIn(date(2026, 4, 3), holidays_2026)  # Good Friday
+        self.assertIn(date(2026, 6, 4), holidays_2026)  # Corpus Christi
+        # Ley 139-97 movable Monday shifts: Fri 2026-05-01 -> Mon 2026-05-04; Fri 2026-11-06 -> Mon 2026-11-09
+        self.assertIn(date(2026, 5, 4), holidays_2026)
+        self.assertNotIn(date(2026, 5, 1), holidays_2026)
+        self.assertIn(date(2026, 11, 9), holidays_2026)
+        self.assertNotIn(date(2026, 11, 6), holidays_2026)
+        # Wed 2027-01-06 -> preceding Mon 2027-01-04
+        holidays_2027 = do_public_holidays(2027)
+        self.assertIn(date(2027, 1, 4), holidays_2027)
+        self.assertNotIn(date(2027, 1, 6), holidays_2027)
+        # Fixed non-movable dates stay put
+        self.assertIn(date(2026, 1, 21), holidays_2026)
+        self.assertIn(date(2026, 2, 27), holidays_2026)
+        self.assertIn(date(2026, 9, 24), holidays_2026)
+        self.assertIn(date(2026, 12, 25), holidays_2026)
+        # Weekend and moved-holiday skipping
+        self.assertEqual(next_do_business_day(date(2026, 5, 2)), date(2026, 5, 5))
+        self.assertEqual(next_do_business_day(date(2026, 4, 3)), date(2026, 4, 6))
+        self.assertEqual(next_do_business_day(date(2026, 6, 4)), date(2026, 6, 5))
+        # Year-boundary due date: Dec 2026 IR-17 -> Sun 2027-01-10 -> Mon 2027-01-11
+        self.assertEqual(compute_due_date(2026, "12", "ir17"), date(2027, 1, 11))
+
+    def test_19_ir17_2025_blocks_2026_only_boxes_and_allows_valid_boxes(self):
+        royalties_tax = self.chart.ref("ret_15_income_foreign_royalties_technology")
+        bill_2026_only = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000000910",
+            "2026-05-05",
+            price_unit=1000.0,
+            tax=royalties_tax,
+            ref="MAY26ROY",
+        )
+        self._pay_move(bill_2026_only, "2026-05-15")
+        decl_may = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "5", "declaration_type": "ir17"}
+        )
+        decl_may.action_generate()
+        self.assertEqual(decl_may.state, "draft")
+        self.assertTrue(decl_may.has_blocking_errors)
+        self.assertIn("ir17_unmapped_box_22", decl_may.actionable_errors)
+        self.assertEqual(decl_may.actionable_errors["ir17_unmapped_box_22"]["level"], "danger")
+
+        # Ordinary valid 2026-06 withholding (box 18 / 02) stays ready cleanly.
+        tax_wh_valid = self.chart.ref("ret_3_income_person")
+        bill_valid = self._create_posted_bill(
+            self.supplier_person,
+            self.doc_b01,
+            "B0100000911",
+            "2026-06-05",
+            price_unit=1000.0,
+            tax=tax_wh_valid,
+        )
+        self._pay_move(bill_valid, "2026-06-15")
+        decl_jun = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "6", "declaration_type": "ir17"}
+        )
+        decl_jun.action_generate()
+        self.assertEqual(decl_jun.state, "ready")
+        self.assertFalse(decl_jun.has_blocking_errors)
+
+    def test_20_bill_level_treaty_withholding_routes_r9c_art77_ir6(self):
+        direct_treaty_tax = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct Bill Treaty ES 10%",
+                    "amount": -10.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create(
+                            {
+                                "repartition_type": "base",
+                                "document_type": "invoice",
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_base_wh_isr_treaty_es").id])],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_treaty_es").id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        bill = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000000920",
+            "2026-07-12",
+            price_unit=1000.0,
+            tax=direct_treaty_tax,
+            ref="DIR-ES-1",
+        )
+        bill.write({"l10n_do_r9c_treaty": "es", "l10n_do_r9c_box": "6"})
+
+        wh = self.streams.withholding_stream(self.company, date(2026, 7, 1), date(2026, 7, 31))
+        self.assertAlmostEqual(wh["r9c_boxes"].get("es:06", 0.0), 100.0, places=2)
+        self.assertEqual(wh["ir17_boxes"].get("22", 0.0), 0.0)
+        self.assertEqual(wh["ir17_boxes"].get("26", 0.0), 0.0)
+        self.assertEqual(len(wh["supplier_summaries"]), 1)
+        self.assertAlmostEqual(wh["supplier_summaries"][0]["isr_withheld"], 100.0, places=2)
+        self.assertEqual(len(wh["ir6_rows"]), 1)
+        self.assertEqual(wh["ir6_rows"][0]["payment_date"], date(2026, 7, 12))
+        self.assertEqual(wh["ir6_rows"][0]["box_code"], "26")
+        self.assertAlmostEqual(wh["ir6_rows"][0]["isr_withheld"], 100.0, places=2)
+
+        res_ir17 = self.evaluator.evaluate_report(
+            "l10n_do_dgii_reports.report_ir17_2026", self.company, date(2026, 7, 1), date(2026, 7, 31)
+        )
+        by_code = {line["code"]: line["amount"] for line in res_ir17["lines"]}
+        self.assertAlmostEqual(by_code["R9C_06"], 100.0, places=2)
+        self.assertAlmostEqual(by_code["IR17_26"], 100.0, places=2)
+        self.assertAlmostEqual(by_code["IR17_22"], 0.0, places=2)
+        self.assertAlmostEqual(by_code["IR17_37"], 100.0, places=2)
+
+    def test_21_withholding_stream_bounded_domain_and_stream_cache(self):
+        captured_domains = []
+        move_model = type(self.env["account.move"])
+        orig_search = move_model.search
+
+        def spy_search(records, domain, *args, **kwargs):
+            captured_domains.append(list(domain))
+            return orig_search(records, domain, *args, **kwargs)
+
+        with patch.object(move_model, "search", spy_search):
+            self.streams.withholding_stream(self.company, date(2026, 8, 1), date(2026, 8, 31))
+
+        sale_domains = [d for d in captured_domains if ("move_type", "=", "out_invoice") in d]
+        self.assertTrue(sale_domains)
+        self.assertIn(("payment_state", "!=", "not_paid"), sale_domains[0])
+        self.assertIn(("line_ids.tax_line_id.amount", "<", 0), sale_domains[0])
+        foreign_domains = [
+            d
+            for d in captured_domains
+            if ("move_type", "=", "in_invoice") in d and ("payment_state", "!=", "not_paid") in d
+        ]
+        self.assertTrue(foreign_domains)
+        flat_foreign = str(foreign_domains[0])
+        self.assertIn("commercial_partner_id.country_id.code", flat_foreign)
+        self.assertIn("doc_code_prefix", flat_foreign)
+
+        # Verify stream_cache computes each stream once across a full monthly_close generation cycle.
+        search_calls = {"doc": 0, "wh": 0}
+        streams_model = type(self.streams)
+        orig_doc = streams_model.document_stream
+        orig_wh = streams_model.withholding_stream
+
+        def count_doc(rec, unit_companies, df, dt, use_sudo=False, stream_cache=None):
+            key = rec._stream_cache_key("doc", unit_companies, df, dt, use_sudo)
+            if stream_cache is None or key not in stream_cache:
+                search_calls["doc"] += 1
+            return orig_doc(rec, unit_companies, df, dt, use_sudo=use_sudo, stream_cache=stream_cache)
+
+        def count_wh(rec, unit_companies, df, dt, use_sudo=False, stream_cache=None):
+            key = rec._stream_cache_key("wh", unit_companies, df, dt, use_sudo)
+            if stream_cache is None or key not in stream_cache:
+                search_calls["wh"] += 1
+            return orig_wh(rec, unit_companies, df, dt, use_sudo=use_sudo, stream_cache=stream_cache)
+
+        cockpit = self.env["l10n_do_dgii_reports.monthly.close"].create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "8"}
+        )
+        with (
+            patch.object(streams_model, "document_stream", count_doc),
+            patch.object(streams_model, "withholding_stream", count_wh),
+        ):
+            cockpit.action_generate_all()
+        self.assertLessEqual(search_calls["doc"], 2)
+        self.assertLessEqual(search_calls["wh"], 2)
+
+    def test_22_astra_e5_it1_prop_precision_neg_base_and_box24_warning(self):
+        # E5 Should Fix 6: 1/3 ratio * 180,000.00 prop ITBIS -> 60,000.00 (not 59,999.94).
+        sale_tax = self.chart.ref("tax_18_sale")
+        exempt_tax = self.chart.ref("tax_0_sale_itbis")
+        prop_18 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Prop ITBIS 18% E5",
+                    "amount": 18.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_11080101").id,
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_tax_itbis_prop_purchase").id])
+                                ],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_11080101").id,
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        self._authorize_b_series(self.doc_b01, 1, 20, authorized_on="2026-01-01")
+        self._create_posted_sale(self.customer_rnc, self.doc_b01, "2026-10-05", price_unit=1_000_000.0, tax=sale_tax)
+        self._create_posted_sale(self.customer_rnc, self.doc_b01, "2026-10-06", price_unit=2_000_000.0, tax=exempt_tax)
+        self._create_posted_bill(
+            self.supplier_corp, self.doc_b01, "B0100000950", "2026-10-07", price_unit=1_000_000.0, tax=prop_18
+        )
+        it1_oct = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "10", "declaration_type": "it1"}
+        )
+        it1_oct.action_generate()
+        by_code = {line.code: line.amount for line in it1_oct.return_line_ids}
+        line_a54 = it1_oct.return_line_ids.filtered(lambda r: r.code == "ANEXO_A_54")
+        self.assertAlmostEqual(line_a54.ratio_value, 0.333333, places=6)
+        self.assertEqual(line_a54.copy_amount, "0.333333")
+        self.assertAlmostEqual(by_code["ANEXO_A_55"], 60_000.0, places=2)
+        self.assertAlmostEqual(by_code["ANEXO_A_56"], 60_000.0, places=2)
+        self.assertAlmostEqual(by_code["IT1_22"], 0.0, places=2)
+        self.assertAlmostEqual(by_code["IT1_23"], 60_000.0, places=2)
+        self.assertAlmostEqual(by_code["IT1_25"], 60_000.0, places=2)
+
+        # E5 Should Fix 6: prop ITBIS > 0 with 0 exempt sales emits warning (W85).
+        self._create_posted_sale(self.customer_rnc, self.doc_b01, "2026-11-05", price_unit=100_000.0, tax=sale_tax)
+        self._create_posted_bill(
+            self.supplier_corp, self.doc_b01, "B0100000951", "2026-11-06", price_unit=10_000.0, tax=prop_18
+        )
+        it1_nov = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "11", "declaration_type": "it1"}
+        )
+        it1_nov.action_generate()
+        self.assertEqual(it1_nov.state, "ready")
+        self.assertIn("it1_prop_no_exempt_sales", it1_nov.actionable_errors)
+        self.assertEqual(it1_nov.actionable_errors["it1_prop_no_exempt_sales"]["level"], "warning")
+
+        # E5 Blocker 2: negative taxable base emits warning while keeping IT-1 ready.
+        inv_nov_orig = self._create_posted_sale(
+            self.customer_rnc, self.doc_b01, "2026-11-20", price_unit=1_000.0, tax=sale_tax
+        )
+        self._authorize_b_series(self.doc_b04, 1, 20, authorized_on="2026-01-01")
+        cn_dec = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "out_refund",
+                    "partner_id": self.customer_rnc.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2026-12-05",
+                    "date": "2026-12-05",
+                    "reversed_entry_id": inv_nov_orig.id,
+                    "l10n_latam_document_type_id": self.doc_b04.id,
+                    "l10n_do_fiscal_income_type": "01",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Dec credit > sales",
+                                "account_id": self.income_account.id,
+                                "price_unit": 800.0,
+                                "tax_ids": [Command.set(sale_tax.ids)],
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        cn_dec.action_post()
+        it1_dec = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "12", "declaration_type": "it1"}
+        )
+        it1_dec.action_generate()
+        self.assertEqual(it1_dec.state, "ready")
+        self.assertIn("it1_negative_taxable_base", it1_dec.actionable_errors)
+        self.assertEqual(it1_dec.actionable_errors["it1_negative_taxable_base"]["level"], "warning")
+
+        # E5 Should Fix 7: IR-17 Box 24 below RD$ 1B emits warning while keeping IR-17 ready.
+        big_tax = self.chart.ref("l10n_do_fiscal_ret_30_income_foreign_1b")
+        big_tax.active = True
+        b_small_big = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000000952",
+            "2026-12-08",
+            price_unit=1000.0,
+            tax=big_tax,
+            ref="BIGSMALL",
+        )
+        self._pay_move(b_small_big, "2026-12-10")
+        ir17_dec = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "12", "declaration_type": "ir17"}
+        )
+        ir17_dec.action_generate()
+        self.assertEqual(ir17_dec.state, "ready")
+        self.assertTrue(any(k.startswith("ir17_box24_below_threshold_") for k in ir17_dec.actionable_errors))
+
+    def test_23_opus_s1_s2_s3_s4_s6_s7_s8_regressions(self):
+        # S1: stream_cache key isolates lang/uid/su (es_DO 608 keeps Spanish issue text).
+        self.env["res.lang"]._activate_lang("es_DO")
+        legacy_void = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": self.customer_rnc.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2026-03-10",
+                    "date": "2026-03-10",
+                    "l10n_latam_document_type_id": self.doc_b01.id,
+                    "l10n_latam_document_number": "B0100099901",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Voided",
+                                "account_id": self.income_account.id,
+                                "price_unit": 100.0,
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        legacy_void.button_cancel()
+        cache = {}
+        en_res = self.streams.with_context(lang="en_US").annulment_stream(
+            self.company, date(2026, 3, 1), date(2026, 3, 31), stream_cache=cache
+        )
+        es_res = self.streams.with_context(lang="es_DO").annulment_stream(
+            self.company, date(2026, 3, 1), date(2026, 3, 31), stream_cache=cache
+        )
+        self.assertEqual(len(cache), 2)
+        self.assertIn("void reason", en_res["issues"][0]["message"].lower())
+        self.assertIn("elige un motivo de anulación", es_res["issues"][0]["message"].lower())
+        legacy_void.unlink()
+
+        # S2: foreign contact under a Dominican parent still enters candidate_foreign_domain & 609.
+        foreign_child = self.env["res.partner"].create(
+            {
+                "name": "US Branch Office",
+                "parent_id": self.supplier_corp.id,
+                "country_id": self.us_country.id,
+                "type": "contact",
+            }
+        )
+        bill_child = self._create_posted_bill(
+            foreign_child,
+            self.doc_e47,
+            "E470000000970",
+            "2026-03-05",
+            price_unit=500.0,
+            tax=None,
+            ref="CHILD609",
+        )
+        self._pay_move(bill_child, "2026-03-18", withhold="payment")
+        wh_mar = self.streams.withholding_stream(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertTrue(any(e["move_id"] == bill_child.id for e in wh_mar["foreign_609_events"]))
+
+        # S3: direct bill-level withholdings netted by partial & full same-month credit notes.
+        direct_itbis_wh = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct Bill ITBIS WH 5.4%",
+                    "amount": -5.4,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_ret").id,
+                    "repartition_line_ids": [
+                        Command.create(
+                            {
+                                "repartition_type": "base",
+                                "document_type": "invoice",
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_base_wh_itbis_services_30").id])
+                                ],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_itbis_services_30").id])
+                                ],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "base",
+                                "document_type": "refund",
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_base_wh_itbis_services_30").id])
+                                ],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_itbis_services_30").id])
+                                ],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        b_partial = self._create_posted_bill(
+            self.supplier_corp, self.doc_b01, "B0100000971", "2026-04-05", price_unit=1000.0, tax=direct_itbis_wh
+        )
+        cn_partial = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_refund",
+                    "partner_id": self.supplier_corp.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2026-04-12",
+                    "date": "2026-04-12",
+                    "reversed_entry_id": b_partial.id,
+                    "l10n_latam_document_type_id": self.doc_b04.id,
+                    "l10n_latam_document_number": "B0400000971",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Partial CN",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 400.0,
+                                "tax_ids": [Command.set(direct_itbis_wh.ids)],
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        cn_partial.action_post()
+        wh_apr = self.streams.withholding_stream(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        self.assertAlmostEqual(wh_apr["bill_withholdings"][b_partial.id]["itbis_withheld"], 32.4, places=2)
+        self.assertAlmostEqual(wh_apr["it1_section_a_bases"].get("IT1_43", 0.0), 600.0, places=2)
+        self.assertAlmostEqual(wh_apr["supplier_summaries"][0]["itbis_withheld"], 32.4, places=2)
+
+        # Full same-month credit note nets bill-level ISR withholding to 0.00 & prunes supplier/IR-6 rows.
+        direct_isr_27 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct Foreign ISR 27%",
+                    "amount": -27.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_foreign_27").id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_foreign_27").id])],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        b_full = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000000972",
+            "2026-04-06",
+            price_unit=1000.0,
+            tax=direct_isr_27,
+            ref="FULLCN",
+        )
+        cn_full = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_refund",
+                    "partner_id": self.supplier_foreign.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2026-04-14",
+                    "date": "2026-04-14",
+                    "reversed_entry_id": b_full.id,
+                    "l10n_latam_document_type_id": self.doc_e34.id,
+                    "l10n_latam_document_number": "E340000000972",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Full CN",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 1000.0,
+                                "tax_ids": [Command.set(direct_isr_27.ids)],
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        cn_full.action_post()
+        wh_apr2 = self.streams.withholding_stream(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        self.assertEqual(wh_apr2["ir17_boxes"].get("10", 0.0), 0.0)
+        self.assertEqual([r for r in wh_apr2["ir6_rows"] if r["ncf"] == "E470000000972"], [])
+        self.assertEqual([s for s in wh_apr2["supplier_summaries"] if s["partner_id"] == self.supplier_foreign.id], [])
+
+        # S4: 609 payment_date uses actual payment date & prorates bill-level ISR across months.
+        b_same = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000000973",
+            "2026-08-05",
+            price_unit=1000.0,
+            tax=direct_isr_27,
+            ref="SAMES4",
+        )
+        self._pay_move(b_same, "2026-08-25", withhold="payment")
+        b_cross = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000000974",
+            "2026-09-05",
+            price_unit=1000.0,
+            tax=direct_isr_27,
+            ref="CROSSS4",
+        )
+        self._pay_move(b_cross, "2026-10-15", withhold="payment")
+        wh_aug = self.streams.withholding_stream(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        ev_same = [e for e in wh_aug["foreign_609_events"] if e["move_id"] == b_same.id][0]
+        self.assertEqual(ev_same["payment_date"], date(2026, 8, 25))
+        self.assertAlmostEqual(ev_same["isr_withheld"], 270.0, places=2)
+        wh_oct = self.streams.withholding_stream(self.company, date(2026, 10, 1), date(2026, 10, 31))
+        ev_cross = [e for e in wh_oct["foreign_609_events"] if e["move_id"] == b_cross.id][0]
+        self.assertEqual(ev_cross["payment_date"], date(2026, 10, 15))
+        self.assertAlmostEqual(ev_cross["isr_withheld"], 270.0, places=2)
+
+        # S6 + S7: exporter with sales only in IT1_02 gets proportionality warning; goods prop -> IT1_22.
+        prop_18 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Prop ITBIS 18% S7",
+                    "amount": 18.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_11080101").id,
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_tax_itbis_prop_purchase").id])
+                                ],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_11080101").id,
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        self._authorize_b_series(self.doc_b01, 1, 20, authorized_on="2026-01-01")
+        self._create_posted_bill(
+            self.supplier_corp,
+            self.doc_b01,
+            "B0100000975",
+            "2026-06-05",
+            price_unit=1000.0,
+            tax=prop_18,
+            item_kind="goods",
+        )
+        issues_s6 = self.streams.it1_preflight_issues(
+            self.company,
+            date(2026, 6, 1),
+            date(2026, 6, 30),
+            {"ANEXO_A_53": 180.0, "IT1_02": 1000.0, "IT1_09": 1000.0, "IT1_01": 1000.0},
+        )
+        self.assertTrue(any(i.get("code") == "it1_prop_no_exempt_sales" for i in issues_s6))
+        split_jun = self.streams._proportional_itbis_split(self.company, date(2026, 6, 1), date(2026, 6, 30))
+        self.assertAlmostEqual(split_jun["goods"], 180.0, places=2)
+        self.assertAlmostEqual(split_jun["services"], 0.0, places=2)
+
+        # S8: Table I additional tax code "039" -> isc, "005" -> other.
+        tax_039 = self.env["account.tax"].create(
+            {
+                "name": "ISC 039 Test",
+                "amount": 20.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "company_id": self.company.id,
+                "l10n_do_additional_tax_code": "039",
+            }
+        )
+        tax_005 = self.env["account.tax"].create(
+            {
+                "name": "Vehicle Reg 005 Test",
+                "amount": 17.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "company_id": self.company.id,
+                "l10n_do_additional_tax_code": "005",
+            }
+        )
+        b_s8 = self._create_posted_bill(
+            self.supplier_corp, self.doc_b01, "B0100000976", "2026-06-08", price_unit=100.0, tax=tax_039 | tax_005
+        )
+        t_s8 = self.streams._purchase_tax_amounts(b_s8)
+        self.assertAlmostEqual(t_s8["isc"], 20.0, places=2)
+        self.assertAlmostEqual(t_s8["other"], 17.0, places=2)
+
+    def test_24_opus_v2_r1_r4_r5_r6_and_minor_regressions(self):
+        # R1a: untagged payment-time ISR and direct bill-level ITBIS withholding taxes emit blocking issues.
+        wh_acct = self.chart.ref("l10n_do_21030307")
+        untagged_isr_pay = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Untagged ISR WH 10%",
+                    "amount": -10.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": True,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {"repartition_type": "tax", "document_type": "invoice", "account_id": wh_acct.id}
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {"repartition_type": "tax", "document_type": "refund", "account_id": wh_acct.id}
+                        ),
+                    ],
+                }
+            )
+        )
+        untagged_itbis_bill = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Untagged ITBIS WH 5.4%",
+                    "amount": -5.4,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_ret").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {"repartition_type": "tax", "document_type": "invoice", "account_id": wh_acct.id}
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {"repartition_type": "tax", "document_type": "refund", "account_id": wh_acct.id}
+                        ),
+                    ],
+                }
+            )
+        )
+        b_untagged_pay = self._create_posted_bill(
+            self.supplier_person, self.doc_b01, "B0100001001", "2027-05-05", price_unit=1000.0, tax=None
+        )
+        pay_untagged = (
+            self.env["account.payment"]
+            .with_company(self.company)
+            .create(
+                {
+                    "payment_type": "outbound",
+                    "partner_type": "supplier",
+                    "partner_id": self.supplier_person.id,
+                    "journal_id": self.bank_journal.id,
+                    "date": "2027-05-12",
+                    "amount": 1000.0,
+                    "withhold": "withhold_pay",
+                    "withholding_line_ids": [
+                        Command.create(
+                            {
+                                "tax_id": untagged_isr_pay.id,
+                                "base_amount": 1000.0,
+                                "amount": 100.0,
+                                "account_id": self.company.withholding_tax_base_account_id.id,
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        pay_untagged.action_post()
+        (
+            pay_untagged.move_id.line_ids.filtered(lambda aml: aml.account_id.account_type == "liability_payable")
+            | b_untagged_pay.line_ids.filtered(lambda aml: aml.account_id.account_type == "liability_payable")
+        ).reconcile()
+        b_untagged_direct = self._create_posted_bill(
+            self.supplier_corp, self.doc_b01, "B0100001002", "2027-05-06", price_unit=1000.0, tax=untagged_itbis_bill
+        )
+        wh_may27 = self.streams.withholding_stream(self.company, date(2027, 5, 1), date(2027, 5, 31))
+        issue_codes = {i["code"] for i in wh_may27["issues"] if i["level"] == "danger"}
+        self.assertIn(f"ir17_untagged_withholding_{pay_untagged.move_id.id}_{untagged_isr_pay.id}", issue_codes)
+        self.assertIn(f"it1_untagged_withholding_{b_untagged_direct.id}_{untagged_itbis_bill.id}", issue_codes)
+
+        # R1b: upstream A.50 routes by rate (5.4% -> IT1_43, 18% -> IT1_39, 16% -> IT1_48).
+        tag_a50 = self.env["account.account.tag"].search([("name", "=", "A.50")], limit=1)
+        if not tag_a50:
+            tag_a50 = self.env["account.account.tag"].create(
+                {"name": "A.50", "applicability": "taxes", "country_id": self.env.ref("base.do").id}
+            )
+        for rate, expected_box, ncf_seq in (
+            (5.4, "IT1_43", "1003"),
+            (18.0, "IT1_39", "1004"),
+            (16.0, "IT1_48", "1005"),
+        ):
+            a50_tax = (
+                self.env["account.tax"]
+                .with_company(self.company)
+                .create(
+                    {
+                        "name": f"A50 ITBIS WH {rate}%",
+                        "amount": -rate,
+                        "amount_type": "percent",
+                        "type_tax_use": "purchase",
+                        "is_withholding_tax": False,
+                        "tax_group_id": self.chart.ref("tax_group_ret").id,
+                        "repartition_line_ids": [
+                            Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                            Command.create(
+                                {
+                                    "repartition_type": "tax",
+                                    "document_type": "invoice",
+                                    "account_id": wh_acct.id,
+                                    "tag_ids": [Command.set([tag_a50.id])],
+                                }
+                            ),
+                            Command.create({"repartition_type": "base", "document_type": "refund"}),
+                            Command.create(
+                                {
+                                    "repartition_type": "tax",
+                                    "document_type": "refund",
+                                    "account_id": wh_acct.id,
+                                    "tag_ids": [Command.set([tag_a50.id])],
+                                }
+                            ),
+                        ],
+                    }
+                )
+            )
+            month_map = {"1003": 6, "1004": 7, "1005": 8}
+            m = month_map[ncf_seq]
+            self._create_posted_bill(
+                self.supplier_corp,
+                self.doc_b01,
+                f"B010000{ncf_seq}",
+                f"2027-{m:02d}-05",
+                price_unit=1000.0,
+                tax=a50_tax,
+            )
+            wh_a50 = self.streams.withholding_stream(self.company, date(2027, m, 1), date(2027, m, 28))
+            self.assertAlmostEqual(wh_a50["it1_section_a_bases"].get(expected_box, 0.0), 1000.0, places=2)
+
+        # R1c: _resolve_ir17_box_for_tax routes migrated tax.isr.purchase cleanly.
+        t_2 = self.env["account.tax"].create(
+            {"name": "ISR 2%", "amount": -2.0, "type_tax_use": "purchase", "company_id": self.company.id}
+        )
+        t_rent = self.env["account.tax"].create(
+            {
+                "name": "ISR 10% Rent",
+                "amount": -10.0,
+                "type_tax_use": "purchase",
+                "l10n_do_isr_type": "1",
+                "company_id": self.company.id,
+            }
+        )
+        t_div = self.env["account.tax"].create(
+            {
+                "name": "ISR 10% Div",
+                "amount": -10.0,
+                "type_tax_use": "purchase",
+                "l10n_do_isr_type": "3",
+                "company_id": self.company.id,
+            }
+        )
+        self.assertEqual(self.streams._resolve_ir17_box_for_tax(t_2, {"tax.isr.purchase"}), "04")
+        self.assertEqual(self.streams._resolve_ir17_box_for_tax(t_rent, {"tax.isr.purchase"}), "01")
+        self.assertEqual(self.streams._resolve_ir17_box_for_tax(t_div, {"tax.isr.purchase"}), "05")
+
+        # R4 + Minor #2 + Minor #3: July E47 bill (270.00 ISR) fully credited in August keeps July 270.00
+        # and reports August -270.00 in IR-17 (with warning) and IR-6 CSV; CN does not overwrite payment_date.
+        direct_isr_27 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct Foreign ISR 27% R4",
+                    "amount": -27.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": wh_acct.id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_foreign_27").id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": wh_acct.id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_foreign_27").id])],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        b_nov = self._create_posted_bill(
+            self.supplier_foreign,
+            self.doc_e47,
+            "E470000001101",
+            "2026-11-05",
+            price_unit=1000.0,
+            tax=direct_isr_27,
+            ref="R4BILL",
+        )
+        cn_dec = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_refund",
+                    "partner_id": self.supplier_foreign.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2026-12-10",
+                    "date": "2026-12-10",
+                    "reversed_entry_id": b_nov.id,
+                    "l10n_latam_document_type_id": self.doc_e34.id,
+                    "l10n_latam_document_number": "E340000001101",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Full later-month CN",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 1000.0,
+                                "tax_ids": [Command.set(direct_isr_27.ids)],
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        cn_dec.action_post()
+        wh_nov = self.streams.withholding_stream(self.company, date(2026, 11, 1), date(2026, 11, 30))
+        wh_dec = self.streams.withholding_stream(self.company, date(2026, 12, 1), date(2026, 12, 31))
+        self.assertAlmostEqual(wh_nov["ir17_boxes"].get("10", 0.0), 270.0, places=2)
+        self.assertAlmostEqual(sum(r["isr_withheld"] for r in wh_nov["ir6_rows"]), 270.0, places=2)
+        self.assertAlmostEqual(wh_dec["ir17_boxes"].get("10", 0.0), -270.0, places=2)
+        self.assertAlmostEqual(sum(r["isr_withheld"] for r in wh_dec["ir6_rows"]), -270.0, places=2)
+        # Minor #3: credit note does not stamp payment_date on the credited bill.
+        self.assertFalse(wh_dec["bill_withholdings"][b_nov.id]["payment_date"])
+        # Minor #2: negative IR-17 box emits warning.
+        dec_issues = self.streams.ir17_preflight_issues(self.company, date(2026, 12, 1), date(2026, 12, 31))
+        self.assertTrue(any(i["code"] == "ir17_negative_box_10" and i["level"] == "warning" for i in dec_issues))
+
+        # R5: all 3 import proportionality setups yield IT1_24 == 90.00, IT1_22 == 0.00 (coeff = 0.5).
+        self._authorize_b_series(self.doc_b01, 1, 50, authorized_on="2026-01-01")
+        sale_tax = self.chart.ref("tax_18_sale")
+        exempt_tax = self.chart.ref("tax_0_sale_itbis")
+        tag_prop = self.env.ref("l10n_do_fiscal.tag_tax_itbis_prop_purchase")
+        tag_base_imp = self.env.ref("l10n_do_fiscal.tag_base_itbis_18_purchase_imports")
+        tag_tax_imp = self.env.ref("l10n_do_fiscal.tag_tax_itbis_purchase_imports")
+        itbis_acct = self.chart.ref("l10n_do_11080101")
+
+        def _make_prop_tax(name, base_tags=(), tax_tags=()):
+            t_tags = [tag_prop.id, *tax_tags]
+            return (
+                self.env["account.tax"]
+                .with_company(self.company)
+                .create(
+                    {
+                        "name": name,
+                        "amount": 18.0,
+                        "amount_type": "percent",
+                        "type_tax_use": "purchase",
+                        "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                        "repartition_line_ids": [
+                            Command.create(
+                                {
+                                    "repartition_type": "base",
+                                    "document_type": "invoice",
+                                    "tag_ids": [Command.set(list(base_tags))],
+                                }
+                            ),
+                            Command.create(
+                                {
+                                    "repartition_type": "tax",
+                                    "document_type": "invoice",
+                                    "account_id": itbis_acct.id,
+                                    "tag_ids": [Command.set(t_tags)],
+                                }
+                            ),
+                            Command.create(
+                                {
+                                    "repartition_type": "base",
+                                    "document_type": "refund",
+                                    "tag_ids": [Command.set(list(base_tags))],
+                                }
+                            ),
+                            Command.create(
+                                {
+                                    "repartition_type": "tax",
+                                    "document_type": "refund",
+                                    "account_id": itbis_acct.id,
+                                    "tag_ids": [Command.set(t_tags)],
+                                }
+                            ),
+                        ],
+                    }
+                )
+            )
+
+        r5_cases = [
+            (1, _make_prop_tax("Prop Imp Base", base_tags=[tag_base_imp.id]), "2"),
+            (2, _make_prop_tax("Prop Imp Dual", tax_tags=[tag_tax_imp.id]), "2"),
+            (3, _make_prop_tax("Prop Imp TaxOnBase", base_tags=[tag_tax_imp.id]), "2"),
+        ]
+        for month, prop_tax, purchase_type in r5_cases:
+            self._create_posted_sale(
+                self.customer_rnc, self.doc_b01, f"2027-{month:02d}-05", price_unit=1000.0, tax=sale_tax
+            )
+            self._create_posted_sale(
+                self.customer_rnc, self.doc_b01, f"2027-{month:02d}-06", price_unit=1000.0, tax=exempt_tax
+            )
+            self._create_posted_bill(
+                self.supplier_corp,
+                self.doc_b01,
+                f"B010000120{month}",
+                f"2027-{month:02d}-07",
+                price_unit=1000.0,
+                tax=prop_tax,
+                purchase_type=purchase_type,
+                item_kind="goods",
+            )
+            it1 = self.Declaration.create(
+                {
+                    "company_id": self.company.id,
+                    "period_year": 2027,
+                    "period_month": str(month),
+                    "declaration_type": "it1",
+                }
+            )
+            it1.action_generate()
+            lines = {ln.code: ln.amount for ln in it1.return_line_ids}
+            self.assertAlmostEqual(lines.get("IT1_24", 0.0), 90.0, places=2)
+            self.assertAlmostEqual(lines.get("IT1_22", 0.0), 0.0, places=2)
+
+        # Category "09" (Cost of Sales) must NOT route local goods/services to IT1_24 (imports).
+        prop_plain = _make_prop_tax("Prop Plain R6")
+        for month, item_kind, expected_box in ((9, "goods", "IT1_22"), (10, "service", "IT1_23")):
+            self._create_posted_sale(
+                self.customer_rnc, self.doc_b01, f"2027-{month:02d}-05", price_unit=1000.0, tax=sale_tax
+            )
+            self._create_posted_sale(
+                self.customer_rnc, self.doc_b01, f"2027-{month:02d}-06", price_unit=1000.0, tax=exempt_tax
+            )
+            self._create_posted_bill(
+                self.supplier_corp,
+                self.doc_b01,
+                f"B010000120{month}",
+                f"2027-{month:02d}-07",
+                price_unit=1000.0,
+                tax=prop_plain,
+                purchase_type="9",
+                item_kind=item_kind,
+            )
+            it1_cat9 = self.Declaration.create(
+                {
+                    "company_id": self.company.id,
+                    "period_year": 2027,
+                    "period_month": str(month),
+                    "declaration_type": "it1",
+                }
+            )
+            it1_cat9.action_generate()
+            lines_cat9 = {ln.code: ln.amount for ln in it1_cat9.return_line_ids}
+            self.assertAlmostEqual(lines_cat9.get(expected_box, 0.0), 90.0, places=2)
+            self.assertAlmostEqual(lines_cat9.get("IT1_24", 0.0), 0.0, places=2)
+
+        # R6: two 1,000.03 bills (goods + services) at coeff 2/3 -> IT1_25 == ANEXO_A_56 == 240.01.
+        self._create_posted_sale(self.customer_rnc, self.doc_b01, "2027-04-05", price_unit=2000.0, tax=sale_tax)
+        self._create_posted_sale(self.customer_rnc, self.doc_b01, "2027-04-06", price_unit=1000.0, tax=exempt_tax)
+        self._create_posted_bill(
+            self.supplier_corp,
+            self.doc_b01,
+            "B0100001210",
+            "2027-04-07",
+            price_unit=1000.03,
+            tax=prop_plain,
+            item_kind="goods",
+        )
+        self._create_posted_bill(
+            self.supplier_corp,
+            self.doc_b01,
+            "B0100001211",
+            "2027-04-08",
+            price_unit=1000.03,
+            tax=prop_plain,
+            item_kind="service",
+        )
+        it1_apr = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2027, "period_month": "4", "declaration_type": "it1"}
+        )
+        it1_apr.action_generate()
+        lines_apr = {ln.code: ln.amount for ln in it1_apr.return_line_ids}
+        self.assertAlmostEqual(lines_apr.get("IT1_25", 0.0), 240.01, places=2)
+        self.assertAlmostEqual(lines_apr.get("ANEXO_A_56", 0.0), 240.01, places=2)

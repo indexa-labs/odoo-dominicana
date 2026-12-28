@@ -6,7 +6,7 @@ from odoo.exceptions import UserError
 
 
 class DgiiDeclarationFileWizard(models.TransientModel):
-    _name = "l10n_do_dgii_reports.it1.file.wizard"
+    _name = "l10n_do_dgii_reports.declaration.file.wizard"
     _description = "DGII Declaration Filing Wizard"
 
     declaration_id = fields.Many2one(

@@ -11,6 +11,7 @@ from ..tools.countries_609 import (
     SERVICE_DETAILS_609,
     SERVICE_TYPES_609,
 )
+from .event_streams import FOREIGN_VOUCHER_PREFIXES
 
 R9C_ES_BOX_CODES = frozenset(code for code, _ in R9C_ES_BOXES)
 R9C_CA_BOX_CODES = frozenset(code for code, _ in R9C_CA_BOXES)
@@ -74,7 +75,7 @@ class AccountMove(models.Model):
             country = move.partner_id.country_id or move.commercial_partner_id.country_id
             prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
             move.l10n_do_is_foreign_609 = bool(
-                is_do_company and is_bill and ((country and country.code != "DO") or prefix in ("B17", "E47"))
+                is_do_company and is_bill and ((country and country.code != "DO") or prefix in FOREIGN_VOUCHER_PREFIXES)
             )
 
     @api.depends(

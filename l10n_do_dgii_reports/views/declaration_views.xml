@@ -131,7 +131,7 @@
                 <field name="code" readonly="1" optional="hide"/>
                 <field name="name" readonly="1"/>
                 <field name="amount" readonly="1"/>
-                <field name="copy_amount" widget="CopyClipboardChar" readonly="1"/>
+                <field name="copy_amount" widget="dgii_copy_clipboard" options="{'label_field': 'name'}" readonly="1"/>
             </list>
         </field>
     </record>
@@ -198,7 +198,7 @@
         <field name="name">l10n_do_dgii_reports.declaration.form</field>
         <field name="model">l10n_do_dgii_reports.declaration</field>
         <field name="arch" type="xml">
-            <form string="DGII Declaration">
+            <form string="DGII Declaration" class="dgii_declaration_form">
                 <header>
                     <button name="action_generate"
                             type="object"
@@ -261,6 +261,7 @@
                     <field name="filing_obligation" invisible="1"/>
                     <field name="attachment_id" invisible="1"/>
                     <field name="ir6_attachment_id" invisible="1"/>
+                    <field name="csmr_count" invisible="1"/>
                     <field name="source_drifted" invisible="1"/>
                     <field name="date_from" invisible="1"/>
                     <field name="date_to" invisible="1"/>
@@ -284,6 +285,16 @@
 
                     <div class="alert alert-info" role="alert" invisible="not evaluator_warnings or (has_box32_warning and evaluator_warnings == box32_warning_message)">
                         <field name="evaluator_warnings" nolabel="1"/>
+                    </div>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="state == 'draft' or declaration_type != '607' or row_count != 0 or csmr_count == 0">
+                        No detail rows require a TXT file. Enter the 13-field Consumer Summary directly in the Oficina Virtual.
+                    </div>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="state == 'draft' or declaration_type not in ('606', '607') or row_count != 0 or (declaration_type == '607' and csmr_count &gt; 0)">
+                        No detail rows require a TXT file. Submit the zero-operation filing directly in the Oficina Virtual.
                     </div>
 
                     <div class="oe_title">
@@ -312,21 +323,21 @@
                     <group string="OFV Consumer Summary (All Facturas de Consumo)"
                            invisible="declaration_type != '607' or state == 'draft'">
                         <group>
-                            <field name="csmr_count_copy" string="Receipt Count" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_untaxed_copy" string="Untaxed Amount" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_itbis_copy" string="ITBIS Invoiced" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_isc_copy" string="ISC" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_other_tax_copy" string="Other Taxes" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_tip_copy" string="Legal Tip" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="csmr_count_copy" string="Receipt Count" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_untaxed_copy" string="Untaxed Amount" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_itbis_copy" string="ITBIS Invoiced" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_isc_copy" string="ISC" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_other_tax_copy" string="Other Taxes" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_tip_copy" string="Legal Tip" widget="dgii_copy_clipboard" readonly="1"/>
                         </group>
                         <group>
-                            <field name="csmr_cash_copy" string="Cash" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_bank_copy" string="Bank Transfer" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_card_copy" string="Card" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_credit_copy" string="Credit" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_gift_copy" string="Gift Voucher" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_barter_copy" string="Barter" widget="CopyClipboardChar" readonly="1"/>
-                            <field name="csmr_other_copy" string="Other Forms" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="csmr_cash_copy" string="Cash" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_bank_copy" string="Bank Transfer" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_card_copy" string="Card" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_credit_copy" string="Credit" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_gift_copy" string="Gift Voucher" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_barter_copy" string="Barter" widget="dgii_copy_clipboard" readonly="1"/>
+                            <field name="csmr_other_copy" string="Other Forms" widget="dgii_copy_clipboard" readonly="1"/>
                         </group>
                     </group>
 
@@ -467,7 +478,7 @@
                                     <field name="code" readonly="1" optional="hide"/>
                                     <field name="name" readonly="1"/>
                                     <field name="amount" readonly="not is_editable"/>
-                                    <field name="copy_amount" widget="CopyClipboardChar" readonly="1"/>
+                                    <field name="copy_amount" widget="dgii_copy_clipboard" options="{'label_field': 'name'}" readonly="1"/>
                                 </list>
                             </field>
                         </page>

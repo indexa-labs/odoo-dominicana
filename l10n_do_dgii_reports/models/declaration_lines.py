@@ -227,6 +227,7 @@ class DgiiDeclarationReturnLine(models.Model):
     engine = fields.Char()
     is_editable = fields.Boolean(string="Editable")
     amount = fields.Monetary(currency_field="currency_id")
+    ratio_value = fields.Float(digits=(16, 6))
     copy_amount = fields.Char(string="Copy Value", compute="_compute_copy_amount")
 
     @api.depends("code", "report_code")
@@ -269,10 +270,13 @@ class DgiiDeclarationReturnLine(models.Model):
             line.schedule_label = schedule
             line.box_number = box_num
 
-    @api.depends("amount")
+    @api.depends("code", "amount", "ratio_value")
     def _compute_copy_amount(self):
         for line in self:
-            line.copy_amount = float_repr(line.amount or 0.0, 2)
+            if line.code == "ANEXO_A_54":
+                line.copy_amount = f"{line.ratio_value or 0.0:.6f}"
+            else:
+                line.copy_amount = float_repr(line.amount or 0.0, 2)
 
     def write(self, vals):
         if self._is_internal_write():

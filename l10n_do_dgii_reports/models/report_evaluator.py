@@ -171,6 +171,7 @@ class DgiiReportEvaluator(models.AbstractModel):
         prior_declaration=False,
         use_sudo=False,
         external_overrides=None,
+        stream_cache=None,
     ):
         """Evaluate a declarative ``account.report`` (or composite section report) in pure Odoo Community.
 
@@ -185,7 +186,9 @@ class DgiiReportEvaluator(models.AbstractModel):
         sections = root_report.section_report_ids if root_report.section_report_ids else root_report
         prior_boxes = self._prior_box_amounts(prior_declaration)
 
-        docs = streams.document_stream(unit_companies, date_from, date_to, use_sudo=effective_sudo)
+        docs = streams.document_stream(
+            unit_companies, date_from, date_to, use_sudo=effective_sudo, stream_cache=stream_cache
+        )
         art338_ids = set(docs["art_338_cn_moves"].ids)
         method_map = self._custom_method_map()
 
@@ -223,6 +226,7 @@ class DgiiReportEvaluator(models.AbstractModel):
                         use_sudo=effective_sudo,
                         scope="documents",
                         exclude_move_ids=art338_ids,
+                        stream_cache=stream_cache,
                     )
                 elif engine == "external":
                     val = self._external_value_for(
@@ -246,6 +250,7 @@ class DgiiReportEvaluator(models.AbstractModel):
                         subformula=expr.subformula,
                         use_sudo=effective_sudo,
                         evaluator_ctx=ctx_proxy,
+                        stream_cache=stream_cache,
                     )
                 elif engine == "aggregation":
                     formula = (expr.formula or "").strip()
@@ -275,8 +280,22 @@ class DgiiReportEvaluator(models.AbstractModel):
                                 return 0.0
                             return _eval_expression(target_rep, target_line, target_expr)
 
-                        val = self._eval_aggregation_formula(formula, _lookup)
-                        val = self._apply_subformula_bound(val, expr.subformula)
+                        if line.code == "ANEXO_A_55":
+                            ctx_proxy = _LazyEvaluatorContext(lambda code: _lookup_any_section(code, "balance"))
+                            prop_amt = _lookup("ANEXO_A_53", "balance")
+                            raw_coeff = streams._custom_anexo_a_prop_coeff(
+                                unit_companies,
+                                date_from,
+                                date_to,
+                                use_sudo=effective_sudo,
+                                evaluator_ctx=ctx_proxy,
+                                stream_cache=stream_cache,
+                                rounded=False,
+                            )
+                            val = prop_amt * raw_coeff
+                        else:
+                            val = self._eval_aggregation_formula(formula, _lookup)
+                            val = self._apply_subformula_bound(val, expr.subformula)
 
                 if expr.figure_type == "percentage" or (line.code == "ANEXO_A_54"):
                     val = round(float(val), 6)

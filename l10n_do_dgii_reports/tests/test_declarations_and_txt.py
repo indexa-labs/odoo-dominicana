@@ -73,6 +73,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         cls.doc_e31 = cls._doc_type("E31")
         cls.doc_e32 = cls._doc_type("E32")
         cls.doc_e33 = cls._doc_type("E33")
+        cls.doc_e34 = cls._doc_type("E34")
         cls.doc_e47 = cls._doc_type("E47")
 
         auth_b17 = cls.env["l10n_do_fiscal.ncf.authorization"].create(
@@ -295,8 +296,8 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         # Credit note and debit note referencing original NCFs.
         cn_bill = self._create_bill(
             self.supplier_rnc,
-            self.doc_b04,
-            "B0400000001",
+            self.doc_e34,
+            "E340000000001",
             date(2026, 8, 10),
             price_unit=100.0,
             purchase_type="2",
@@ -345,8 +346,8 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         )
         self._create_bill(
             self.supplier_foreign,
-            self.doc_b04,
-            "B0400000100",
+            self.doc_e34,
+            "E340000000100",
             date(2026, 8, 19),
             price_unit=1000.0,
             purchase_type="2",
@@ -452,9 +453,9 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertNotIn("E470000000001", by_ncf)
         self.assertNotIn(prior_b17_ncf, by_ncf)
 
-        # Foreign partial credit notes (B04 against B17/E47) must NOT appear in 606 or trigger domestic RNC errors.
+        # Foreign partial credit notes (B04/E34 against B17/E47) must NOT appear in 606 or trigger domestic RNC errors.
         self.assertNotIn("B0400000099", by_ncf)
-        self.assertNotIn("B0400000100", by_ncf)
+        self.assertNotIn("E340000000100", by_ncf)
         bad_id_keys = [k for k in result["issues"] if k.startswith("606_bad_id_")]
         self.assertEqual(bad_id_keys, [])
 
@@ -737,6 +738,16 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertIn("30 letters, numbers, or spaces", res["issues"]["609_invalid_ref_3"]["message"])
         self.assertIn("609_width_1b_2", res["issues"])
         self.assertEqual(res["issues"]["609_width_1b_2"]["level"], "warning")
+        self.assertIn("12 characters", res["issues"]["609_width_1b_2"]["message"])
+        # Normalized length > 50 stays blocking "danger"; punctuation-only normalization emits non-blocking "warning".
+        self.assertIn("609_invalid_name_2", res["issues"])
+        self.assertEqual(res["issues"]["609_invalid_name_2"]["level"], "danger")
+        self.assertIn("609_normalized_tax_id_1", res["issues"])
+        self.assertEqual(res["issues"]["609_normalized_tax_id_1"]["level"], "warning")
+        self.assertEqual(row0[2], "PASS778899")
+        self.assertIn("609_normalized_tax_id_2", res["issues"])
+        self.assertEqual(res["issues"]["609_normalized_tax_id_2"]["level"], "warning")
+        self.assertEqual(row1[2], "US991234567")
 
         # Zero foreign payments -> not_due.
         with patch.object(streams_model, "withholding_stream", return_value={"foreign_609_events": []}):
@@ -759,9 +770,9 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
                     "ncf": "B0100000010",
                     "payment_date": date(2026, 8, 22),
                     "concept": "Honorarios",
-                    "box_code": "IR17_05",
+                    "box_code": "05",
                     "base_amount": 1000.0,
-                    "rate": 0.15,
+                    "rate": 15.0,
                     "isr_withheld": 150.0,
                 }
             ],
@@ -775,7 +786,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         text = res["csv_bytes"].decode("utf-8")
         self.assertIn("Partner Tax ID,Partner Name,NCF,Payment Date", text)
         self.assertIn(
-            f"{VALID_RNC_SUPPLIER},Proveedor Fiscal SRL,B0100000010,20260822,Honorarios,IR17_05,1000.00,0.1500,150.00",
+            f"{VALID_RNC_SUPPLIER},Proveedor Fiscal SRL,B0100000010,20260822,Honorarios,05,1000.00,15.0000,150.00",
             text,
         )
 
@@ -791,9 +802,20 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
 
         decl_606.action_generate()
         self.assertEqual(decl_606.state, "ready")
-        self.assertTrue(decl_606.attachment_id)
-        self.assertTrue(decl_606.file_sha256)
+        # Zero-row 606 omits downloadable TXT (PreValidado rejects header-only 606/607).
+        self.assertEqual(decl_606.row_count, 0)
+        self.assertFalse(decl_606.attachment_id)
+        self.assertFalse(decl_606.file_name)
+        self.assertFalse(decl_606.file_sha256)
         self.assertFalse(decl_606.source_drifted)
+        # Zero-row 608 keeps downloadable header-only TXT.
+        decl_608 = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "6", "declaration_type": "608"}
+        )
+        decl_608.action_generate()
+        self.assertEqual(decl_608.row_count, 0)
+        self.assertTrue(decl_608.attachment_id)
+        self.assertTrue(decl_608.file_sha256)
 
         # Filing 606 NEVER sets tax_lock_date even if lock_tax_period=True.
         decl_606._finalize_filing("REC-606-1", date(2026, 7, 14), lock_tax_period=True)
@@ -954,43 +976,56 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertEqual(cockpit.it1_count_label, "0 boxes")
 
     def test_opus_phase2_serializer_regressions(self):
-        # S3: non-DO buyer with 9-digit passport MUST emit Type 3 (never Type 1).
+        # S3: non-DO buyer with 9-digit passport MUST emit Type 3 (never Type 1) using real posted move.
+        auth_b02 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b02.id,
+                "sequence_start": 1,
+                "sequence_end": 50,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B02-S3",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b02.action_activate()
         us_9digit = self.env["res.partner"].create(
             {"name": "US Nine Digit", "vat": "512345678", "country_id": self.us_country.id}
         )
         b02_us9 = self._create_sale(
-            us_9digit, self.doc_b02, "B0200000099", date(2026, 8, 5), price_unit=250000.0, income_type="01"
+            us_9digit,
+            self.doc_b02,
+            False,
+            date(2026, 8, 5),
+            price_unit=250000.0,
+            income_type="01",
+            tax=self.chart.ref("tax_18_sale"),
+            post=True,
         )
-        fake_docs_607 = {
-            "sales_moves": b02_us9,
-            "purchase_moves": self.env["account.move"],
-            "b02_consumer_moves": b02_us9,
-            "accepted_e32_moves": self.env["account.move"],
-            "art_338_cn_moves": self.env["account.move"],
-            "all_e_sales_only": False,
-        }
-        streams_model = type(self.env["l10n_do_dgii_reports.event.streams"])
-        with (
-            patch.object(streams_model, "document_stream", return_value=fake_docs_607),
-            patch.object(streams_model, "withholding_stream", return_value={"invoice_withholdings": {}}),
-            patch.object(streams_model, "consumer_summary_607", return_value={"count": 1}),
-            patch.object(streams_model, "resolve_607_payment_forms", return_value={"credit": 250000.0}),
-        ):
-            res_607 = self.serializer.build_607(self.company, date(2026, 8, 1), date(2026, 8, 31))
-        self.assertEqual(res_607["rows"][0][0], "512345678")
-        self.assertEqual(res_607["rows"][0][1], "3")
+        res_607 = self.serializer.build_607(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        by_ncf_607 = {row[2]: row for row in res_607["rows"]}
+        b02_ncf = b02_us9._l10n_do_get_ncf()
+        self.assertIn(b02_ncf, by_ncf_607)
+        self.assertEqual(by_ncf_607[b02_ncf][0], "512345678")
+        self.assertEqual(by_ncf_607[b02_ncf][1], "3")
 
-        # S1: build_608 defaults stream issues without explicit level to "danger".
-        with patch.object(
-            streams_model,
-            "annulment_stream",
-            return_value={"entries": [], "issues": [{"code": "incomplete_void", "message": "Missing reason"}]},
-        ):
-            res_608 = self.serializer.build_608(self.company, date(2026, 8, 1), date(2026, 8, 31))
-        self.assertEqual(res_608["issues"]["incomplete_void"]["level"], "danger")
+        # S1: cancelled legacy B01 without cancellation reason emits blocking "danger" issue in build_608.
+        legacy_void = self._create_sale(
+            self.supplier_rnc,
+            self.doc_b01,
+            "B0100000888",
+            date(2026, 8, 6),
+            price_unit=100.0,
+            post=False,
+        )
+        legacy_void.button_cancel()
+        res_608 = self.serializer.build_608(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        issue_608 = res_608["issues"].get(f"legacy_missing_reason_{legacy_void.id}")
+        self.assertTrue(issue_608)
+        self.assertEqual(issue_608["level"], "danger")
 
-        # S4 + B2 + S10: foreign B01 stays in 606 and raises missing-RNC error; B13 emits Anchor RNC & flags ITBIS;
-        # mixed proportionality sums deductible + prop; B17 keeps ITBIS; unmapped tax raises danger.
+        # S4 + B2 + S10: real posted moves (no mocked streams).
         doc_b13 = self._doc_type("B13")
         auth_b13 = self.env["l10n_do_fiscal.ncf.authorization"].create(
             {
@@ -1005,84 +1040,151 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             }
         )
         auth_b13.action_activate()
+        tax_18_purch = self.chart.ref("tax_18_purch")
+        tax_cost_18 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "ITBIS 18% Cost Test",
+                    "amount": 18.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.expense_account.id,
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_tax_itbis_cost_purchase").id])
+                                ],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.expense_account.id,
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        tax_prop_18 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "ITBIS 18% Prop Test Real",
+                    "amount": 18.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_11080101").id,
+                                "tag_ids": [
+                                    Command.set([self.env.ref("l10n_do_fiscal.tag_tax_itbis_prop_purchase").id])
+                                ],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_11080101").id,
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        unmapped_tax = self.env["account.tax"].create(
+            {
+                "name": "Mystery 7%",
+                "amount": 7.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "company_id": self.company.id,
+                "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+            }
+        )
+
         foreign_b01 = self._create_bill(
             self.supplier_foreign, self.doc_b01, "B0100000777", date(2026, 8, 8), price_unit=100.0
         )
         b13_bill = self._create_bill(
-            self.supplier_rnc, doc_b13, False, date(2026, 8, 9), price_unit=100.0, tax=self.chart.ref("tax_18_purch")
+            self.supplier_rnc, doc_b13, False, date(2026, 8, 9), price_unit=100.0, tax=tax_18_purch
         )
         b13_ncf = b13_bill.l10n_do_fiscal_ncf_number_id.fiscal_number
         b17_itbis = self._create_bill(
-            self.supplier_foreign, self.doc_b17, False, date(2026, 8, 10), price_unit=1000.0, ref="REF17ITBIS"
+            self.supplier_foreign,
+            self.doc_b17,
+            False,
+            date(2026, 8, 10),
+            price_unit=1000.0,
+            tax=tax_cost_18,
+            ref="REF17ITBIS",
         )
         b17_itbis_ncf = b17_itbis.l10n_do_fiscal_ncf_number_id.fiscal_number
-        mixed_tax_bill = self._create_bill(
-            self.supplier_rnc, self.doc_b01, "B0100000778", date(2026, 8, 11), price_unit=2000.0
+        mixed_tax_bill = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": self.supplier_rnc.id,
+                    "company_id": self.company.id,
+                    "invoice_date": date(2026, 8, 11),
+                    "date": date(2026, 8, 11),
+                    "l10n_latam_document_type_id": self.doc_b01.id,
+                    "l10n_latam_document_number": "B0100000778",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Deductible",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 1000.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set([tax_18_purch.id])],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "name": "Proportional",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 1000.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set([tax_prop_18.id])],
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "name": "Unmapped",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 100.0,
+                                "l10n_do_item_kind": "service",
+                                "tax_ids": [Command.set([unmapped_tax.id])],
+                            }
+                        ),
+                    ],
+                }
+            )
         )
-        unmapped_tax = self.env["account.tax"].create(
-            {"name": "Mystery 7%", "amount": 7.0, "type_tax_use": "purchase", "company_id": self.company.id}
-        )
+        mixed_tax_bill.action_post()
 
-        def fake_purchase_taxes(_self, move):
-            if move == mixed_tax_bill:
-                return {
-                    "itbis_deductible": 180.0,
-                    "itbis_cost": 0.0,
-                    "itbis_prop": 180.0,
-                    "itbis_invoiced": 360.0,
-                    "isc": 0.0,
-                    "other": 0.0,
-                    "tip": 0.0,
-                    "unmapped_taxes": [(move, unmapped_tax)],
-                }
-            if move == b17_itbis:
-                return {
-                    "itbis_deductible": 0.0,
-                    "itbis_cost": 180.0,
-                    "itbis_prop": 0.0,
-                    "itbis_invoiced": 180.0,
-                    "isc": 0.0,
-                    "other": 0.0,
-                    "tip": 0.0,
-                    "unmapped_taxes": [],
-                }
-            if move == b13_bill:
-                return {
-                    "itbis_deductible": 18.0,
-                    "itbis_cost": 0.0,
-                    "itbis_prop": 0.0,
-                    "itbis_invoiced": 18.0,
-                    "isc": 0.0,
-                    "other": 0.0,
-                    "tip": 0.0,
-                    "unmapped_taxes": [],
-                }
-            return {
-                "itbis_deductible": 0.0,
-                "itbis_cost": 0.0,
-                "itbis_prop": 0.0,
-                "itbis_invoiced": 0.0,
-                "isc": 0.0,
-                "other": 0.0,
-                "tip": 0.0,
-                "unmapped_taxes": [],
-            }
-
-        fake_docs_606 = {
-            "sales_moves": self.env["account.move"],
-            "purchase_moves": foreign_b01 | b13_bill | b17_itbis | mixed_tax_bill,
-            "b02_consumer_moves": self.env["account.move"],
-            "accepted_e32_moves": self.env["account.move"],
-            "art_338_cn_moves": self.env["account.move"],
-            "all_e_sales_only": False,
-        }
-        with (
-            patch.object(streams_model, "document_stream", return_value=fake_docs_606),
-            patch.object(streams_model, "withholding_stream", return_value={"bill_withholdings": {}}),
-            patch.object(streams_model, "_purchase_tax_amounts", fake_purchase_taxes),
-        ):
-            res_606 = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
-
+        res_606 = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
         by_ncf = {row[3]: row for row in res_606["rows"]}
         self.assertIn("B0100000777", by_ncf)
         self.assertIn(f"606_bad_id_{foreign_b01.id}", res_606["issues"])
@@ -1650,3 +1752,413 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             wh_sum.with_user(manager).write({"partner_name": "Tamper"})
         with self.assertRaises(UserError):
             wh_sum.with_user(manager).unlink()
+
+    def test_declaration_file_wizard_rename_and_due_date_business_days(self):
+        self.assertIn("l10n_do_dgii_reports.declaration.file.wizard", self.env.registry)
+        self.assertNotIn("l10n_do_dgii_reports.it1.file.wizard", self.env.registry)
+        d606_feb = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "2", "declaration_type": "606"}
+        )
+        ir17_apr = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "4", "declaration_type": "ir17"}
+        )
+        it1_may = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "5", "declaration_type": "it1"}
+        )
+        self.assertEqual(d606_feb.due_date, date(2026, 3, 16))
+        self.assertEqual(ir17_apr.due_date, date(2026, 5, 11))
+        self.assertEqual(it1_may.due_date, date(2026, 6, 22))
+        d606_feb.action_generate()
+        action = d606_feb.action_open_file_wizard()
+        self.assertEqual(action["res_model"], "l10n_do_dgii_reports.declaration.file.wizard")
+
+    def test_astra_e1_e5_606_607_609_checks(self):
+        # E1 Blocker 1: legacy posted paper B04 referencing E31 raises blocking cross-series issue in 606 & 607.
+        e31_bill = self._create_bill(
+            self.supplier_rnc, self.doc_e31, "E310000090001", date(2026, 4, 2), price_unit=500.0
+        )
+        b04_legacy_bill = self._create_bill(
+            self.supplier_rnc,
+            self.doc_b04,
+            "B0400009001",
+            date(2026, 4, 5),
+            price_unit=100.0,
+            move_type="in_refund",
+        )
+        self.env.cr.execute(
+            "UPDATE account_move SET reversed_entry_id = %s WHERE id = %s",
+            [e31_bill.id, b04_legacy_bill.id],
+        )
+        b04_legacy_bill.invalidate_recordset(["reversed_entry_id"])
+
+        auth_b01_e1 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b01.id,
+                "sequence_start": 1,
+                "sequence_end": 50,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B01-E1",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b01_e1.action_activate()
+        auth_b04_e1 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b04.id,
+                "sequence_start": 1,
+                "sequence_end": 50,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B04-E1",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b04_e1.action_activate()
+        b01_sale = self._create_sale(
+            self.supplier_rnc, self.doc_b01, False, date(2026, 4, 2), price_unit=500.0, post=True
+        )
+        with patch.object(
+            self.env.registry["account.move"],
+            "_l10n_do_fiscal_e_document_types",
+            lambda move: self.doc_e31,
+        ):
+            e31_sale = self._create_sale(
+                self.supplier_rnc, self.doc_e31, "E310000090002", date(2026, 4, 2), price_unit=500.0, post=True
+            )
+        b04_legacy_sale = self._create_sale(
+            self.supplier_rnc,
+            self.doc_b04,
+            False,
+            date(2026, 4, 5),
+            price_unit=100.0,
+            move_type="out_refund",
+            reversed_entry=b01_sale,
+            post=True,
+        )
+        self.env.cr.execute(
+            "UPDATE account_move SET reversed_entry_id = %s WHERE id = %s",
+            [e31_sale.id, b04_legacy_sale.id],
+        )
+        b04_legacy_sale.invalidate_recordset(["reversed_entry_id"])
+
+        # E1 Should Fix 2: bovine type 09 exceeding 1% ceiling on goods raises danger.
+        auth_b11_e1 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b11.id,
+                "sequence_start": 1,
+                "sequence_end": 50,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B11-E1",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b11_e1.action_activate()
+        b11_bovine = self._create_bill(
+            self.supplier_person,
+            self.doc_b11,
+            False,
+            date(2026, 4, 8),
+            price_unit=1000.0,
+            purchase_type="2",
+            item_kind="goods",
+        )
+        # E1 Should Fix 3: individual (Type 2) paid service with ITBIS withheld & blank ISR type raises danger.
+        b11_svc = self._create_bill(
+            self.supplier_person,
+            self.doc_b11,
+            False,
+            date(2026, 4, 9),
+            price_unit=1000.0,
+            purchase_type="2",
+            item_kind="service",
+        )
+        fake_wh = {
+            "bill_withholdings": {
+                b11_bovine.id: {
+                    "itbis_withheld": 0.0,
+                    "isr_withheld": 15.0,
+                    "isr_type": "09",
+                    "payment_date": date(2026, 4, 15),
+                },
+                b11_svc.id: {
+                    "itbis_withheld": 180.0,
+                    "isr_withheld": 0.0,
+                    "isr_type": "",
+                    "payment_date": date(2026, 4, 16),
+                },
+            },
+            "invoice_withholdings": {},
+            "foreign_609_events": [],
+            "supplier_summaries": [],
+            "ir6_rows": [],
+            "prior_month_606_bill_ids": set(),
+            "prior_month_607_inv_ids": set(),
+        }
+        streams_model = type(self.env["l10n_do_dgii_reports.event.streams"])
+        with patch.object(streams_model, "withholding_stream", return_value=fake_wh):
+            res_606 = self.serializer.build_606(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        self.assertIn(f"606_cross_series_note_{b04_legacy_bill.id}", res_606["issues"])
+        self.assertEqual(res_606["issues"][f"606_cross_series_note_{b04_legacy_bill.id}"]["level"], "danger")
+        self.assertIn("Credit Note (B04)", res_606["issues"][f"606_cross_series_note_{b04_legacy_bill.id}"]["message"])
+        self.assertIn("Credit Note (E34)", res_606["issues"][f"606_cross_series_note_{b04_legacy_bill.id}"]["message"])
+        self.assertIn(f"bovine_isr_exceeds_1_pct_{b11_bovine.id}", res_606["issues"])
+        self.assertEqual(res_606["issues"][f"bovine_isr_exceeds_1_pct_{b11_bovine.id}"]["level"], "danger")
+        self.assertIn(f"missing_606_isr_type_individual_service_{b11_svc.id}", res_606["issues"])
+        self.assertEqual(res_606["issues"][f"missing_606_isr_type_individual_service_{b11_svc.id}"]["level"], "danger")
+
+        res_607 = self.serializer.build_607(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        self.assertIn(f"607_cross_series_note_{b04_legacy_sale.id}", res_607["issues"])
+        self.assertEqual(res_607["issues"][f"607_cross_series_note_{b04_legacy_sale.id}"]["level"], "danger")
+
+        # E1 Should Fix 1: 607 summary-only (only B02 < 250k) clears attachment_id & file_sha256.
+        auth_b02_e1 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b02.id,
+                "sequence_start": 1,
+                "sequence_end": 50,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B02-E1",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b02_e1.action_activate()
+        self._create_sale(
+            self.customer_foreign,
+            self.doc_b02,
+            False,
+            date(2026, 5, 10),
+            price_unit=5000.0,
+            tax=self.chart.ref("tax_18_sale"),
+            post=True,
+        )
+        d607_may = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "5", "declaration_type": "607"}
+        )
+        d607_may.action_generate()
+        self.assertEqual(d607_may.row_count, 0)
+        self.assertEqual(d607_may.csmr_count, 1)
+        self.assertFalse(d607_may.attachment_id)
+        self.assertFalse(d607_may.file_name)
+        self.assertFalse(d607_may.file_sha256)
+
+        # E1 Should Fix 4: valid 609 alphanumeric name & tax ID produce zero name/tax_id issues.
+        clean_partner = self.env["res.partner"].create(
+            {"name": "Acme Global Services Inc", "vat": "US991234567", "country_id": self.us_country.id}
+        )
+        clean_bill = self._create_bill(
+            clean_partner, self.doc_b17, False, date(2026, 4, 3), price_unit=1000.0, ref="INV20260403"
+        )
+        clean_bill.l10n_do_609_service_type = "2"
+        clean_bill.l10n_do_609_service_detail = "21"
+        clean_wh = {
+            "foreign_609_events": [
+                {
+                    "move_id": clean_bill.id,
+                    "partner_id": clean_partner.id,
+                    "payment_date": date(2026, 4, 20),
+                    "untaxed_amount": 1000.0,
+                    "presumed_income": 1000.0,
+                    "isr_withheld": 0.0,
+                }
+            ]
+        }
+        with patch.object(streams_model, "withholding_stream", return_value=clean_wh):
+            res_609 = self.serializer.build_609(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        self.assertEqual(res_609["issues"], {})
+
+        # Opus S5: NFKD accent stripping + punctuation removal emits non-blocking warning; empty normalized blocks.
+        norm_wh = {
+            "foreign_609_events": [
+                {
+                    "move_id": clean_bill.id,
+                    "partner_id": clean_partner.id,
+                    "partner_name": "Amazon Web Services, Inc.",
+                    "tax_id": "77-0493581",
+                    "payment_date": date(2026, 4, 20),
+                    "untaxed_amount": 1000.0,
+                    "presumed_income": 1000.0,
+                    "isr_withheld": 0.0,
+                },
+                {
+                    "move_id": clean_bill.id,
+                    "partner_id": clean_partner.id,
+                    "partner_name": "Compañía Española SL",
+                    "tax_id": "---",
+                    "payment_date": date(2026, 4, 21),
+                    "untaxed_amount": 1000.0,
+                    "presumed_income": 1000.0,
+                    "isr_withheld": 0.0,
+                },
+            ]
+        }
+        with patch.object(streams_model, "withholding_stream", return_value=norm_wh):
+            res_norm = self.serializer.build_609(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        self.assertEqual(res_norm["rows"][0][0], "Amazon Web Services Inc")
+        self.assertEqual(res_norm["rows"][0][2], "770493581")
+        self.assertEqual(res_norm["issues"]["609_normalized_name_1"]["level"], "warning")
+        self.assertIn("Amazon Web Services Inc", res_norm["issues"]["609_normalized_name_1"]["message"])
+        self.assertEqual(res_norm["issues"]["609_normalized_tax_id_1"]["level"], "warning")
+        self.assertIn("770493581", res_norm["issues"]["609_normalized_tax_id_1"]["message"])
+        self.assertEqual(res_norm["rows"][1][0], "Compania Espanola SL")
+        self.assertEqual(res_norm["issues"]["609_normalized_name_2"]["level"], "warning")
+        self.assertIn("Compania Espanola SL", res_norm["issues"]["609_normalized_name_2"]["message"])
+        self.assertEqual(res_norm["issues"]["609_invalid_tax_id_2"]["level"], "danger")
+
+    def test_opus_v2_r2_r3_609_and_ir6_signed(self):
+        # R2a: paid E31 bill from a US contact under a Dominican parent runs through action_generate() cleanly.
+        foreign_child = self.env["res.partner"].create(
+            {
+                "name": "US Branch Office R2",
+                "parent_id": self.supplier_rnc.id,
+                "country_id": self.us_country.id,
+                "type": "contact",
+            }
+        )
+        bill_child = self._create_bill(
+            foreign_child, self.doc_e31, "E310000095001", date(2027, 2, 5), price_unit=500.0, ref="CHILDR2"
+        )
+        bill_child.l10n_do_609_service_type = "2"
+        bill_child.l10n_do_609_service_detail = "21"
+        bank_journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "bank")], limit=1
+        )
+        reg = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=bill_child.ids)
+            .create({"payment_date": "2027-02-18", "journal_id": bank_journal.id, "withhold": "payment"})
+        )
+        reg._create_payments()
+        # US contact under DO parent created via ORM inherits parent RNC; 609 must blank it & block filing.
+        res_child = self.serializer.build_609(self.company, date(2027, 2, 1), date(2027, 2, 28))
+        self.assertTrue(
+            any(k.startswith("609_invalid_tax_id_") and v["level"] == "danger" for k, v in res_child["issues"].items())
+        )
+        self.assertFalse(any(k.startswith("609_country_") for k in res_child["issues"]))
+        self.assertEqual(res_child["rows"][0][2], "")
+        self.assertNotIn(self.supplier_rnc.vat, str(res_child["rows"]))
+        decl_609 = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2027, "period_month": "2", "declaration_type": "609"}
+        )
+        decl_609.action_generate()
+        self.assertEqual(decl_609.state, "draft")
+        self.assertNotIn(self.supplier_rnc.vat, decl_609.attachment_id.raw.decode("utf-8"))
+        self.assertTrue(
+            any(
+                k.startswith("609_invalid_tax_id_") and "separate foreign supplier" in v["message"].lower()
+                for k, v in decl_609.actionable_errors.items()
+            )
+        )
+
+        # R2b: paid E47 bill to a DO partner raises blocking 609_country_* issue without crashing.
+        bill_do_e47 = self._create_bill(
+            self.supplier_rnc, self.doc_e47, "E470000095002", date(2027, 3, 5), price_unit=200.0, ref="DOE47R2"
+        )
+        bill_do_e47.l10n_do_609_service_type = "2"
+        bill_do_e47.l10n_do_609_service_detail = "21"
+        reg_do = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=bill_do_e47.ids)
+            .create({"payment_date": "2027-03-18", "journal_id": bank_journal.id, "withhold": "payment"})
+        )
+        reg_do._create_payments()
+        res_do = self.serializer.build_609(self.company, date(2027, 3, 1), date(2027, 3, 31))
+        self.assertTrue(
+            any(k.startswith("609_country_") and v["level"] == "danger" for k, v in res_do["issues"].items())
+        )
+
+        # R3: signed IR-6 CSV matches IR-17 box total on a later-month credit note (-400.00 / -108.00).
+        wh_acct = self.chart.ref("l10n_do_21030307")
+        direct_isr_27 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct Foreign ISR 27% R3",
+                    "amount": -27.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": wh_acct.id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_foreign_27").id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": wh_acct.id,
+                                "tag_ids": [Command.set([self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_foreign_27").id])],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        foreign_vendor = self.env["res.partner"].create(
+            {"name": "Cloud Vendor R3", "vat": "US887766554", "country_id": self.us_country.id}
+        )
+        bill_jul = self._create_bill(
+            foreign_vendor,
+            self.doc_e47,
+            "E470000095003",
+            date(2027, 7, 5),
+            price_unit=1000.0,
+            tax=direct_isr_27,
+            ref="R3JUL",
+        )
+        cn_aug = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_refund",
+                    "partner_id": foreign_vendor.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2027-08-10",
+                    "date": "2027-08-10",
+                    "reversed_entry_id": bill_jul.id,
+                    "l10n_latam_document_type_id": self.doc_e34.id,
+                    "l10n_latam_document_number": "E340000095003",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Partial CN R3",
+                                "account_id": self.expense_account.id,
+                                "price_unit": 400.0,
+                                "tax_ids": [Command.set(direct_isr_27.ids)],
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        cn_aug.action_post()
+        ir17_aug = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2027, "period_month": "8", "declaration_type": "ir17"}
+        )
+        ir17_aug.action_generate()
+        ir6_res = self.serializer.build_ir6_csv(ir17_aug)
+        ir6_text = ir6_res["csv_bytes"].decode("utf-8")
+        self.assertIn("-400.00", ir6_text)
+        self.assertIn("-108.00", ir6_text)
+        ir17_box10 = {ln.code: ln.amount for ln in ir17_aug.return_line_ids}.get("IR17_10", 0.0)
+        self.assertAlmostEqual(ir17_box10, -108.0, places=2)
+        self.assertAlmostEqual(sum(r["isr_withheld"] for r in ir6_res["rows"]), ir17_box10, places=2)

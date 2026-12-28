@@ -1,7 +1,7 @@
 {
     "name": "DGII Monthly Reports",
     "summary": "Community-first DGII 606, 607, 608, 609, Anexo A, IT-1, R9C, IR-17, IR-6, and Art. 77 certificates",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "category": "Accounting/Localizations/Reporting",
     "author": "INDEXA SRL",
     "license": "LGPL-3",
@@ -20,10 +20,15 @@
         "views/account_move_views.xml",
         "views/declaration_views.xml",
         "views/monthly_close_views.xml",
-        "wizards/it1_file_wizard_views.xml",
+        "wizards/declaration_file_wizard_views.xml",
         "views/menu_views.xml",
     ],
-    "post_init_hook": "post_init_hook",
+    "assets": {
+        "web.assets_backend": [
+            "l10n_do_dgii_reports/static/src/copy_clipboard/*",
+            "l10n_do_dgii_reports/static/src/scss/*",
+        ],
+    },
     "installable": True,
     "auto_install": ["l10n_do_fiscal"],
     "application": False,

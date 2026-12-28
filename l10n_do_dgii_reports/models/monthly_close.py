@@ -7,7 +7,7 @@ from odoo import api, fields, models
 from odoo.addons.account.models.company import MONTH_SELECTION
 from odoo.tools import date_utils, format_date
 
-from .declaration import DUE_DAYS
+from ..tools.holidays import compute_due_date
 
 OBLIGATION_ORDER = ("ir17", "606", "607", "608", "609", "it1")
 OBLIGATION_STATE_SELECTION = [
@@ -122,10 +122,7 @@ class DgiiMonthlyClose(models.TransientModel):
 
     def _due_date_for(self, declaration_type):
         self.ensure_one()
-        if not self.date_from:
-            return False
-        next_month = date_utils.add(self.date_from, months=1)
-        return date(next_month.year, next_month.month, DUE_DAYS[declaration_type])
+        return compute_due_date(self.period_year, self.period_month, declaration_type)
 
     @api.depends("anchor_company_id", "period_month", "period_year")
     def _compute_obligations(self):
@@ -218,10 +215,11 @@ class DgiiMonthlyClose(models.TransientModel):
     def action_generate_all(self):
         """Create and generate all 6 monthly obligations in statutory order (Day 10 -> 15 -> 20)."""
         self.ensure_one()
+        stream_cache = {}
         for dtype in OBLIGATION_ORDER:
             decl = self._get_or_create_declaration(dtype)
             if decl.state in ("draft", "ready"):
-                decl.action_generate()
+                decl.action_generate(stream_cache=stream_cache)
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("DGII Declarations (%s)", self.period_code),

@@ -219,7 +219,7 @@ class TestCertificatesAndSecurity(TransactionCase):
         # Filing IR-17 via wizard: lock_tax_period defaults False and does NOT lock period.
         file_action = decl.action_open_file_wizard()
         wizard = (
-            self.env["l10n_do_dgii_reports.it1.file.wizard"]
+            self.env["l10n_do_dgii_reports.declaration.file.wizard"]
             .with_company(self.anchor)
             .with_context(**file_action["context"])
             .create(
@@ -239,7 +239,7 @@ class TestCertificatesAndSecurity(TransactionCase):
         # Recording payment date via wizard upgrades Art. 77 certificates to official Carta de Retención.
         remit_action = decl.action_record_remittance()
         remit_wizard = (
-            self.env["l10n_do_dgii_reports.it1.file.wizard"]
+            self.env["l10n_do_dgii_reports.declaration.file.wizard"]
             .with_company(self.anchor)
             .with_context(**remit_action["context"])
             .create(
@@ -284,7 +284,7 @@ class TestCertificatesAndSecurity(TransactionCase):
         )
         it1_decl.action_generate()
         it1_wizard = (
-            self.env["l10n_do_dgii_reports.it1.file.wizard"]
+            self.env["l10n_do_dgii_reports.declaration.file.wizard"]
             .with_company(self.anchor)
             .with_context(default_declaration_id=it1_decl.id, default_mode="file")
             .create({"declaration_id": it1_decl.id, "dgii_receipt_number": "OFV-IT1-202608"})
@@ -367,6 +367,6 @@ class TestCertificatesAndSecurity(TransactionCase):
                 editable_line.write({"amount": 50.0})
 
         with self.assertRaises(AccessError):
-            mgr_env["l10n_do_dgii_reports.it1.file.wizard"].create(
+            mgr_env["l10n_do_dgii_reports.declaration.file.wizard"].create(
                 {"declaration_id": decl.id, "company_id": self.anchor.id, "dgii_receipt_number": "BLOCKED"}
             )

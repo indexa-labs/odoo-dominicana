@@ -4,6 +4,7 @@
 import csv
 import io
 import re
+import unicodedata
 from datetime import date
 
 from odoo import api, fields, models
@@ -42,6 +43,16 @@ def _clean_text(value, max_len=None):
     if max_len is not None:
         cleaned = cleaned[:max_len].strip()
     return cleaned
+
+
+def _normalize_609_alpha_space(value):
+    """Strip accents (NFKD), remove non-[A-Za-z0-9 ] characters, and collapse whitespace."""
+    raw = (value or "").strip()
+    ascii_text = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii")
+    ascii_text = re.sub(r"[\r\n\t]+", " ", ascii_text)
+    normalized = re.sub(r"[^A-Za-z0-9 ]+", "", ascii_text)
+    normalized = _MULTI_SPACE_RE.sub(" ", normalized).strip()
+    return raw, normalized
 
 
 def _format_date(value):
@@ -203,7 +214,7 @@ class DgiiReportSerializer(models.AbstractModel):
             )
 
     @api.model
-    def build_606(self, company, date_from, date_to, require_full_access=True):
+    def build_606(self, company, date_from, date_to, require_full_access=True, stream_cache=None):
         """Serialize Format 606 (23 cols, 10,000 limit, CRLF, no trailing newline)."""
         streams = self._streams()
         anchor, unit_companies, rnc_digits, has_archived = streams.resolve_tax_unit_scope(
@@ -211,8 +222,12 @@ class DgiiReportSerializer(models.AbstractModel):
         )
         period_code = f"{date_from.year:04d}{date_from.month:02d}"
         file_name = f"dgii_606_{rnc_digits}_{period_code}.txt"
-        doc_stream = streams.document_stream(unit_companies, date_from, date_to, use_sudo=has_archived)
-        wh_stream = streams.withholding_stream(unit_companies, date_from, date_to, use_sudo=has_archived)
+        doc_stream = streams.document_stream(
+            unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+        )
+        wh_stream = streams.withholding_stream(
+            unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+        )
         bill_wh = wh_stream.get("bill_withholdings", {})
         prior_bill_ids = set(wh_stream.get("prior_month_606_bill_ids", ()))
 
@@ -378,9 +393,60 @@ class DgiiReportSerializer(models.AbstractModel):
                             record=move,
                             action_text=self.env._("Open bill"),
                         )
+                    else:
+                        max_bovine_isr = currency.round(good_amt * 0.01)
+                        if currency.compare_amounts(isr_withheld, max_bovine_isr) > 0:
+                            issues[f"bovine_isr_exceeds_1_pct_{move.id}"] = _issue_entry(
+                                "danger",
+                                self.env._(
+                                    "ISR withholding type 09 (Norma 04-25) on %(bill)s (%(withheld).2f) exceeds "
+                                    "the 1%% ceiling on goods (%(ceiling).2f).",
+                                    bill=move.name,
+                                    withheld=isr_withheld,
+                                    ceiling=max_bovine_isr,
+                                ),
+                                record=move,
+                                action_text=self.env._("Open bill"),
+                            )
+
+                if (
+                    len(anchor_rnc) == 9
+                    and id_type == "2"
+                    and currency.compare_amounts(service_amt, 0.0) > 0
+                    and payment_date
+                    and currency.compare_amounts(itbis_withheld, 0.0) > 0
+                    and not isr_type
+                ):
+                    issues[f"missing_606_isr_type_individual_service_{move.id}"] = _issue_entry(
+                        "danger",
+                        self.env._(
+                            "Paid service bill %(bill)s from individual %(partner)s has ITBIS withheld "
+                            "but no ISR withholding type.",
+                            bill=move.name,
+                            partner=move.partner_id.display_name,
+                        ),
+                        record=move,
+                        action_text=self.env._("Open bill"),
+                    )
 
             payment_form = _zfill_code(streams.resolve_606_payment_type(move, date_to), 2) or "04"
             modified_ncf = _modified_ncf(move)
+            if prefix in ("B03", "B04") and modified_ncf.startswith("E"):
+                note_label = self.env._("Debit Note (B03)") if prefix == "B03" else self.env._("Credit Note (B04)")
+                target_label = self.env._("Debit Note (E33)") if prefix == "B03" else self.env._("Credit Note (E34)")
+                issues[f"606_cross_series_note_{move.id}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Paper %(note)s on %(bill)s cannot modify electronic voucher %(origin)s. "
+                        "Use %(target)s instead.",
+                        note=note_label,
+                        bill=move.name,
+                        origin=modified_ncf,
+                        target=target_label,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open bill"),
+                )
 
             row_vals = [
                 tax_id,
@@ -472,7 +538,7 @@ class DgiiReportSerializer(models.AbstractModel):
         }
 
     @api.model
-    def build_607(self, company, date_from, date_to, require_full_access=True):
+    def build_607(self, company, date_from, date_to, require_full_access=True, stream_cache=None):
         """Serialize Format 607 (23 cols, 65,000 limit, B-series only, plus 13-field OFV summary)."""
         streams = self._streams()
         _anchor, unit_companies, rnc_digits, has_archived = streams.resolve_tax_unit_scope(
@@ -480,8 +546,12 @@ class DgiiReportSerializer(models.AbstractModel):
         )
         period_code = f"{date_from.year:04d}{date_from.month:02d}"
         file_name = f"dgii_607_{rnc_digits}_{period_code}.txt"
-        doc_stream = streams.document_stream(unit_companies, date_from, date_to, use_sudo=has_archived)
-        wh_stream = streams.withholding_stream(unit_companies, date_from, date_to, use_sudo=has_archived)
+        doc_stream = streams.document_stream(
+            unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+        )
+        wh_stream = streams.withholding_stream(
+            unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+        )
         inv_wh = wh_stream.get("invoice_withholdings", {})
         prior_inv_ids = set(wh_stream.get("prior_month_607_inv_ids", ()))
         all_e_sales_only = bool(doc_stream.get("all_e_sales_only"))
@@ -536,6 +606,22 @@ class DgiiReportSerializer(models.AbstractModel):
                     self.env._(
                         "Note %(inv)s must reference an original NCF.",
                         inv=move.name,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open document"),
+                )
+            elif prefix in ("B03", "B04") and modified_ncf.startswith("E"):
+                note_label = self.env._("Debit Note (B03)") if prefix == "B03" else self.env._("Credit Note (B04)")
+                target_label = self.env._("Debit Note (E33)") if prefix == "B03" else self.env._("Credit Note (E34)")
+                issues[f"607_cross_series_note_{move.id}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Paper %(note)s on %(inv)s cannot modify electronic voucher %(origin)s. "
+                        "Use %(target)s instead.",
+                        note=note_label,
+                        inv=move.name,
+                        origin=modified_ncf,
+                        target=target_label,
                     ),
                     record=move,
                     action_text=self.env._("Open document"),
@@ -632,7 +718,12 @@ class DgiiReportSerializer(models.AbstractModel):
                 ),
             )
 
-        consumer_summary = streams.consumer_summary_607(unit_companies, date_from, date_to, use_sudo=has_archived) or {}
+        consumer_summary = (
+            streams.consumer_summary_607(
+                unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+            )
+            or {}
+        )
         has_consumer_summary = int(consumer_summary.get("count") or 0) > 0
         header = f"607|{rnc_digits}|{period_code}|{len(rows)}"
         txt_bytes = _encode_txt(header, rows)
@@ -659,7 +750,7 @@ class DgiiReportSerializer(models.AbstractModel):
         }
 
     @api.model
-    def build_608(self, company, date_from, date_to, require_full_access=True):
+    def build_608(self, company, date_from, date_to, require_full_access=True, stream_cache=None):
         """Serialize Format 608 (3 cols, MAX_608_ROWS=4,999 cap without auto-splitting)."""
         streams = self._streams()
         _anchor, unit_companies, rnc_digits, has_archived = streams.resolve_tax_unit_scope(
@@ -667,9 +758,16 @@ class DgiiReportSerializer(models.AbstractModel):
         )
         period_code = f"{date_from.year:04d}{date_from.month:02d}"
         file_name = f"dgii_608_{rnc_digits}_{period_code}.txt"
-        doc_stream = streams.document_stream(unit_companies, date_from, date_to, use_sudo=has_archived)
+        doc_stream = streams.document_stream(
+            unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+        )
         all_e_sales_only = bool(doc_stream.get("all_e_sales_only"))
-        annul_stream = streams.annulment_stream(unit_companies, date_from, date_to, use_sudo=has_archived) or {}
+        annul_stream = (
+            streams.annulment_stream(
+                unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+            )
+            or {}
+        )
 
         rows = []
         row_dicts = []
@@ -761,7 +859,7 @@ class DgiiReportSerializer(models.AbstractModel):
         }
 
     @api.model
-    def build_609(self, company, date_from, date_to, require_full_access=True):
+    def build_609(self, company, date_from, date_to, require_full_access=True, stream_cache=None):
         """Serialize Format 609 (13 cols, 5,000 limit, all foreign service payments incl. ISR == 0)."""
         streams = self._streams()
         anchor, unit_companies, rnc_digits, has_archived = streams.resolve_tax_unit_scope(
@@ -769,7 +867,9 @@ class DgiiReportSerializer(models.AbstractModel):
         )
         period_code = f"{date_from.year:04d}{date_from.month:02d}"
         file_name = f"dgii_609_{rnc_digits}_{period_code}.txt"
-        wh_stream = streams.withholding_stream(unit_companies, date_from, date_to, use_sudo=has_archived)
+        wh_stream = streams.withholding_stream(
+            unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+        )
         events = wh_stream.get("foreign_609_events", [])
 
         Move = self.env["account.move"].sudo() if has_archived else self.env["account.move"]
@@ -787,16 +887,78 @@ class DgiiReportSerializer(models.AbstractModel):
                 if event.get("partner_id")
                 else (move.partner_id if move else Partner)
             )
-            partner_name = _clean_text(event.get("partner_name") or partner.name, max_len=50)
+            if (
+                move
+                and partner == move.commercial_partner_id
+                and move.commercial_partner_id.country_id.code == "DO"
+                and move.partner_id.country_id
+                and move.partner_id.country_id.code != "DO"
+            ):
+                partner = move.partner_id
+            raw_partner_name, norm_partner_name = _normalize_609_alpha_space(
+                event.get("partner_name") or (partner.name if partner else "")
+            )
+            if not norm_partner_name or len(norm_partner_name) > 50:
+                issues[f"609_invalid_name_{idx}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Check Supplier Name on %(bill)s. Format 609 accepts up to 50 letters, numbers, or spaces.",
+                        bill=move.name if move else raw_partner_name,
+                    ),
+                    record=partner or move or None,
+                    action_text=self.env._("Open supplier"),
+                )
+            elif norm_partner_name != raw_partner_name:
+                issues[f"609_normalized_name_{idx}"] = _issue_entry(
+                    "warning",
+                    self.env._(
+                        "Supplier Name on %(bill)s was normalized to '%(value)s' for Format 609.",
+                        bill=move.name if move else raw_partner_name,
+                        value=norm_partner_name,
+                    ),
+                    record=partner or move or None,
+                    action_text=self.env._("Open supplier"),
+                )
+            partner_name = norm_partner_name[:50].strip()
             explicit_id_type = str(event.get("tax_id_type") or "").strip()
             tax_id_type = (
                 explicit_id_type
                 if explicit_id_type in ("1", "2")
                 else ("1" if partner and not partner.is_company else "2")
             )
-            tax_id = _clean_text(event.get("tax_id") or partner._l10n_do_foreign_tax_id() or partner.vat, max_len=50)
+            raw_tax_id, norm_tax_id = _normalize_609_alpha_space(
+                event["tax_id"]
+                if "tax_id" in event
+                else (partner._l10n_do_foreign_tax_id() or partner.vat if partner else "")
+            )
+            if not norm_tax_id or len(norm_tax_id) > 50:
+                issues[f"609_invalid_tax_id_{idx}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Check Foreign Tax ID on %(bill)s. Format 609 accepts up to 50 letters, numbers, or spaces. "
+                        "If this foreign contact inherits a Dominican parent's RNC, record it as a separate "
+                        "foreign supplier with its foreign tax ID.",
+                        bill=move.name if move else partner_name,
+                    ),
+                    record=partner or move or None,
+                    action_text=self.env._("Open supplier"),
+                )
+            elif norm_tax_id != raw_tax_id:
+                issues[f"609_normalized_tax_id_{idx}"] = _issue_entry(
+                    "warning",
+                    self.env._(
+                        "Foreign Tax ID on %(bill)s was normalized to '%(value)s' for Format 609.",
+                        bill=move.name if move else partner_name,
+                        value=norm_tax_id,
+                    ),
+                    record=partner or move or None,
+                    action_text=self.env._("Open supplier"),
+                )
+            tax_id = norm_tax_id[:50].strip()
             country = partner.country_id if partner else False
-            country_code = event.get("country_code") or (resolve_609_country_code(country) if country else "")
+            country_code = str(
+                event.get("country_code") or (resolve_609_country_code(country) if country else "") or ""
+            )
             if not country_code:
                 issues[f"609_country_{idx}"] = _issue_entry(
                     "danger",
@@ -910,8 +1072,9 @@ class DgiiReportSerializer(models.AbstractModel):
                 issues[f"609_width_1b_{idx}"] = _issue_entry(
                     "warning",
                     self.env._(
-                        "Foreign bill %(bill)s exceeds 12 characters / RD$ 1,000,000,000.00 (13-char width). "
-                        "Verify acceptance in OFV before submission.",
+                        "Foreign bill %(bill)s has an amount exceeding 12 characters (RD$ 1,000,000,000.00), "
+                        "incompatible with the DGII 609 Excel workbook check. Verify direct TXT upload in the "
+                        "Oficina Virtual.",
                         bill=move.name if move else partner_name,
                     ),
                     record=move or None,
@@ -986,7 +1149,7 @@ class DgiiReportSerializer(models.AbstractModel):
         }
 
     @api.model
-    def build_ir6_csv(self, declaration):
+    def build_ir6_csv(self, declaration, stream_cache=None):
         """Serialize UTF-8 CSV supporting schedule listing every IR-17 withholding detail row."""
         declaration.ensure_one()
         streams = self._streams()
@@ -996,7 +1159,11 @@ class DgiiReportSerializer(models.AbstractModel):
         period_code = declaration.period_code or f"{declaration.date_from.year:04d}{declaration.date_from.month:02d}"
         file_name = f"dgii_ir6_{rnc_digits}_{period_code}.csv"
         wh_stream = streams.withholding_stream(
-            unit_companies, declaration.date_from, declaration.date_to, use_sudo=has_archived
+            unit_companies,
+            declaration.date_from,
+            declaration.date_to,
+            use_sudo=has_archived,
+            stream_cache=stream_cache,
         )
         ir6_rows = wh_stream.get("ir6_rows", [])
 
@@ -1024,9 +1191,9 @@ class DgiiReportSerializer(models.AbstractModel):
                     _format_date(row.get("payment_date")),
                     _clean_text(row.get("concept")),
                     row.get("box_code") or "",
-                    _format_amount(row.get("base_amount")),
+                    float_repr(round(float(row.get("base_amount") or 0.0), 2), 2),
                     float_repr(float(row.get("rate") or 0.0), 4),
-                    _format_amount(row.get("isr_withheld")),
+                    float_repr(round(float(row.get("isr_withheld") or 0.0), 2), 2),
                 ]
             )
         return {

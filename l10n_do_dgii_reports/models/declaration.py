@@ -9,7 +9,9 @@ from odoo.addons.account.models.company import MONTH_SELECTION
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import date_utils, float_repr
 
-DUE_DAYS = {"ir17": 10, "606": 15, "607": 15, "608": 15, "609": 15, "it1": 20}
+from ..tools.holidays import compute_due_date
+from .event_streams import IR17_2026_START
+
 DECLARATION_TYPES = [
     ("ir17", "IR-17 (Withholdings & R9C)"),
     ("606", "606 (Purchases)"),
@@ -58,7 +60,6 @@ PROTECTED_LIFECYCLE_FIELDS = frozenset(
         "superseded_by_id",
     }
 )
-_IR17_2026_START = "202607"
 
 
 class DgiiDeclaration(models.Model):
@@ -239,14 +240,10 @@ class DgiiDeclaration(models.Model):
                 decl.date_from = decl.date_to = False
                 decl.period_code = False
 
-    @api.depends("date_from", "declaration_type")
+    @api.depends("period_year", "period_month", "declaration_type")
     def _compute_due_date(self):
         for decl in self:
-            if decl.date_from and decl.declaration_type in DUE_DAYS:
-                next_month = date_utils.add(decl.date_from, months=1)
-                decl.due_date = date(next_month.year, next_month.month, DUE_DAYS[decl.declaration_type])
-            else:
-                decl.due_date = False
+            decl.due_date = compute_due_date(decl.period_year, decl.period_month, decl.declaration_type)
 
     @api.depends("filing_obligation")
     def _compute_is_zero_filing(self):
@@ -284,7 +281,7 @@ class DgiiDeclaration(models.Model):
                 return float(line.amount or 0.0)
         return 0.0
 
-    def _safe_source_fingerprint(self, streams, unit_companies, prior=None, use_sudo=True):
+    def _safe_source_fingerprint(self, streams, unit_companies, prior=None, use_sudo=True, stream_cache=None):
         self.ensure_one()
         prior_decl = self._prior_period_declaration() if prior is None else prior
         cf_amount = self._prior_carryforward_amount(prior=prior_decl)
@@ -296,6 +293,7 @@ class DgiiDeclaration(models.Model):
             use_sudo=use_sudo,
             prior_declaration=prior_decl,
             prior_carryforward_amount=cf_amount,
+            stream_cache=stream_cache,
         )
 
     def _compute_source_drifted(self):
@@ -556,7 +554,7 @@ class DgiiDeclaration(models.Model):
         if self.declaration_type == "it1":
             return "l10n_do_dgii_reports.report_it1"
         if self.declaration_type == "ir17":
-            if (self.period_code or "") >= _IR17_2026_START:
+            if (self.period_code or "") >= IR17_2026_START:
                 return "l10n_do_dgii_reports.report_ir17_2026"
             return "l10n_do_dgii_reports.report_ir17_2025"
         return False
@@ -629,43 +627,71 @@ class DgiiDeclaration(models.Model):
     def _has_blocking_errors(self, issues):
         return any(isinstance(item, dict) and item.get("level") == "danger" for item in (issues or {}).values())
 
-    def _build_return_declaration_vals(self, unit_companies, has_archived, prior, replace_return_lines=True):
+    def _build_return_declaration_vals(
+        self, unit_companies, has_archived, prior, replace_return_lines=True, stream_cache=None
+    ):
         """Evaluate an IT-1 or IR-17 declaration, run all blocking checks, and return write values."""
         self.ensure_one()
+        cache = {} if stream_cache is None else stream_cache
         serializer = self.env["l10n_do_dgii_reports.serializer"]
         streams = self.env["l10n_do_dgii_reports.event.streams"]
         evaluator = self.env["l10n_do_dgii_reports.report.evaluator"]
 
+        report_xmlid = self._report_xmlid()
         report_result = evaluator.evaluate_report(
-            self._report_xmlid(),
+            report_xmlid,
             self.company_id,
             self.date_from,
             self.date_to,
             prior_declaration=prior,
             use_sudo=has_archived,
+            stream_cache=cache,
         )
         lines = report_result.get("lines") or []
         warnings_text, has_box32, box32_text = self._parse_evaluator_warnings(report_result.get("warnings"))
         if replace_return_lines:
-            return_update = {"return_line_ids": [Command.clear(), *(Command.create(line) for line in lines)]}
+            create_lines = [
+                {**line, "ratio_value": line["amount"]} if line.get("code") == "ANEXO_A_54" else line for line in lines
+            ]
+            return_update = {"return_line_ids": [Command.clear(), *(Command.create(line) for line in create_lines)]}
         else:
             by_code = {line["code"]: line for line in lines if line.get("code")}
             for existing in self.return_line_ids:
                 updated = by_code.get(existing.code)
                 if updated is not None:
-                    existing.sudo().with_context(l10n_do_dgii_internal_write=True).write({"amount": updated["amount"]})
+                    write_vals = {"amount": updated["amount"]}
+                    if existing.code == "ANEXO_A_54":
+                        write_vals["ratio_value"] = updated["amount"]
+                    existing.sudo().with_context(l10n_do_dgii_internal_write=True).write(write_vals)
             return_update = {}
 
         has_nonzero = any(abs(float(line.get("amount") or 0.0)) > 0.004 for line in lines)
-        wh_stream = streams.withholding_stream(unit_companies, self.date_from, self.date_to, use_sudo=has_archived)
+        wh_stream = streams.withholding_stream(
+            unit_companies, self.date_from, self.date_to, use_sudo=has_archived, stream_cache=cache
+        )
         issues = self._convert_stream_issues(wh_stream.get("issues"), f"{self.declaration_type}_wh")
         issues.update(self._prior_period_warnings(unit_companies, prior, use_sudo=has_archived))
         if self.declaration_type == "it1":
             values_by_code = {line["code"]: float(line.get("amount") or 0.0) for line in lines if line.get("code")}
             it1_issues = streams.it1_preflight_issues(
-                unit_companies, self.date_from, self.date_to, values_by_code, use_sudo=has_archived
+                unit_companies,
+                self.date_from,
+                self.date_to,
+                values_by_code,
+                use_sudo=has_archived,
+                stream_cache=cache,
             )
             issues.update(self._convert_stream_issues(it1_issues, "it1_preflight"))
+        elif self.declaration_type == "ir17":
+            ir17_issues = streams.ir17_preflight_issues(
+                unit_companies,
+                self.date_from,
+                self.date_to,
+                report_xmlid=report_xmlid,
+                use_sudo=has_archived,
+                stream_cache=cache,
+            )
+            issues.update(self._convert_stream_issues(ir17_issues, "ir17_preflight"))
 
         blocking = self._has_blocking_errors(issues)
         vals = {
@@ -680,10 +706,12 @@ class DgiiDeclaration(models.Model):
                 wh_stream.get("supplier_summaries") or []
             ),
             "state": "draft" if blocking else "ready",
-            "source_fingerprint": self._safe_source_fingerprint(streams, unit_companies, prior=prior, use_sudo=True),
+            "source_fingerprint": self._safe_source_fingerprint(
+                streams, unit_companies, prior=prior, use_sudo=True, stream_cache=cache
+            ),
         }
         if self.declaration_type == "ir17":
-            ir6 = serializer.build_ir6_csv(self)
+            ir6 = serializer.build_ir6_csv(self, stream_cache=cache)
             ir6_att = self._store_attachment(
                 ir6["file_name"], ir6["csv_bytes"], "text/csv", existing=self.ir6_attachment_id
             )
@@ -695,9 +723,10 @@ class DgiiDeclaration(models.Model):
             )
         return vals
 
-    def action_generate(self):
+    def action_generate(self, stream_cache=None):
         """Generate persisted declaration lines, TXT/CSV artifacts, return boxes, and preflight checks."""
         self._check_anchor_write_access()
+        cache = {} if stream_cache is None else stream_cache
         serializer = self.env["l10n_do_dgii_reports.serializer"]
         streams = self.env["l10n_do_dgii_reports.event.streams"]
 
@@ -712,23 +741,40 @@ class DgiiDeclaration(models.Model):
             )
             prior = decl._prior_period_declaration()
             if decl.declaration_type in ("606", "607", "608", "609"):
-                fingerprint = decl._safe_source_fingerprint(streams, unit_companies, prior=prior, use_sudo=True)
+                fingerprint = decl._safe_source_fingerprint(
+                    streams, unit_companies, prior=prior, use_sudo=True, stream_cache=cache
+                )
                 builder = getattr(serializer, f"build_{decl.declaration_type}")
-                result = builder(decl.company_id, decl.date_from, decl.date_to, require_full_access=True)
+                result = builder(
+                    decl.company_id, decl.date_from, decl.date_to, require_full_access=True, stream_cache=cache
+                )
                 issues = result.get("issues") or {}
                 summary = result.get("summary") or {}
-                txt_bytes = result["txt_bytes"]
-                attachment = decl._store_attachment(
-                    result["file_name"], txt_bytes, "text/plain", existing=decl.attachment_id
-                )
+                row_count = summary.get("row_count", len(result["rows"]))
+                if decl.declaration_type in ("606", "607") and row_count == 0:
+                    if decl.attachment_id:
+                        decl.attachment_id.sudo().unlink()
+                    file_vals = {
+                        "file_name": False,
+                        "attachment_id": False,
+                        "file_sha256": False,
+                    }
+                else:
+                    txt_bytes = result["txt_bytes"]
+                    attachment = decl._store_attachment(
+                        result["file_name"], txt_bytes, "text/plain", existing=decl.attachment_id
+                    )
+                    file_vals = {
+                        "file_name": result["file_name"],
+                        "attachment_id": attachment.id,
+                        "file_sha256": hashlib.sha256(txt_bytes).hexdigest(),
+                    }
                 line_field = f"line_{decl.declaration_type}_ids"
                 vals = {
                     line_field: [Command.clear(), *(Command.create(d) for d in result["row_dicts"])],
-                    "row_count": summary.get("row_count", len(result["rows"])),
+                    "row_count": row_count,
                     "filing_obligation": summary.get("filing_obligation", "required"),
-                    "file_name": result["file_name"],
-                    "attachment_id": attachment.id,
-                    "file_sha256": hashlib.sha256(txt_bytes).hexdigest(),
+                    **file_vals,
                     "actionable_errors": issues,
                     "evaluator_warnings": False,
                     "has_box32_warning": False,
@@ -740,7 +786,7 @@ class DgiiDeclaration(models.Model):
                     vals.update(decl._apply_consumer_summary(summary.get("consumer_summary") or {}))
             else:
                 vals = decl._build_return_declaration_vals(
-                    unit_companies, has_archived, prior, replace_return_lines=True
+                    unit_companies, has_archived, prior, replace_return_lines=True, stream_cache=cache
                 )
 
             decl.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
@@ -792,8 +838,9 @@ class DgiiDeclaration(models.Model):
         self.has_box32_warning = has_box32
         self.box32_warning_message = box32_text or False
 
-    def _refresh_return_evaluation(self):
+    def _refresh_return_evaluation(self, stream_cache=None):
         """Re-evaluate IT-1 / IR-17 boxes, checks, certificates, IR-6 CSV, state, and fingerprint in place."""
+        cache = {} if stream_cache is None else stream_cache
         streams = self.env["l10n_do_dgii_reports.event.streams"]
         for decl in self:
             if decl.declaration_type not in ("it1", "ir17"):
@@ -804,7 +851,9 @@ class DgiiDeclaration(models.Model):
                 decl.company_id, require_full_access=True
             )
             prior = decl._prior_period_declaration()
-            vals = decl._build_return_declaration_vals(unit_companies, has_archived, prior, replace_return_lines=False)
+            vals = decl._build_return_declaration_vals(
+                unit_companies, has_archived, prior, replace_return_lines=False, stream_cache=cache
+            )
             decl.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
         return True
 
@@ -840,7 +889,7 @@ class DgiiDeclaration(models.Model):
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("Mark Declaration as Filed"),
-            "res_model": "l10n_do_dgii_reports.it1.file.wizard",
+            "res_model": "l10n_do_dgii_reports.declaration.file.wizard",
             "view_mode": "form",
             "target": "new",
             "context": {
@@ -914,7 +963,7 @@ class DgiiDeclaration(models.Model):
             return {
                 "type": "ir.actions.act_window",
                 "name": self.env._("Record Payment to DGII"),
-                "res_model": "l10n_do_dgii_reports.it1.file.wizard",
+                "res_model": "l10n_do_dgii_reports.declaration.file.wizard",
                 "view_mode": "form",
                 "target": "new",
                 "context": {

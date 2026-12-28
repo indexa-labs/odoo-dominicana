@@ -1421,6 +1421,19 @@ msgid "Anexo A - Declaración Jurada de ITBIS"
 msgstr "Anexo A - Declaración Jurada de ITBIS"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"Anexo A Box 53 (%(prop).2f) has ITBIS subject to proportionality with zero "
+"exempt sales. The DGII IT-1 workbook returns 0 in W85 when there are no "
+"exempt operations; confirm whether direct deduction applies."
+msgstr ""
+"La casilla 53 del Anexo A (%(prop).2f) tiene ITBIS sujeto a proporcionalidad "
+"con ventas exentas en cero. La plantilla de Excel del IT-1 de la DGII "
+"devuelve 0 en W85 cuando no hay operaciones exentas; confirma si aplica la "
+"deducción directa."
+
+#. module: l10n_do_dgii_reports
 #: model:account.report,name:l10n_do_dgii_reports.report_r9c
 msgid "Anexo R9C - Convenios Internacionales"
 msgstr "Anexo R9C - Convenios Internacionales"
@@ -1606,7 +1619,7 @@ msgid "Canadá"
 msgstr "Canadá"
 
 #. module: l10n_do_dgii_reports
-#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_it1_file_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1667,6 +1680,29 @@ msgstr "Cese de operaciones"
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/serializers.py:0
 msgid ""
+"Check Foreign Tax ID on %(bill)s. Format 609 accepts up to 50 letters, "
+"numbers, or spaces. If this foreign contact inherits a Dominican parent's "
+"RNC, record it as a separate foreign supplier with its foreign tax ID."
+msgstr ""
+"Revisa el ID tributario del exterior en %(bill)s. El Formato 609 acepta "
+"hasta 50 letras, números o espacios. Si este contacto extranjero hereda el "
+"RNC de una empresa matriz dominicana, regístralo como un proveedor "
+"extranjero independiente con su ID tributario del exterior."
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Check Supplier Name on %(bill)s. Format 609 accepts up to 50 letters, "
+"numbers, or spaces."
+msgstr ""
+"Revisa el nombre del proveedor en %(bill)s. El Formato 609 acepta hasta 50 "
+"letras, números o espacios."
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
 "Check the invoice reference on %(bill)s. Format 609 accepts up to 30 "
 "letters, numbers, or spaces."
 msgstr ""
@@ -1694,7 +1730,7 @@ msgstr ""
 "77 para Community"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__company_id
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__company_id
 msgid "Company"
 msgstr "Empresa"
@@ -1728,6 +1764,12 @@ msgstr ""
 #: model:ir.model,name:l10n_do_dgii_reports.model_res_partner
 msgid "Contact"
 msgstr "Contacto"
+
+#. module: l10n_do_dgii_reports
+#. odoo-javascript
+#: code:addons/l10n_do_dgii_reports/static/src/copy_clipboard/copy_clipboard_field.js:0
+msgid "Copy %(label)s"
+msgstr "Copiar %(label)s"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__csmr_bank_copy
@@ -1800,6 +1842,12 @@ msgid "Copy Value"
 msgstr "Copiar valor"
 
 #. module: l10n_do_dgii_reports
+#. odoo-javascript
+#: code:addons/l10n_do_dgii_reports/static/src/copy_clipboard/copy_clipboard_field.js:0
+msgid "Copy value"
+msgstr "Copiar valor"
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_line_608__annulment_reason__04
 msgid "Correction of the information"
 msgstr "Corrección de la información"
@@ -1829,7 +1877,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__create_uid
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__create_uid
@@ -1842,7 +1890,7 @@ msgstr "Creado por"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__create_date
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__create_date
@@ -1859,6 +1907,18 @@ msgstr "Creado el"
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Credit"
 msgstr "Crédito"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid "Credit Note (B04)"
+msgstr "Nota de Crédito (B04)"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid "Credit Note (E34)"
+msgstr "Nota de Crédito (E34)"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__currency_id
@@ -1987,7 +2047,7 @@ msgid "DGII Declaration"
 msgstr "Declaración DGII"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model,name:l10n_do_dgii_reports.model_l10n_do_dgii_reports_it1_file_wizard
+#: model:ir.model,name:l10n_do_dgii_reports.model_l10n_do_dgii_reports_declaration_file_wizard
 msgid "DGII Declaration Filing Wizard"
 msgstr "Asistente de presentación de declaración DGII"
 
@@ -2014,7 +2074,7 @@ msgid "DGII Disjoint Fiscal Event Streams"
 msgstr "Flujos disjuntos de eventos fiscales DGII"
 
 #. module: l10n_do_dgii_reports
-#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_it1_file_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid "DGII Filing"
 msgstr "Presentación DGII"
 
@@ -2065,7 +2125,7 @@ msgstr "Reportes Mensuales DGII"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__dgii_receipt_number
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__dgii_receipt_number
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__dgii_receipt_number
 msgid "DGII Receipt Number"
 msgstr "Número de recibo DGII"
 
@@ -2117,13 +2177,25 @@ msgid "Day 20"
 msgstr "Día 20"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid "Debit Note (B03)"
+msgstr "Nota de Débito (B03)"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid "Debit Note (E33)"
+msgstr "Nota de Débito (E33)"
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__period_month__12
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__period_month__12
 msgid "December"
 msgstr "Diciembre"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__declaration_id
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__declaration_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__declaration_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__declaration_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__declaration_id
@@ -2170,8 +2242,8 @@ msgstr "Deterioro de factura preimpresa"
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__display_name
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_event_streams__display_name
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__display_name
@@ -2274,7 +2346,7 @@ msgstr "Ingresa una fecha de pago válida."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
-#: code:addons/l10n_do_dgii_reports/wizards/it1_file_wizard.py:0
+#: code:addons/l10n_do_dgii_reports/wizards/declaration_file_wizard.py:0
 msgid "Enter the DGII receipt number before marking this declaration as filed."
 msgstr ""
 "Ingresa el número de recibo DGII antes de marcar esta declaración como "
@@ -2288,13 +2360,13 @@ msgstr "Ingresa el número de recibo DGII."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
-#: code:addons/l10n_do_dgii_reports/wizards/it1_file_wizard.py:0
+#: code:addons/l10n_do_dgii_reports/wizards/declaration_file_wizard.py:0
 msgid "Enter the date the payment was remitted to the DGII."
 msgstr "Ingresa la fecha en que se pagó a la DGII."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
-#: code:addons/l10n_do_dgii_reports/wizards/it1_file_wizard.py:0
+#: code:addons/l10n_do_dgii_reports/wizards/declaration_file_wizard.py:0
 msgid "Enter the filing date."
 msgstr "Ingresa la fecha de presentación."
 
@@ -2321,7 +2393,7 @@ msgstr "Febrero"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__file_name
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__evidence_filename
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__evidence_filename
 msgid "File Name"
 msgstr "Nombre del archivo"
 
@@ -2339,7 +2411,7 @@ msgstr "Presentada"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__filed_on
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__filed_on
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__filed_on
 msgid "Filed On"
 msgstr "Presentada el"
 
@@ -2438,6 +2510,15 @@ msgid "Foreign Tax ID"
 msgstr "ID tributario extranjero"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Foreign Tax ID on %(bill)s was normalized to '%(value)s' for Format 609."
+msgstr ""
+"Se normalizó el ID tributario del exterior en %(bill)s a '%(value)s' para el "
+"Formato 609."
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__is_foreign_voucher
 msgid "Foreign Voucher (B17/E47)"
 msgstr "Comprobante de Pagos al Exterior (B17/E47)"
@@ -2456,12 +2537,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/serializers.py:0
 msgid ""
-"Foreign bill %(bill)s exceeds 12 characters / RD$ 1,000,000,000.00 (13-char "
-"width). Verify acceptance in OFV before submission."
+"Foreign bill %(bill)s has an amount exceeding 12 characters (RD$ "
+"1,000,000,000.00), incompatible with the DGII 609 Excel workbook check. "
+"Verify direct TXT upload in the Oficina Virtual."
 msgstr ""
-"La factura del exterior %(bill)s supera los 12 caracteres / RD$ "
-"1,000,000,000.00 (ancho de 13 caracteres). Verifica su aceptación en la "
-"Oficina Virtual antes de enviarla."
+"La factura del exterior %(bill)s tiene un monto que supera los 12 caracteres "
+"(RD$ 1,000,000,000.00), incompatible con la validación del libro Excel del "
+"609 de la DGII. Verifica la carga directa del TXT en la Oficina Virtual."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
@@ -2491,7 +2573,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__declaration_type
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__declaration_type
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__declaration_type
 msgid "Format"
 msgstr "Formato"
 
@@ -2599,8 +2681,8 @@ msgstr "Tiene dirección del proveedor"
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__id
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_event_streams__id
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__id
@@ -2690,6 +2772,18 @@ msgid "IR-17 (Withholdings & R9C)"
 msgstr "IR-17 (Retenciones y R9C)"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"IR-17 Box %(box)s (%(label)s) is negative (%(amount).2f) due to credit notes "
+"exceeding withholdings. Verify treatment in the Oficina Virtual before "
+"filing."
+msgstr ""
+"La casilla %(box)s del IR-17 (%(label)s) es negativa (%(amount).2f) porque "
+"las notas de crédito superan las retenciones. Verifica su tratamiento en la "
+"Oficina Virtual antes de presentar."
+
+#. module: l10n_do_dgii_reports
 #: model:account.report,name:l10n_do_dgii_reports.report_ir17_2026
 msgid "IR-17 Completo (Desde Julio 2026)"
 msgstr "IR-17 Completo (Desde Julio 2026)"
@@ -2758,6 +2852,16 @@ msgstr "ISR retenido"
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "ISR Withholding Base"
 msgstr "Base de retención ISR"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"ISR withholding type 09 (Norma 04-25) on %(bill)s (%(withheld).2f) exceeds "
+"the 1%% ceiling on goods (%(ceiling).2f)."
+msgstr ""
+"La retención de ISR tipo 09 (Norma 04-25) en %(bill)s (%(withheld).2f) "
+"supera el límite del 1%% sobre bienes (%(ceiling).2f)."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
@@ -3094,7 +3198,7 @@ msgstr "Cesión de conocimientos (know-how)"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__write_uid
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__write_uid
@@ -3107,7 +3211,7 @@ msgstr "Última actualización por"
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__write_date
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__write_date
@@ -3206,12 +3310,12 @@ msgid "Loans from international organizations"
 msgstr "Préstamos de organismos internacionales"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__lock_tax_period
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__lock_tax_period
 msgid "Lock Tax Period Through Month End"
 msgstr "Bloquear período fiscal hasta fin de mes"
 
 #. module: l10n_do_dgii_reports
-#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_it1_file_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid "Locks the tax period across the Tax Filing Unit through month end."
 msgstr ""
 "Bloquea el período fiscal en toda la Unidad de Declaración Fiscal hasta fin "
@@ -3241,9 +3345,9 @@ msgid "Mark Declaration as Filed"
 msgstr "Marcar declaración como presentada"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_it1_file_wizard__mode__file
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration_file_wizard__mode__file
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
-#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_it1_file_wizard_form
 msgid "Mark as Filed"
 msgstr "Marcar como presentada"
 
@@ -3293,7 +3397,7 @@ msgid "Missing branch access"
 msgstr "Falta acceso a sucursal"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__mode
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__mode
 msgid "Mode"
 msgstr "Modo"
 
@@ -3341,6 +3445,18 @@ msgid "NCF Record"
 msgstr "Registro de NCF"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"Negative taxable base detected (%(boxes)s). The DGII IT-1 Excel workbook "
+"applies ABS to negative bases; verify sign treatment in the Oficina Virtual "
+"before filing."
+msgstr ""
+"Se detectó una base imponible negativa (%(boxes)s). La plantilla de Excel "
+"del IT-1 de la DGII aplica ABS a las bases negativas; verifica el signo en "
+"la Oficina Virtual antes de declarar."
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__activity_date_deadline
 msgid "Next Activity Deadline"
 msgstr "Fecha límite de próxima actividad"
@@ -3359,6 +3475,24 @@ msgstr "Tipo de próxima actividad"
 #: model_terms:ir.actions.act_window,help:l10n_do_dgii_reports.action_dgii_declarations
 msgid "No declarations generated yet"
 msgstr "Aún no se han generado declaraciones"
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid ""
+"No detail rows require a TXT file. Enter the 13-field Consumer Summary "
+"directly in the Oficina Virtual."
+msgstr ""
+"No hay filas de detalle que requieran un archivo TXT. Ingresa el Resumen de "
+"Consumo de 13 campos directamente en la Oficina Virtual."
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid ""
+"No detail rows require a TXT file. Submit the zero-operation filing directly "
+"in the Oficina Virtual."
+msgstr ""
+"No hay filas de detalle que requieran un archivo TXT. Presenta la "
+"declaración sin operaciones directamente en la Oficina Virtual."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
@@ -3608,12 +3742,42 @@ msgid "PROVISIONAL: DGII Payment Date Not Yet Recorded"
 msgstr "PROVISIONAL: Fecha de pago a la DGII aún no registrada"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Paid service bill %(bill)s from individual %(partner)s has ITBIS withheld "
+"but no ISR withholding type."
+msgstr ""
+"La factura de servicio pagada %(bill)s de la persona física %(partner)s "
+"tiene ITBIS retenido pero ningún tipo de retención de ISR."
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__remitted_on
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__remitted_on
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__remitted_on
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_withholding_summary__remitted_on
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "Paid to DGII On"
 msgstr "Pagado a la DGII el"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Paper %(note)s on %(bill)s cannot modify electronic voucher %(origin)s. Use "
+"%(target)s instead."
+msgstr ""
+"La %(note)s en papel de %(bill)s no puede modificar el comprobante "
+"electrónico %(origin)s. Usa %(target)s en su lugar."
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Paper %(note)s on %(inv)s cannot modify electronic voucher %(origin)s. Use "
+"%(target)s instead."
+msgstr ""
+"La %(note)s en papel de %(inv)s no puede modificar el comprobante "
+"electrónico %(origin)s. Usa %(target)s en su lugar."
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__account_move__l10n_do_609_service_detail__83
@@ -3789,6 +3953,11 @@ msgid "RNC/Cédula:"
 msgstr "RNC/Cédula:"
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_return_line__ratio_value
+msgid "Ratio Value"
+msgstr "Valor del coeficiente"
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__state__ready
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d606_state__ready
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d607_state__ready
@@ -3820,7 +3989,7 @@ msgstr "Cantidad de comprobantes"
 #. module: l10n_do_dgii_reports
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
-#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_it1_file_wizard__mode__remittance
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration_file_wizard__mode__remittance
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Record Payment to DGII"
 msgstr "Registrar pago a la DGII"
@@ -3951,7 +4120,7 @@ msgid "Sales (607) Lines"
 msgstr "Líneas de Ventas (607)"
 
 #. module: l10n_do_dgii_reports
-#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_it1_file_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid "Save Payment Date"
 msgstr "Guardar fecha de pago"
 
@@ -4220,7 +4389,15 @@ msgid "Supplier Name"
 msgstr "Nombre del proveedor"
 
 #. module: l10n_do_dgii_reports
-#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_it1_file_wizard__evidence_file
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid "Supplier Name on %(bill)s was normalized to '%(value)s' for Format 609."
+msgstr ""
+"Se normalizó el nombre del proveedor en %(bill)s a '%(value)s' para el "
+"Formato 609."
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__evidence_file
 msgid "Supporting Document"
 msgstr "Documento de soporte"
 
@@ -4240,11 +4417,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
 msgid ""
-"Tax %(tax)s on %(move)s has no DGII tax classification or tag. Configure it "
-"before filing IT-1."
+"Tax %(tax)s on %(move)s has no e-CF invoicing indicator or concept tax tags. "
+"Configure it before filing IT-1."
 msgstr ""
-"El impuesto %(tax)s en %(move)s no tiene clasificación ni etiqueta DGII. "
-"Configúralo antes de presentar el IT-1."
+"El impuesto %(tax)s en %(move)s no tiene indicador de facturación e-CF ni "
+"etiquetas conceptuales de impuesto. Configúralo antes de presentar el IT-1."
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__company_id
@@ -4393,7 +4570,7 @@ msgid "Untaxed Amount"
 msgstr "Monto sin impuestos"
 
 #. module: l10n_do_dgii_reports
-#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_it1_file_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid ""
 "Upgrades supplier withholding certificates from Provisional to official "
 "Carta de Retención."
@@ -4467,6 +4644,16 @@ msgid "Voided Numbers (608) Lines"
 msgstr "Líneas de Números anulados (608)"
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"Withheld ISR of %(amount).2f maps to IR-17 Box %(box)s (%(label)s), which "
+"does not exist on the %(period)s IR-17 form."
+msgstr ""
+"El ISR retenido de %(amount).2f corresponde a la casilla %(box)s del IR-17 "
+"(%(label)s), que no existe en el formulario IR-17 de %(period)s."
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "Withholding Agent (Tax Filing Unit)"
 msgstr "Agente de retención (Unidad de Declaración Fiscal)"
@@ -4482,6 +4669,33 @@ msgstr "Fecha de retención"
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Withholding Summary"
 msgstr "Resumen de retenciones"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"Withholding on %(bill)s routes to IR-17 Box 24 (30%% remittance over RD$ "
+"1,000,000,000.00) with a base of %(base).2f. Confirm eligibility before "
+"filing."
+msgstr ""
+"La retención en %(bill)s va a la casilla 24 del IR-17 (remesa del 30%% mayor "
+"a RD$ 1,000,000,000.00) con una base de %(base).2f. Confirma si aplica antes "
+"de declarar."
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"Withholding tax %(tax)s on %(doc)s has no recognized DGII withholding tag. "
+"Add the matching concept tax tag to the tax before filing; for already-"
+"posted entries, reset to draft, remove and re-add the tax on the line, and "
+"repost."
+msgstr ""
+"El impuesto de retención %(tax)s en %(doc)s no tiene ninguna etiqueta de "
+"retención de la DGII reconocida. Agrega al impuesto la etiqueta conceptual "
+"correspondiente antes de presentar; en asientos ya publicados, restablece a "
+"borrador, quita y vuelve a agregar el impuesto en la línea y vuelve a "
+"publicar."
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__account_move__l10n_do_609_service_type__2
