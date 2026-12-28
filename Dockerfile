@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Odoo 20 Community for the Dominican Republic: l10n_do_fiscal, l10n_do_dgii_reports, l10n_do_pos, and l10n_do_pos_self_order.
-# l10n_do_fiscal_reports needs Enterprise's l10n_do_reports, so this Community image excludes it.
+# l10n_do_dgii_reports_enterprise needs Enterprise's l10n_do_reports, so this Community image excludes it.
 #
 # Configuration: https://github.com/indexa-labs/dockerdoo#configuration
 
