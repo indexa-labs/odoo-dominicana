@@ -1,10 +1,9 @@
 from odoo import api, fields, models
+from odoo.addons.l10n_do_fiscal.tools.payment_forms import resolve_payment_form, to_606_code
 from odoo.addons.l10n_do_reports.models.account_journal_report import ISR_WITHHELD_TAGS, ITBIS_WITHHELD_TAGS
+from odoo.exceptions import UserError
 from odoo.tools import float_repr
 
-# 606 payment types of the journals' DGII payment forms; gift vouchers and other forms have none.
-PAYMENT_TYPES = {"cash": "1", "bank": "2", "card": "3", "swap": "5"}
-CREDIT_PURCHASE, CREDIT_NOTE, MIXED = "4", "6", "7"
 FOREIGN_VOUCHER_CODES = ("17", "47")
 FOREIGN_VOUCHER_PREFIXES = ("B17", "E47")
 
@@ -12,15 +11,62 @@ FOREIGN_VOUCHER_PREFIXES = ("B17", "E47")
 class JournalReportCustomHandler(models.AbstractModel):
     _inherit = "account.journal.report.handler"
 
+    @api.model
+    def _l10n_do_check_606_tax_unit(self, company, date_from, date_to):
+        """Refuse partial-RNC Format 606 exports when a tax unit has branch purchase bills in the period."""
+        anchor_id = company._l10n_do_tax_unit_anchor_id()
+        if company.id != anchor_id:
+            raise UserError(
+                self.env._(
+                    "Export Format 606 from the tax filing unit company %(anchor)s instead of a branch.",
+                    anchor=company._l10n_do_tax_unit_anchor_name(),
+                )
+            )
+        other_ids = [cid for cid in company._l10n_do_tax_unit_company_ids(include_archived=True) if cid != anchor_id]
+        if not other_ids:
+            return
+        branch_moves = (
+            self.env["account.move"]
+            .sudo()
+            .search(
+                [
+                    ("company_id", "in", other_ids),
+                    ("move_type", "in", ("in_invoice", "in_refund")),
+                    ("state", "=", "posted"),
+                    ("date", ">=", date_from),
+                    ("date", "<=", date_to),
+                ]
+            )
+        )
+        if branch_moves:
+            affected_ids = sorted(set(branch_moves.mapped("company_id").ids))
+            branch_names = [
+                row["name"]
+                for row in self.env["res.company"]
+                .sudo()
+                .with_context(active_test=False)
+                .browse(affected_ids)
+                .read(["name"])
+                if row.get("name")
+            ]
+            raise UserError(
+                self.env._(
+                    "Format 606 cannot consolidate branch bills in this Enterprise bridge. "
+                    "Branches with posted purchase bills in this period: %(branches)s.",
+                    branches=", ".join(branch_names),
+                )
+            )
+
     def l10n_do_export_606_to_txt(self, options):
         period = tuple(fields.Date.to_date(options["date"][key]) for key in ("date_from", "date_to"))
+        self._l10n_do_check_606_tax_unit(self.env.company, period[0], period[1])
         handler = self.with_context(l10n_do_606_period=period)
         return super(JournalReportCustomHandler, handler).l10n_do_export_606_to_txt(options)
 
     @api.model
     def _l10n_do_is_foreign_payment_voucher(self, move):
-        """Return True for posted non-reversed B17/E47 foreign-payment purchase vouchers."""
-        if move.move_type != "in_invoice" or move.state != "posted":
+        """Return True for posted non-reversed, non-voided B17/E47 foreign-payment purchase vouchers."""
+        if move.move_type != "in_invoice" or move.state != "posted" or move.l10n_do_fiscal_ncf_state == "annulled":
             return False
         ncf = (move._l10n_do_get_ncf() or "").strip().upper()
         if not ncf:
@@ -100,11 +146,21 @@ class JournalReportCustomHandler(models.AbstractModel):
         if "l10n_do_606_period" not in self.env.context:
             return super()._l10n_do_get_606_rows(moves)
         date_from, date_to = self.env.context["l10n_do_606_period"]
+        self._l10n_do_check_606_tax_unit(self.env.company, date_from, date_to)
         withholdings = self._l10n_do_606_payment_withholdings(date_from, date_to)
         moves |= self.env["account.move"].browse(list(withholdings)).filtered(lambda bill: bill.date < date_from)
+        moves = moves.filtered(lambda move: move.l10n_do_fiscal_ncf_state != "annulled")
 
         domestic = moves.filtered(lambda move: move.partner_id.country_code == "DO")
         foreign_vouchers = moves.filtered(self._l10n_do_is_eligible_foreign_bill)
+
+        missing_purchase_type = (domestic | foreign_vouchers).filtered(lambda move: not move.l10n_do_purchase_type)
+        if missing_purchase_type:
+            lines = "\n".join(
+                self.env._("%s: choose its DGII purchase category before exporting Format 606.", move.display_name)
+                for move in missing_purchase_type
+            )
+            raise UserError(self.env._("The following entries cannot be reported on the 606:\n%s", lines))
 
         handler = self.with_context(l10n_do_606_withholdings=withholdings)
         domestic_rows = super(JournalReportCustomHandler, handler)._l10n_do_get_606_rows(domestic) if domestic else []
@@ -178,7 +234,11 @@ class JournalReportCustomHandler(models.AbstractModel):
             for counterpart in payment.line_ids.filtered("balance"):
                 for partial in counterpart.matched_debit_ids | counterpart.matched_credit_ids:
                     bill = (partial.debit_move_id + partial.credit_move_id - counterpart).move_id
-                    if bill.move_type != "in_invoice" or self._l10n_do_is_foreign_payment_voucher(bill):
+                    if (
+                        bill.move_type != "in_invoice"
+                        or bill.l10n_do_fiscal_ncf_state == "annulled"
+                        or self._l10n_do_is_foreign_payment_voucher(bill)
+                    ):
                         continue
                     share = partial.amount / abs(counterpart.balance)
                     paid = withholdings.setdefault(
@@ -200,9 +260,10 @@ class JournalReportCustomHandler(models.AbstractModel):
             if counterpart.date > date_to or counterpart.is_withhold_entry():
                 continue
             if counterpart.is_purchase_document():
-                types.add(CREDIT_NOTE)
+                types.add(to_606_code("credit_note"))
             else:
-                types.add(PAYMENT_TYPES.get(counterpart.journal_id.l10n_do_payment_form, ""))
+                source = line.payment_id or line.statement_line_id or counterpart
+                types.add(to_606_code(resolve_payment_form(source)))
         if not types:
-            return self._l10n_do_zfill_optional(CREDIT_PURCHASE)
-        return self._l10n_do_zfill_optional(MIXED if len(types) > 1 else types.pop())
+            return to_606_code("credit")
+        return to_606_code("mixed") if len(types) > 1 else types.pop()
