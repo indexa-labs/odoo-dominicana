@@ -7,7 +7,7 @@ Puedes usar este repositorio por su cuenta, sin cuenta de ningún proveedor exte
 
 | Módulo | Qué hace | Se instala automáticamente |
 | --- | --- | --- |
-| `l10n_do_fiscal` | Clasificaciones de impuestos DGII, consulta de RNC y cédula, autorizaciones de NCF serie B (`B01`–`B17`), fecha de solo e-CF y contingencia, diarios de pago por defecto y consolidación de Unidad de Declaración Fiscal. | Con `l10n_do` |
+| `l10n_do_fiscal` | Reglas y etiquetas conceptuales de impuestos DGII, consulta de RNC y cédula, autorizaciones de NCF serie B (`B01`–`B17`), fecha de solo e-CF y contingencia, diarios de pago por defecto y consolidación de Unidad de Declaración Fiscal. | Con `l10n_do` |
 | `l10n_do_dgii_reports` | Panel mensual de cumplimiento DGII (IR-17, 606, 607, 608, 609, Anexo A, IT-1), anexo R9C de tratados, CSV IR-6 y constancias de retención (`Carta de Retención`). | Con `l10n_do_fiscal` |
 | `l10n_do_pos` | Elige la serie fiscal por caja del punto de venta, factura cada venta y asigna NCF serie B en línea al cobrar y en devoluciones. | Con `l10n_do_fiscal` y `point_of_sale` |
 | `l10n_do_pos_self_order` | Factura las ventas del quiosco de Odoo como Factura de Consumo e imprime el NCF en el ticket. | Con `l10n_do_pos` y `pos_self_order` |

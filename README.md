@@ -7,7 +7,7 @@ Use this repository on its own with no external e-invoicing provider account for
 
 | Add-on | Purpose | Auto-install |
 | --- | --- | --- |
-| `l10n_do_fiscal` | Dominican tax classifications, RNC/cédula lookup, B-series NCF authorizations (`B01`–`B17`), e-CF only date and contingency rules, default payment journals, and Tax Filing Unit consolidation. | With `l10n_do` |
+| `l10n_do_fiscal` | Dominican tax rules and concept tags, RNC/cédula lookup, B-series NCF authorizations (`B01`–`B17`), e-CF only date and contingency rules, default payment journals, and Tax Filing Unit consolidation. | With `l10n_do` |
 | `l10n_do_dgii_reports` | Monthly DGII Compliance Cockpit (IR-17, 606, 607, 608, 609, Anexo A, IT-1), R9C treaty reporting, IR-6 CSV, and withholding certificates (`Carta de Retención`). | With `l10n_do_fiscal` |
 | `l10n_do_pos` | Selects the fiscal series per POS register, invoices every POS sale, and assigns B-series NCFs online at checkout and on returns. | With `l10n_do_fiscal` and `point_of_sale` |
 | `l10n_do_pos_self_order` | Invoices Odoo self-order kiosk sales as Factura de Consumo and prints the NCF on the kiosk ticket. | With `l10n_do_pos` and `pos_self_order` |
