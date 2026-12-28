@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_anexo_a" model="account.report">
+        <field name="name">Anexo A - Declaración Jurada de ITBIS</field>
+        <field name="sequence" eval="10"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="column_ids">
+            <record id="report_anexo_a_col_balance" model="account.report.column">
+                <field name="name">Balance</field>
+                <field name="expression_label">balance</field>
+                <field name="figure_type">monetary</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <!-- Section II: Operations by NCF Type -->
+            <record id="anexo_a_sec_ii" model="account.report.line">
+                <field name="name">II. Operaciones Reportadas por Tipo de NCF</field>
+                <field name="sequence" eval="100"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_01" model="account.report.line">
+                        <field name="name">1. Comprobantes Válido para Crédito Fiscal (01 y 31)</field>
+                        <field name="code">ANEXO_A_01</field>
+                        <field name="sequence" eval="101"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_01_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_01_31</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_02" model="account.report.line">
+                        <field name="name">2. Comprobantes Consumo (02 y 32)</field>
+                        <field name="code">ANEXO_A_02</field>
+                        <field name="sequence" eval="102"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_02_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_02_32</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_03" model="account.report.line">
+                        <field name="name">3. Comprobantes Nota de Débito (03 y 33)</field>
+                        <field name="code">ANEXO_A_03</field>
+                        <field name="sequence" eval="103"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_03_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_03_33</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_04" model="account.report.line">
+                        <field name="name">4. Comprobantes Nota de Crédito (04 y 34)</field>
+                        <field name="code">ANEXO_A_04</field>
+                        <field name="sequence" eval="104"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_04_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_04_34</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_05" model="account.report.line">
+                        <field name="name">5. Comprobantes Registro Único de Ingresos (12)</field>
+                        <field name="code">ANEXO_A_05</field>
+                        <field name="sequence" eval="105"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_05_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_12</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_06" model="account.report.line">
+                        <field name="name">6. Comprobantes Regímenes Especiales (14 y 44)</field>
+                        <field name="code">ANEXO_A_06</field>
+                        <field name="sequence" eval="106"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_06_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_14_44</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_07" model="account.report.line">
+                        <field name="name">7. Comprobantes Gubernamentales (15 y 45)</field>
+                        <field name="code">ANEXO_A_07</field>
+                        <field name="sequence" eval="107"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_07_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_15_45</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_08" model="account.report.line">
+                        <field name="name">8. Comprobantes para Exportaciones (16 y 46)</field>
+                        <field name="code">ANEXO_A_08</field>
+                        <field name="sequence" eval="108"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_08_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_ncf_16_46</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_09" model="account.report.line">
+                        <field name="name">9. Otras Operaciones (Positivas)</field>
+                        <field name="code">ANEXO_A_09</field>
+                        <field name="sequence" eval="109"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_09_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_other_positive</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_10" model="account.report.line">
+                        <field name="name">10. Otras Operaciones (Negativas)</field>
+                        <field name="code">ANEXO_A_10</field>
+                        <field name="sequence" eval="110"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_11" model="account.report.line">
+                        <field name="name">11. Total Operaciones (1+2+3-4+5+6+7+8+9-10)</field>
+                        <field name="code">ANEXO_A_11</field>
+                        <field name="sequence" eval="111"/>
+                        <field name="aggregation_formula">ANEXO_A_01.balance + ANEXO_A_02.balance + ANEXO_A_03.balance - ANEXO_A_04.balance + ANEXO_A_05.balance + ANEXO_A_06.balance + ANEXO_A_07.balance + ANEXO_A_08.balance + ANEXO_A_09.balance - ANEXO_A_10.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section III: Operations by Payment Form -->
+            <record id="anexo_a_sec_iii" model="account.report.line">
+                <field name="name">III. Operaciones por Tipo de Venta</field>
+                <field name="sequence" eval="200"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_12" model="account.report.line">
+                        <field name="name">12. Efectivo</field>
+                        <field name="code">ANEXO_A_12</field>
+                        <field name="sequence" eval="201"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_12_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">cash</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_13" model="account.report.line">
+                        <field name="name">13. Cheque / Transferencia</field>
+                        <field name="code">ANEXO_A_13</field>
+                        <field name="sequence" eval="202"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_13_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">bank</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_14" model="account.report.line">
+                        <field name="name">14. Tarjeta Débito / Crédito</field>
+                        <field name="code">ANEXO_A_14</field>
+                        <field name="sequence" eval="203"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_14_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">card</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_15" model="account.report.line">
+                        <field name="name">15. A Crédito</field>
+                        <field name="code">ANEXO_A_15</field>
+                        <field name="sequence" eval="204"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_15_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">credit</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_16" model="account.report.line">
+                        <field name="name">16. Bonos o Certificado de Regalo</field>
+                        <field name="code">ANEXO_A_16</field>
+                        <field name="sequence" eval="205"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_16_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">gift</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_17" model="account.report.line">
+                        <field name="name">17. Permutas</field>
+                        <field name="code">ANEXO_A_17</field>
+                        <field name="sequence" eval="206"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_17_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">barter</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_18" model="account.report.line">
+                        <field name="name">18. Otras Formas de Venta</field>
+                        <field name="code">ANEXO_A_18</field>
+                        <field name="sequence" eval="207"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_18_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_pay_bucket</field>
+                                <field name="subformula">other</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_19" model="account.report.line">
+                        <field name="name">19. Total Operaciones por Tipo de Venta (12+13+14+15+16+17+18)</field>
+                        <field name="code">ANEXO_A_19</field>
+                        <field name="sequence" eval="208"/>
+                        <field name="aggregation_formula">ANEXO_A_12.balance + ANEXO_A_13.balance + ANEXO_A_14.balance + ANEXO_A_15.balance + ANEXO_A_16.balance + ANEXO_A_17.balance + ANEXO_A_18.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section IV: Operations by Income Type -->
+            <record id="anexo_a_sec_iv" model="account.report.line">
+                <field name="name">IV. Operaciones por Tipo de Ingreso</field>
+                <field name="sequence" eval="300"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_20" model="account.report.line">
+                        <field name="name">20. Ingresos por Operaciones (No Financieros)</field>
+                        <field name="code">ANEXO_A_20</field>
+                        <field name="sequence" eval="301"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_20_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_income_bucket</field>
+                                <field name="subformula">01</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_21" model="account.report.line">
+                        <field name="name">21. Ingresos Financieros</field>
+                        <field name="code">ANEXO_A_21</field>
+                        <field name="sequence" eval="302"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_21_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_income_bucket</field>
+                                <field name="subformula">02</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_22" model="account.report.line">
+                        <field name="name">22. Ingresos Extraordinarios</field>
+                        <field name="code">ANEXO_A_22</field>
+                        <field name="sequence" eval="303"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_22_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_income_bucket</field>
+                                <field name="subformula">03</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_23" model="account.report.line">
+                        <field name="name">23. Ingresos por Arrendamientos</field>
+                        <field name="code">ANEXO_A_23</field>
+                        <field name="sequence" eval="304"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_23_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_income_bucket</field>
+                                <field name="subformula">04</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_24" model="account.report.line">
+                        <field name="name">24. Ingresos por Ventas de Activos Depreciables</field>
+                        <field name="code">ANEXO_A_24</field>
+                        <field name="sequence" eval="305"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_24_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_income_bucket</field>
+                                <field name="subformula">05</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_25" model="account.report.line">
+                        <field name="name">25. Otros Ingresos</field>
+                        <field name="code">ANEXO_A_25</field>
+                        <field name="sequence" eval="306"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_25_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_income_bucket</field>
+                                <field name="subformula">06</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_26" model="account.report.line">
+                        <field name="name">26. Total por Tipo de Ingreso (20+21+22+23+24+25)</field>
+                        <field name="code">ANEXO_A_26</field>
+                        <field name="sequence" eval="307"/>
+                        <field name="aggregation_formula">ANEXO_A_20.balance + ANEXO_A_21.balance + ANEXO_A_22.balance + ANEXO_A_23.balance + ANEXO_A_24.balance + ANEXO_A_25.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section V: Pagos Computables por Retenciones/Percepcion -->
+            <record id="anexo_a_sec_v" model="account.report.line">
+                <field name="name">V. Pagos Computables por Retenciones / Percepción</field>
+                <field name="sequence" eval="400"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_27" model="account.report.line">
+                        <field name="name">27. Pagos Computables por Retenciones (Norma No. 08-04)</field>
+                        <field name="code">ANEXO_A_27</field>
+                        <field name="sequence" eval="401"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_28" model="account.report.line">
+                        <field name="name">28. Pagos Computables por Ventas de Pasajes Aéreos (BSP-IATA)</field>
+                        <field name="code">ANEXO_A_28</field>
+                        <field name="sequence" eval="402"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_29" model="account.report.line">
+                        <field name="name">29. Pagos Computables por Otras Retenciones (Norma No. 02-05)</field>
+                        <field name="code">ANEXO_A_29</field>
+                        <field name="sequence" eval="403"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_29_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_itbis_withheld_others</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_30" model="account.report.line">
+                        <field name="name">30. Pagos Computables por Paquetes de Alojamiento y Ocupación</field>
+                        <field name="code">ANEXO_A_30</field>
+                        <field name="sequence" eval="404"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_31" model="account.report.line">
+                        <field name="name">31. Crédito por Retención Realizada por Entidades del Estado</field>
+                        <field name="code">ANEXO_A_31</field>
+                        <field name="sequence" eval="405"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_31_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_itbis_withheld_state</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_32" model="account.report.line">
+                        <field name="name">32. Pagos Computables por ITBIS Percibido</field>
+                        <field name="code">ANEXO_A_32</field>
+                        <field name="sequence" eval="406"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_33" model="account.report.line">
+                        <field name="name">33. Total Pagos Computables por Retenciones/Percepción (27+28+29+30+31+32)</field>
+                        <field name="code">ANEXO_A_33</field>
+                        <field name="sequence" eval="407"/>
+                        <field name="aggregation_formula">ANEXO_A_27.balance + ANEXO_A_28.balance + ANEXO_A_29.balance + ANEXO_A_30.balance + ANEXO_A_31.balance + ANEXO_A_32.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section VI: Operaciones de Constructoras -->
+            <record id="anexo_a_sec_vi" model="account.report.line">
+                <field name="name">VI. Operaciones de Constructoras (Norma 07-07)</field>
+                <field name="sequence" eval="500"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_34" model="account.report.line">
+                        <field name="name">34. Dirección Técnica (Art. 4 Norma 07-07)</field>
+                        <field name="code">ANEXO_A_34</field>
+                        <field name="sequence" eval="501"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_35" model="account.report.line">
+                        <field name="name">35. Contrato de Administración (Art. 4 Párrafo I, Norma 07-07)</field>
+                        <field name="code">ANEXO_A_35</field>
+                        <field name="sequence" eval="502"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_36" model="account.report.line">
+                        <field name="name">36. Asesorías / Honorarios</field>
+                        <field name="code">ANEXO_A_36</field>
+                        <field name="sequence" eval="503"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_37" model="account.report.line">
+                        <field name="name">37. Total Operaciones Constructoras (34+35+36)</field>
+                        <field name="code">ANEXO_A_37</field>
+                        <field name="sequence" eval="504"/>
+                        <field name="aggregation_formula">ANEXO_A_34.balance + ANEXO_A_35.balance + ANEXO_A_36.balance</field>
+                    </record>
+                    <record id="anexo_a_38" model="account.report.line">
+                        <field name="name">38. Operaciones No Sujetas a ITBIS por Servicios de Construcción</field>
+                        <field name="code">ANEXO_A_38</field>
+                        <field name="sequence" eval="505"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section VII: Operaciones de Comisionistas -->
+            <record id="anexo_a_sec_vii" model="account.report.line">
+                <field name="name">VII. Operaciones de Comisionistas</field>
+                <field name="sequence" eval="600"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_39" model="account.report.line">
+                        <field name="name">39. Ventas de Bienes por Comisión</field>
+                        <field name="code">ANEXO_A_39</field>
+                        <field name="sequence" eval="601"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_40" model="account.report.line">
+                        <field name="name">40. Ventas de Servicios en Nombre de Terceros</field>
+                        <field name="code">ANEXO_A_40</field>
+                        <field name="sequence" eval="602"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_41" model="account.report.line">
+                        <field name="name">41. Total Operaciones Comisionistas (39+40)</field>
+                        <field name="code">ANEXO_A_41</field>
+                        <field name="sequence" eval="603"/>
+                        <field name="aggregation_formula">ANEXO_A_39.balance + ANEXO_A_40.balance</field>
+                    </record>
+                    <record id="anexo_a_42" model="account.report.line">
+                        <field name="name">42. Operaciones No Sujetas a ITBIS por Comisiones</field>
+                        <field name="code">ANEXO_A_42</field>
+                        <field name="sequence" eval="604"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section VIII: Datos Informativos -->
+            <record id="anexo_a_sec_viii" model="account.report.line">
+                <field name="name">VIII. Datos Informativos</field>
+                <field name="sequence" eval="700"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_43" model="account.report.line">
+                        <field name="name">43. Total Notas de Crédito Emitidas con Más de 30 Días (Art. 338 CT)</field>
+                        <field name="code">ANEXO_A_43</field>
+                        <field name="sequence" eval="701"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_43_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_art338_over_30_days</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_44" model="account.report.line">
+                        <field name="name">44. Total Facturas en Comprobantes para Regímenes Especiales (606)</field>
+                        <field name="code">ANEXO_A_44</field>
+                        <field name="sequence" eval="702"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_44_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_606_special_regimes</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Section IX: ITBIS Pagado -->
+            <record id="anexo_a_sec_ix" model="account.report.line">
+                <field name="name">IX. ITBIS Pagado</field>
+                <field name="sequence" eval="800"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="anexo_a_45" model="account.report.line">
+                        <field name="name">45. No Deducible en Operaciones de Productores Exentos</field>
+                        <field name="code">ANEXO_A_45</field>
+                        <field name="sequence" eval="801"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_46" model="account.report.line">
+                        <field name="name">46. No Deducible a Incluir en Activos (Categoría I)</field>
+                        <field name="code">ANEXO_A_46</field>
+                        <field name="sequence" eval="802"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_47" model="account.report.line">
+                        <field name="name">47. Otros ITBIS Pagados No Deducibles</field>
+                        <field name="code">ANEXO_A_47</field>
+                        <field name="sequence" eval="803"/>
+                        <field name="tax_tags_formula">tax.itbis.cost.purchase</field>
+                    </record>
+                    <record id="anexo_a_48" model="account.report.line">
+                        <field name="name">48. Total ITBIS No Deducible (45+46+47)</field>
+                        <field name="code">ANEXO_A_48</field>
+                        <field name="sequence" eval="804"/>
+                        <field name="aggregation_formula">ANEXO_A_45.balance + ANEXO_A_46.balance + ANEXO_A_47.balance</field>
+                    </record>
+                    <record id="anexo_a_49" model="account.report.line">
+                        <field name="name">49. Deducible en Producción/Venta de Bienes Exportados</field>
+                        <field name="code">ANEXO_A_49</field>
+                        <field name="sequence" eval="805"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="anexo_a_50" model="account.report.line">
+                        <field name="name">50. Deducible en Producción/Venta de Bienes Gravados</field>
+                        <field name="code">ANEXO_A_50</field>
+                        <field name="sequence" eval="806"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_50_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_itbis_deductible</field>
+                                <field name="subformula">goods</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_51" model="account.report.line">
+                        <field name="name">51. Deducible en Prestación de Servicios Gravados</field>
+                        <field name="code">ANEXO_A_51</field>
+                        <field name="sequence" eval="807"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_51_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_itbis_deductible</field>
+                                <field name="subformula">services</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_52" model="account.report.line">
+                        <field name="name">52. Total ITBIS Deducible No Sujeto a Proporcionalidad (49+50+51)</field>
+                        <field name="code">ANEXO_A_52</field>
+                        <field name="sequence" eval="808"/>
+                        <field name="aggregation_formula">ANEXO_A_49.balance + ANEXO_A_50.balance + ANEXO_A_51.balance</field>
+                    </record>
+                    <record id="anexo_a_53" model="account.report.line">
+                        <field name="name">53. ITBIS Sujeto a Proporcionalidad (Art. 349 CT)</field>
+                        <field name="code">ANEXO_A_53</field>
+                        <field name="sequence" eval="809"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_53_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_prop_amount</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_54" model="account.report.line">
+                        <field name="name">54. Coeficiente de Proporcionalidad</field>
+                        <field name="code">ANEXO_A_54</field>
+                        <field name="sequence" eval="810"/>
+                        <field name="expression_ids">
+                            <record id="anexo_a_54_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">anexo_a_prop_coeff</field>
+                                <field name="figure_type">percentage</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="anexo_a_55" model="account.report.line">
+                        <field name="name">55. ITBIS Admitido por Proporcionalidad (53 * 54)</field>
+                        <field name="code">ANEXO_A_55</field>
+                        <field name="sequence" eval="811"/>
+                        <field name="aggregation_formula">ANEXO_A_53.balance * ANEXO_A_54.balance</field>
+                    </record>
+                    <record id="anexo_a_56" model="account.report.line">
+                        <field name="name">56. Total ITBIS Deducible (52+55)</field>
+                        <field name="code">ANEXO_A_56</field>
+                        <field name="sequence" eval="812"/>
+                        <field name="aggregation_formula">ANEXO_A_52.balance + ANEXO_A_55.balance</field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+</odoo>

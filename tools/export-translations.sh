@@ -13,7 +13,7 @@ if [[ "${1:-}" == "--check" ]]; then
   check=true
   shift
 fi
-all_modules=(l10n_do_fiscal l10n_do_pos l10n_do_pos_self_order)
+all_modules=(l10n_do_fiscal l10n_do_dgii_reports l10n_do_pos l10n_do_pos_self_order)
 modules=("${@:-${all_modules[@]}}")
 compose=(docker compose --project-directory . -f tools/odoo-20/compose-test.yaml -p "odoo-dominicana-i18n-$$")
 work="$(mktemp -d)"

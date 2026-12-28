@@ -1,0 +1,480 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_r9c" model="account.report">
+        <field name="name">Anexo R9C - Convenios Internacionales</field>
+        <field name="sequence" eval="20"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="column_ids">
+            <record id="report_r9c_col_balance" model="account.report.column">
+                <field name="name">Balance</field>
+                <field name="expression_label">balance</field>
+                <field name="figure_type">monetary</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <!-- Reino de España (Boxes 1..17) -->
+            <record id="r9c_sec_es" model="account.report.line">
+                <field name="name">Reino de España</field>
+                <field name="sequence" eval="100"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="r9c_01" model="account.report.line">
+                        <field name="name">1. Rentas Inmobiliarias (España)</field>
+                        <field name="code">R9C_01</field>
+                        <field name="sequence" eval="101"/>
+                        <field name="expression_ids">
+                            <record id="r9c_01_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:01</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_02" model="account.report.line">
+                        <field name="name">2. Beneficios Empresariales (España)</field>
+                        <field name="code">R9C_02</field>
+                        <field name="sequence" eval="102"/>
+                        <field name="expression_ids">
+                            <record id="r9c_02_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:02</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_03" model="account.report.line">
+                        <field name="name">3. Transporte Marítimo y Aéreo (España)</field>
+                        <field name="code">R9C_03</field>
+                        <field name="sequence" eval="103"/>
+                        <field name="expression_ids">
+                            <record id="r9c_03_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:03</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_04" model="account.report.line">
+                        <field name="name">4. Dividendos (España)</field>
+                        <field name="code">R9C_04</field>
+                        <field name="sequence" eval="104"/>
+                        <field name="expression_ids">
+                            <record id="r9c_04_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:04</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_05" model="account.report.line">
+                        <field name="name">5. Intereses (España)</field>
+                        <field name="code">R9C_05</field>
+                        <field name="sequence" eval="105"/>
+                        <field name="expression_ids">
+                            <record id="r9c_05_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:05</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_06" model="account.report.line">
+                        <field name="name">6. Regalías (España)</field>
+                        <field name="code">R9C_06</field>
+                        <field name="sequence" eval="106"/>
+                        <field name="expression_ids">
+                            <record id="r9c_06_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:06</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_07" model="account.report.line">
+                        <field name="name">7. Servicios (España)</field>
+                        <field name="code">R9C_07</field>
+                        <field name="sequence" eval="107"/>
+                        <field name="expression_ids">
+                            <record id="r9c_07_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:07</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_08" model="account.report.line">
+                        <field name="name">8. Ganancia de Capital (España)</field>
+                        <field name="code">R9C_08</field>
+                        <field name="sequence" eval="108"/>
+                        <field name="expression_ids">
+                            <record id="r9c_08_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:08</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_09" model="account.report.line">
+                        <field name="name">9. Servicios Personales Dependientes (España)</field>
+                        <field name="code">R9C_09</field>
+                        <field name="sequence" eval="109"/>
+                        <field name="expression_ids">
+                            <record id="r9c_09_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:09</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_10" model="account.report.line">
+                        <field name="name">10. Servicios Profesionales Independientes (España)</field>
+                        <field name="code">R9C_10</field>
+                        <field name="sequence" eval="110"/>
+                        <field name="expression_ids">
+                            <record id="r9c_10_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:10</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_11" model="account.report.line">
+                        <field name="name">11. Directores / Consejeros (España)</field>
+                        <field name="code">R9C_11</field>
+                        <field name="sequence" eval="111"/>
+                        <field name="expression_ids">
+                            <record id="r9c_11_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:11</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_12" model="account.report.line">
+                        <field name="name">12. Artistas y Deportistas (España)</field>
+                        <field name="code">R9C_12</field>
+                        <field name="sequence" eval="112"/>
+                        <field name="expression_ids">
+                            <record id="r9c_12_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:12</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_13" model="account.report.line">
+                        <field name="name">13. Pensiones / Anualidades (España)</field>
+                        <field name="code">R9C_13</field>
+                        <field name="sequence" eval="113"/>
+                        <field name="expression_ids">
+                            <record id="r9c_13_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:13</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_14" model="account.report.line">
+                        <field name="name">14. Función Pública / Servicio Gubernamental (España)</field>
+                        <field name="code">R9C_14</field>
+                        <field name="sequence" eval="114"/>
+                        <field name="expression_ids">
+                            <record id="r9c_14_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:14</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_15" model="account.report.line">
+                        <field name="name">15. Estudiantes (España)</field>
+                        <field name="code">R9C_15</field>
+                        <field name="sequence" eval="115"/>
+                        <field name="expression_ids">
+                            <record id="r9c_15_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:15</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_16" model="account.report.line">
+                        <field name="name">16. Otras Rentas (España)</field>
+                        <field name="code">R9C_16</field>
+                        <field name="sequence" eval="116"/>
+                        <field name="expression_ids">
+                            <record id="r9c_16_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">es:16</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_17" model="account.report.line">
+                        <field name="name">17. Total Retenciones Reino de España (1..16)</field>
+                        <field name="code">R9C_17</field>
+                        <field name="sequence" eval="117"/>
+                        <field name="aggregation_formula">R9C_01.balance + R9C_02.balance + R9C_03.balance + R9C_04.balance + R9C_05.balance + R9C_06.balance + R9C_07.balance + R9C_08.balance + R9C_09.balance + R9C_10.balance + R9C_11.balance + R9C_12.balance + R9C_13.balance + R9C_14.balance + R9C_15.balance + R9C_16.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Canadá (Boxes 18..34) -->
+            <record id="r9c_sec_ca" model="account.report.line">
+                <field name="name">Canadá</field>
+                <field name="sequence" eval="200"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="r9c_18" model="account.report.line">
+                        <field name="name">18. Rentas Inmobiliarias (Canadá)</field>
+                        <field name="code">R9C_18</field>
+                        <field name="sequence" eval="201"/>
+                        <field name="expression_ids">
+                            <record id="r9c_18_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:18</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_19" model="account.report.line">
+                        <field name="name">19. Beneficios Empresariales (Canadá)</field>
+                        <field name="code">R9C_19</field>
+                        <field name="sequence" eval="202"/>
+                        <field name="expression_ids">
+                            <record id="r9c_19_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:19</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_20" model="account.report.line">
+                        <field name="name">20. Transporte Marítimo y Aéreo (Canadá)</field>
+                        <field name="code">R9C_20</field>
+                        <field name="sequence" eval="203"/>
+                        <field name="expression_ids">
+                            <record id="r9c_20_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:20</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_21" model="account.report.line">
+                        <field name="name">21. Dividendos (Canadá)</field>
+                        <field name="code">R9C_21</field>
+                        <field name="sequence" eval="204"/>
+                        <field name="expression_ids">
+                            <record id="r9c_21_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:21</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_22" model="account.report.line">
+                        <field name="name">22. Intereses (Canadá)</field>
+                        <field name="code">R9C_22</field>
+                        <field name="sequence" eval="205"/>
+                        <field name="expression_ids">
+                            <record id="r9c_22_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:22</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_23" model="account.report.line">
+                        <field name="name">23. Regalías (Canadá)</field>
+                        <field name="code">R9C_23</field>
+                        <field name="sequence" eval="206"/>
+                        <field name="expression_ids">
+                            <record id="r9c_23_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:23</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_24" model="account.report.line">
+                        <field name="name">24. Servicios (Canadá)</field>
+                        <field name="code">R9C_24</field>
+                        <field name="sequence" eval="207"/>
+                        <field name="expression_ids">
+                            <record id="r9c_24_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:24</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_25" model="account.report.line">
+                        <field name="name">25. Ganancia de Capital (Canadá)</field>
+                        <field name="code">R9C_25</field>
+                        <field name="sequence" eval="208"/>
+                        <field name="expression_ids">
+                            <record id="r9c_25_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:25</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_26" model="account.report.line">
+                        <field name="name">26. Servicios Personales Dependientes (Canadá)</field>
+                        <field name="code">R9C_26</field>
+                        <field name="sequence" eval="209"/>
+                        <field name="expression_ids">
+                            <record id="r9c_26_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:26</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_27" model="account.report.line">
+                        <field name="name">27. Servicios Profesionales Independientes (Canadá)</field>
+                        <field name="code">R9C_27</field>
+                        <field name="sequence" eval="210"/>
+                        <field name="expression_ids">
+                            <record id="r9c_27_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:27</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_28" model="account.report.line">
+                        <field name="name">28. Directores / Consejeros (Canadá)</field>
+                        <field name="code">R9C_28</field>
+                        <field name="sequence" eval="211"/>
+                        <field name="expression_ids">
+                            <record id="r9c_28_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:28</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_29" model="account.report.line">
+                        <field name="name">29. Artistas y Deportistas (Canadá)</field>
+                        <field name="code">R9C_29</field>
+                        <field name="sequence" eval="212"/>
+                        <field name="expression_ids">
+                            <record id="r9c_29_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:29</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_30" model="account.report.line">
+                        <field name="name">30. Pensiones / Anualidades (Canadá)</field>
+                        <field name="code">R9C_30</field>
+                        <field name="sequence" eval="213"/>
+                        <field name="expression_ids">
+                            <record id="r9c_30_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:30</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_31" model="account.report.line">
+                        <field name="name">31. Función Pública / Servicio Gubernamental (Canadá)</field>
+                        <field name="code">R9C_31</field>
+                        <field name="sequence" eval="214"/>
+                        <field name="expression_ids">
+                            <record id="r9c_31_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:31</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_32" model="account.report.line">
+                        <field name="name">32. Estudiantes (Canadá)</field>
+                        <field name="code">R9C_32</field>
+                        <field name="sequence" eval="215"/>
+                        <field name="expression_ids">
+                            <record id="r9c_32_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:32</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_33" model="account.report.line">
+                        <field name="name">33. Otras Rentas (Canadá)</field>
+                        <field name="code">R9C_33</field>
+                        <field name="sequence" eval="216"/>
+                        <field name="expression_ids">
+                            <record id="r9c_33_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">r9c_box_amount</field>
+                                <field name="subformula">ca:33</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="r9c_34" model="account.report.line">
+                        <field name="name">34. Total Retenciones Canadá (18..33)</field>
+                        <field name="code">R9C_34</field>
+                        <field name="sequence" eval="217"/>
+                        <field name="aggregation_formula">R9C_18.balance + R9C_19.balance + R9C_20.balance + R9C_21.balance + R9C_22.balance + R9C_23.balance + R9C_24.balance + R9C_25.balance + R9C_26.balance + R9C_27.balance + R9C_28.balance + R9C_29.balance + R9C_30.balance + R9C_31.balance + R9C_32.balance + R9C_33.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- Total Convenios (Box 35) -->
+            <record id="r9c_sec_total" model="account.report.line">
+                <field name="name">Total Convenios Internacionales</field>
+                <field name="sequence" eval="300"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="r9c_35" model="account.report.line">
+                        <field name="name">35. Total Retenciones Sujetas a Convenios (17+34)</field>
+                        <field name="code">R9C_35</field>
+                        <field name="sequence" eval="301"/>
+                        <field name="aggregation_formula">R9C_17.balance + R9C_34.balance</field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+</odoo>

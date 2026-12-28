@@ -1,0 +1,751 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- IR-17-2026 (July 2026 onward, 37 boxes) -->
+    <record id="report_ir17_2026_main" model="account.report">
+        <field name="name">IR-17 (Desde Julio 2026)</field>
+        <field name="sequence" eval="25"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="column_ids">
+            <record id="report_ir17_2026_col_balance" model="account.report.column">
+                <field name="name">Balance</field>
+                <field name="expression_label">balance</field>
+                <field name="figure_type">monetary</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <!-- II. Otras Retenciones (Boxes 1..25) -->
+            <record id="ir17_2026_sec_ii" model="account.report.line">
+                <field name="name">II. Otras Retenciones</field>
+                <field name="sequence" eval="100"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_01" model="account.report.line">
+                        <field name="name">1. Alquileres (15%)</field>
+                        <field name="code">IR17_01</field>
+                        <field name="sequence" eval="101"/>
+                        <field name="expression_ids">
+                            <record id="ir17_01_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">01</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_02" model="account.report.line">
+                        <field name="name">2. Honorarios por Servicios Independientes (15%)</field>
+                        <field name="code">IR17_02</field>
+                        <field name="sequence" eval="102"/>
+                        <field name="expression_ids">
+                            <record id="ir17_02_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">02</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_03" model="account.report.line">
+                        <field name="name">3. Premios (Ley 253-12) (25%)</field>
+                        <field name="code">IR17_03</field>
+                        <field name="sequence" eval="103"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_04" model="account.report.line">
+                        <field name="name">4. Transferencia de Título y Propiedades (2%)</field>
+                        <field name="code">IR17_04</field>
+                        <field name="sequence" eval="104"/>
+                        <field name="expression_ids">
+                            <record id="ir17_04_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">04</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_05" model="account.report.line">
+                        <field name="name">5. Dividendos (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_05</field>
+                        <field name="sequence" eval="105"/>
+                        <field name="expression_ids">
+                            <record id="ir17_05_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">05</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_06" model="account.report.line">
+                        <field name="name">6. Intereses a Personas Jurídicas No Residentes (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_06</field>
+                        <field name="sequence" eval="106"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_07" model="account.report.line">
+                        <field name="name">7. Intereses a Personas Jurídicas No Residentes (Ley 57-2007) (5%)</field>
+                        <field name="code">IR17_07</field>
+                        <field name="sequence" eval="107"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_08" model="account.report.line">
+                        <field name="name">8. Intereses a Personas Físicas No Residentes (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_08</field>
+                        <field name="sequence" eval="108"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_09" model="account.report.line">
+                        <field name="name">9. Intereses a Personas Físicas No Residentes (Leyes 57-2007 y 253-12) (5%)</field>
+                        <field name="code">IR17_09</field>
+                        <field name="sequence" eval="109"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_10" model="account.report.line">
+                        <field name="name">10. Remesas al Exterior (Ley 253-12) (27%)</field>
+                        <field name="code">IR17_10</field>
+                        <field name="sequence" eval="110"/>
+                        <field name="expression_ids">
+                            <record id="ir17_10_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">10</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_11" model="account.report.line">
+                        <field name="name">11. Intereses Pagados por Entidades No Financieras a PF Residentes (10%)</field>
+                        <field name="code">IR17_11</field>
+                        <field name="sequence" eval="111"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_12" model="account.report.line">
+                        <field name="name">12. Pagos a Proveedores del Estado (Ley 253-12) (5%)</field>
+                        <field name="code">IR17_12</field>
+                        <field name="sequence" eval="112"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_13" model="account.report.line">
+                        <field name="name">13. Juegos Telefónicos (Norma 08-2011) (5%)</field>
+                        <field name="code">IR17_13</field>
+                        <field name="sequence" eval="113"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_14" model="account.report.line">
+                        <field name="name">14. Ganancia de Capital (Norma 07-2011) (1%)</field>
+                        <field name="code">IR17_14</field>
+                        <field name="sequence" eval="114"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_15" model="account.report.line">
+                        <field name="name">15. Juegos Vía Internet (Ley 139-11, Art. 7) (10%)</field>
+                        <field name="code">IR17_15</field>
+                        <field name="sequence" eval="115"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_16" model="account.report.line">
+                        <field name="name">16. Otras Rentas (Ley 11-92, Art. 309 Lit. f mod. Ley 30-26) (15%)</field>
+                        <field name="code">IR17_16</field>
+                        <field name="sequence" eval="116"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_17" model="account.report.line">
+                        <field name="name">17. Otras Rentas (Decreto 139-98, Art. 70 Lit. a y b) (3%)</field>
+                        <field name="code">IR17_17</field>
+                        <field name="sequence" eval="117"/>
+                        <field name="expression_ids">
+                            <record id="ir17_17_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">17</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_18" model="account.report.line">
+                        <field name="name">18. Otras Retenciones (Norma 07-2007 mod. Ley 30-26) (3%)</field>
+                        <field name="code">IR17_18</field>
+                        <field name="sequence" eval="118"/>
+                        <field name="expression_ids">
+                            <record id="ir17_18_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">18</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_19" model="account.report.line">
+                        <field name="name">19. Intereses Pagados por Entidades Financieras a PJ Residentes (Norma 13-2011) (1%)</field>
+                        <field name="code">IR17_19</field>
+                        <field name="sequence" eval="119"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_20" model="account.report.line">
+                        <field name="name">20. Intereses Pagados por Entidades Financieras a PF Residentes (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_20</field>
+                        <field name="sequence" eval="120"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_21" model="account.report.line">
+                        <field name="name">21. Ganadería de Carne Bovina Proveedores Informales (Norma 04-25) (1%)</field>
+                        <field name="code">IR17_21</field>
+                        <field name="sequence" eval="121"/>
+                        <field name="expression_ids">
+                            <record id="ir17_21_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">21</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_22" model="account.report.line">
+                        <field name="name">22. Regalías o Derechos Pagados a No Residentes (Art. 305-1 Ley 30-26) (15%)</field>
+                        <field name="code">IR17_22</field>
+                        <field name="sequence" eval="122"/>
+                        <field name="expression_ids">
+                            <record id="ir17_22_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">22</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_23" model="account.report.line">
+                        <field name="name">23. Licencias de Software, Publicidad en Línea y Datos (Art. 305-2 Ley 30-26) (15%)</field>
+                        <field name="code">IR17_23</field>
+                        <field name="sequence" eval="123"/>
+                        <field name="expression_ids">
+                            <record id="ir17_23_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">23</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_24" model="account.report.line">
+                        <field name="name">24. Remesas al Exterior (Mayores a 1,000 Millones - Ley 30-26) (30%)</field>
+                        <field name="code">IR17_24</field>
+                        <field name="sequence" eval="124"/>
+                        <field name="expression_ids">
+                            <record id="ir17_24_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">24</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25" model="account.report.line">
+                        <field name="name">25. Total Otras Retenciones (1..24)</field>
+                        <field name="code">IR17_25</field>
+                        <field name="sequence" eval="125"/>
+                        <field name="aggregation_formula">IR17_01.balance + IR17_02.balance + IR17_03.balance + IR17_04.balance + IR17_05.balance + IR17_06.balance + IR17_07.balance + IR17_08.balance + IR17_09.balance + IR17_10.balance + IR17_11.balance + IR17_12.balance + IR17_13.balance + IR17_14.balance + IR17_15.balance + IR17_16.balance + IR17_17.balance + IR17_18.balance + IR17_19.balance + IR17_20.balance + IR17_21.balance + IR17_22.balance + IR17_23.balance + IR17_24.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- III. Convenios y IV. Total Otras Retenciones -->
+            <record id="ir17_2026_sec_iii_iv" model="account.report.line">
+                <field name="name">III. Convenios Internacionales y IV. Total Otras Retenciones</field>
+                <field name="sequence" eval="200"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_26" model="account.report.line">
+                        <field name="name">26. Otras Retenciones en Convenios Internacionales (R9C Casilla 35)</field>
+                        <field name="code">IR17_26</field>
+                        <field name="sequence" eval="201"/>
+                        <field name="expression_ids">
+                            <record id="ir17_26_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">R9C_35.balance</field>
+                                <field name="subformula">cross_report(l10n_do_dgii_reports.report_r9c)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_27" model="account.report.line">
+                        <field name="name">27. Total de Otras Retenciones (25+26)</field>
+                        <field name="code">IR17_27</field>
+                        <field name="sequence" eval="202"/>
+                        <field name="aggregation_formula">IR17_25.balance + IR17_26.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- V. Retribuciones Complementarias -->
+            <record id="ir17_2026_sec_v" model="account.report.line">
+                <field name="name">V. Retribuciones Complementarias</field>
+                <field name="sequence" eval="300"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_28" model="account.report.line">
+                        <field name="name">28. Retribuciones Complementarias (27% de IR-9)</field>
+                        <field name="code">IR17_28</field>
+                        <field name="sequence" eval="301"/>
+                        <field name="aggregation_formula">IR17_IR9_BASE.balance * 0.27</field>
+                        <field name="children_ids">
+                            <record id="ir17_ir9_base" model="account.report.line">
+                                <field name="name">IR-9 Base Imponible Retribuciones Complementarias (Manual)</field>
+                                <field name="code">IR17_IR9_BASE</field>
+                                <field name="sequence" eval="302"/>
+                                <field name="external_formula">monetary</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- VI. Liquidación, VII. Penalidades y VIII. Monto a Pagar -->
+            <record id="ir17_2026_sec_vi_viii" model="account.report.line">
+                <field name="name">VI. Liquidación, VII. Penalidades y VIII. Monto a Pagar</field>
+                <field name="sequence" eval="400"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_29" model="account.report.line">
+                        <field name="name">29. Impuesto a Pagar (27+28)</field>
+                        <field name="code">IR17_29</field>
+                        <field name="sequence" eval="401"/>
+                        <field name="aggregation_formula">IR17_27.balance + IR17_28.balance</field>
+                    </record>
+                    <record id="ir17_30" model="account.report.line">
+                        <field name="name">30. Saldos Compensables Autorizados (Otros Impuestos)</field>
+                        <field name="code">IR17_30</field>
+                        <field name="sequence" eval="402"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_31" model="account.report.line">
+                        <field name="name">31. Pagos Computables a Cuenta</field>
+                        <field name="code">IR17_31</field>
+                        <field name="sequence" eval="403"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_32" model="account.report.line">
+                        <field name="name">32. Saldo a Favor Anterior</field>
+                        <field name="code">IR17_32</field>
+                        <field name="sequence" eval="404"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_33" model="account.report.line">
+                        <field name="name">33. Diferencia a Pagar (29-30-31-32)</field>
+                        <field name="code">IR17_33</field>
+                        <field name="sequence" eval="405"/>
+                        <field name="expression_ids">
+                            <record id="ir17_33_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IR17_29.balance - IR17_30.balance - IR17_31.balance - IR17_32.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_34" model="account.report.line">
+                        <field name="name">34. Nuevo Saldo a Favor</field>
+                        <field name="code">IR17_34</field>
+                        <field name="sequence" eval="406"/>
+                        <field name="expression_ids">
+                            <record id="ir17_34_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IR17_30.balance + IR17_31.balance + IR17_32.balance - IR17_29.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_35" model="account.report.line">
+                        <field name="name">35. Recargos</field>
+                        <field name="code">IR17_35</field>
+                        <field name="sequence" eval="407"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_36" model="account.report.line">
+                        <field name="name">36. Interés Indemnizatorio</field>
+                        <field name="code">IR17_36</field>
+                        <field name="sequence" eval="408"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_37" model="account.report.line">
+                        <field name="name">37. Total a Pagar (33+35+36)</field>
+                        <field name="code">IR17_37</field>
+                        <field name="sequence" eval="409"/>
+                        <field name="aggregation_formula">IR17_33.balance + IR17_35.balance + IR17_36.balance</field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+
+    <!-- Composite IR-17-2026 Report (R9C + IR-17-2026) -->
+    <record id="report_ir17_2026" model="account.report">
+        <field name="name">IR-17 Completo (Desde Julio 2026)</field>
+        <field name="sequence" eval="26"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="use_sections" eval="True"/>
+        <field name="section_report_ids" eval="[Command.set([ref('l10n_do_dgii_reports.report_r9c'), ref('l10n_do_dgii_reports.report_ir17_2026_main')])]"/>
+    </record>
+
+    <!-- IR-17-2025 (Through June 2026, 34 boxes) -->
+    <record id="report_ir17_2025_main" model="account.report">
+        <field name="name">IR-17 (Hasta Junio 2026)</field>
+        <field name="sequence" eval="27"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="column_ids">
+            <record id="report_ir17_2025_col_balance" model="account.report.column">
+                <field name="name">Balance</field>
+                <field name="expression_label">balance</field>
+                <field name="figure_type">monetary</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <!-- II. Otras Retenciones (Boxes 1..22) -->
+            <record id="ir17_25_sec_ii" model="account.report.line">
+                <field name="name">II. Otras Retenciones</field>
+                <field name="sequence" eval="100"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_25_01" model="account.report.line">
+                        <field name="name">1. Alquileres (10%)</field>
+                        <field name="code">IR17_25_01</field>
+                        <field name="sequence" eval="101"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_01_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">01</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_02" model="account.report.line">
+                        <field name="name">2. Honorarios por Servicios Independientes (10%)</field>
+                        <field name="code">IR17_25_02</field>
+                        <field name="sequence" eval="102"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_02_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">02</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_03" model="account.report.line">
+                        <field name="name">3. Premios (Ley 253-12) (25%)</field>
+                        <field name="code">IR17_25_03</field>
+                        <field name="sequence" eval="103"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_04" model="account.report.line">
+                        <field name="name">4. Transferencia de Título y Propiedades (2%)</field>
+                        <field name="code">IR17_25_04</field>
+                        <field name="sequence" eval="104"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_04_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">04</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_05" model="account.report.line">
+                        <field name="name">5. Dividendos (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_25_05</field>
+                        <field name="sequence" eval="105"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_05_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">05</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_06" model="account.report.line">
+                        <field name="name">6. Intereses a Personas Jurídicas No Residentes (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_25_06</field>
+                        <field name="sequence" eval="106"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_07" model="account.report.line">
+                        <field name="name">7. Intereses a Personas Jurídicas No Residentes (Ley 57-2007) (5%)</field>
+                        <field name="code">IR17_25_07</field>
+                        <field name="sequence" eval="107"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_08" model="account.report.line">
+                        <field name="name">8. Intereses a Personas Físicas No Residentes (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_25_08</field>
+                        <field name="sequence" eval="108"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_09" model="account.report.line">
+                        <field name="name">9. Intereses a Personas Físicas No Residentes (Leyes 57-2007 y 253-12) (5%)</field>
+                        <field name="code">IR17_25_09</field>
+                        <field name="sequence" eval="109"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_10" model="account.report.line">
+                        <field name="name">10. Remesas al Exterior (Ley 253-12) (27%)</field>
+                        <field name="code">IR17_25_10</field>
+                        <field name="sequence" eval="110"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_10_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">10</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_11" model="account.report.line">
+                        <field name="name">11. Intereses Pagados por Entidades No Financieras a PF Residentes (10%)</field>
+                        <field name="code">IR17_25_11</field>
+                        <field name="sequence" eval="111"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_12" model="account.report.line">
+                        <field name="name">12. Pagos a Proveedores del Estado (Ley 253-12) (5%)</field>
+                        <field name="code">IR17_25_12</field>
+                        <field name="sequence" eval="112"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_13" model="account.report.line">
+                        <field name="name">13. Juegos Telefónicos (Norma 08-2011) (5%)</field>
+                        <field name="code">IR17_25_13</field>
+                        <field name="sequence" eval="113"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_14" model="account.report.line">
+                        <field name="name">14. Ganancia de Capital (Norma 07-2011) (1%)</field>
+                        <field name="code">IR17_25_14</field>
+                        <field name="sequence" eval="114"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_15" model="account.report.line">
+                        <field name="name">15. Juegos Vía Internet (Ley 139-11, Art. 7) (10%)</field>
+                        <field name="code">IR17_25_15</field>
+                        <field name="sequence" eval="115"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_16" model="account.report.line">
+                        <field name="name">16. Otras Rentas (Ley 11-92, Art. 309 Lit. f) (10%)</field>
+                        <field name="code">IR17_25_16</field>
+                        <field name="sequence" eval="116"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_17" model="account.report.line">
+                        <field name="name">17. Otras Rentas (Decreto 139-98, Art. 70 Lit. a y b) (2%)</field>
+                        <field name="code">IR17_25_17</field>
+                        <field name="sequence" eval="117"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_17_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">17</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_18" model="account.report.line">
+                        <field name="name">18. Otras Retenciones (Norma 07-2007) (2%)</field>
+                        <field name="code">IR17_25_18</field>
+                        <field name="sequence" eval="118"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_18_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">18</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_19" model="account.report.line">
+                        <field name="name">19. Intereses Pagados por Entidades Financieras a PJ Residentes (Norma 13-2011) (1%)</field>
+                        <field name="code">IR17_25_19</field>
+                        <field name="sequence" eval="119"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_20" model="account.report.line">
+                        <field name="name">20. Intereses Pagados por Entidades Financieras a PF Residentes (Ley 253-12) (10%)</field>
+                        <field name="code">IR17_25_20</field>
+                        <field name="sequence" eval="120"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_21" model="account.report.line">
+                        <field name="name">21. Ganadería de Carne Bovina Proveedores Informales (Norma 04-25) (1%)</field>
+                        <field name="code">IR17_25_21</field>
+                        <field name="sequence" eval="121"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_21_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">custom</field>
+                                <field name="formula">ir17_box_amount</field>
+                                <field name="subformula">21</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_22" model="account.report.line">
+                        <field name="name">22. Otras Retenciones (1..21)</field>
+                        <field name="code">IR17_25_22</field>
+                        <field name="sequence" eval="122"/>
+                        <field name="aggregation_formula">IR17_25_01.balance + IR17_25_02.balance + IR17_25_03.balance + IR17_25_04.balance + IR17_25_05.balance + IR17_25_06.balance + IR17_25_07.balance + IR17_25_08.balance + IR17_25_09.balance + IR17_25_10.balance + IR17_25_11.balance + IR17_25_12.balance + IR17_25_13.balance + IR17_25_14.balance + IR17_25_15.balance + IR17_25_16.balance + IR17_25_17.balance + IR17_25_18.balance + IR17_25_19.balance + IR17_25_20.balance + IR17_25_21.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- III. Convenios y IV. Total Otras Retenciones -->
+            <record id="ir17_25_sec_iii_iv" model="account.report.line">
+                <field name="name">III. Convenios Internacionales y IV. Total Otras Retenciones</field>
+                <field name="sequence" eval="200"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_25_23" model="account.report.line">
+                        <field name="name">23. Otras Retenciones en Convenios Internacionales (R9C Casilla 35)</field>
+                        <field name="code">IR17_25_23</field>
+                        <field name="sequence" eval="201"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_23_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">R9C_35.balance</field>
+                                <field name="subformula">cross_report(l10n_do_dgii_reports.report_r9c)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_24" model="account.report.line">
+                        <field name="name">24. Total de Otras Retenciones (22+23)</field>
+                        <field name="code">IR17_25_24</field>
+                        <field name="sequence" eval="202"/>
+                        <field name="aggregation_formula">IR17_25_22.balance + IR17_25_23.balance</field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- V. Retribuciones Complementarias -->
+            <record id="ir17_25_sec_v" model="account.report.line">
+                <field name="name">V. Retribuciones Complementarias</field>
+                <field name="sequence" eval="300"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_25_25" model="account.report.line">
+                        <field name="name">25. Retribuciones Complementarias (27% de IR-9)</field>
+                        <field name="code">IR17_25_25</field>
+                        <field name="sequence" eval="301"/>
+                        <field name="aggregation_formula">IR17_25_IR9_BASE.balance * 0.27</field>
+                        <field name="children_ids">
+                            <record id="ir17_25_ir9_base" model="account.report.line">
+                                <field name="name">IR-9 Base Imponible Retribuciones Complementarias (Manual)</field>
+                                <field name="code">IR17_25_IR9_BASE</field>
+                                <field name="sequence" eval="302"/>
+                                <field name="external_formula">monetary</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+
+            <!-- VI. Liquidación, VII. Penalidades y VIII. Monto a Pagar -->
+            <record id="ir17_25_sec_vi_viii" model="account.report.line">
+                <field name="name">VI. Liquidación, VII. Penalidades y VIII. Monto a Pagar</field>
+                <field name="sequence" eval="400"/>
+                <field name="hierarchy_level" eval="0"/>
+                <field name="children_ids">
+                    <record id="ir17_25_26" model="account.report.line">
+                        <field name="name">26. Impuesto a Pagar (24+25)</field>
+                        <field name="code">IR17_25_26</field>
+                        <field name="sequence" eval="401"/>
+                        <field name="aggregation_formula">IR17_25_24.balance + IR17_25_25.balance</field>
+                    </record>
+                    <record id="ir17_25_27" model="account.report.line">
+                        <field name="name">27. Saldos Compensables Autorizados (Otros Impuestos)</field>
+                        <field name="code">IR17_25_27</field>
+                        <field name="sequence" eval="402"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_28" model="account.report.line">
+                        <field name="name">28. Pagos Computables a Cuenta</field>
+                        <field name="code">IR17_25_28</field>
+                        <field name="sequence" eval="403"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_29" model="account.report.line">
+                        <field name="name">29. Saldo a Favor Anterior</field>
+                        <field name="code">IR17_25_29</field>
+                        <field name="sequence" eval="404"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_30" model="account.report.line">
+                        <field name="name">30. Diferencia a Pagar (26-27-28-29)</field>
+                        <field name="code">IR17_25_30</field>
+                        <field name="sequence" eval="405"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_30_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IR17_25_26.balance - IR17_25_27.balance - IR17_25_28.balance - IR17_25_29.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_31" model="account.report.line">
+                        <field name="name">31. Nuevo Saldo a Favor</field>
+                        <field name="code">IR17_25_31</field>
+                        <field name="sequence" eval="406"/>
+                        <field name="expression_ids">
+                            <record id="ir17_25_31_bal" model="account.report.expression">
+                                <field name="label">balance</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IR17_25_27.balance + IR17_25_28.balance + IR17_25_29.balance - IR17_25_26.balance</field>
+                                <field name="subformula">if_above(DOP(0))</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="ir17_25_32" model="account.report.line">
+                        <field name="name">32. Recargos</field>
+                        <field name="code">IR17_25_32</field>
+                        <field name="sequence" eval="407"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_33" model="account.report.line">
+                        <field name="name">33. Interés Indemnizatorio</field>
+                        <field name="code">IR17_25_33</field>
+                        <field name="sequence" eval="408"/>
+                        <field name="external_formula">monetary</field>
+                    </record>
+                    <record id="ir17_25_34" model="account.report.line">
+                        <field name="name">34. Total a Pagar (30+32+33)</field>
+                        <field name="code">IR17_25_34</field>
+                        <field name="sequence" eval="409"/>
+                        <field name="aggregation_formula">IR17_25_30.balance + IR17_25_32.balance + IR17_25_33.balance</field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+
+    <!-- Composite IR-17-2025 Report (R9C + IR-17-2025) -->
+    <record id="report_ir17_2025" model="account.report">
+        <field name="name">IR-17 Completo (Hasta Junio 2026)</field>
+        <field name="sequence" eval="28"/>
+        <field name="active_fallback" eval="True"/>
+        <field name="country_id" ref="base.do"/>
+        <field name="availability_condition">country</field>
+        <field name="filter_multi_company">tax_units</field>
+        <field name="use_sections" eval="True"/>
+        <field name="section_report_ids" eval="[Command.set([ref('l10n_do_dgii_reports.report_r9c'), ref('l10n_do_dgii_reports.report_ir17_2025_main')])]"/>
+    </record>
+</odoo>

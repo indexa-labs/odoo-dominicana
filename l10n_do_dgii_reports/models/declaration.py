@@ -1,0 +1,999 @@
+# Copyright 2026 INDEXA SRL
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import hashlib
+from datetime import date
+
+from odoo import Command, api, fields, models
+from odoo.addons.account.models.company import MONTH_SELECTION
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import date_utils, float_repr
+
+DUE_DAYS = {"ir17": 10, "606": 15, "607": 15, "608": 15, "609": 15, "it1": 20}
+DECLARATION_TYPES = [
+    ("ir17", "IR-17 (Withholdings & R9C)"),
+    ("606", "606 (Purchases)"),
+    ("607", "607 (Sales)"),
+    ("608", "608 (Voided NCFs)"),
+    ("609", "609 (Foreign Payments)"),
+    ("it1", "IT-1 (ITBIS & Anexo A)"),
+]
+DECLARATION_STATES = [
+    ("draft", "Draft"),
+    ("ready", "Ready"),
+    ("filed", "Filed"),
+    ("amended", "Amended"),
+]
+FILING_OBLIGATIONS = [
+    ("required", "Required"),
+    ("zero", "Zero Filing"),
+    ("not_due", "Not Required"),
+]
+CSMR_MONETARY_KEYS = (
+    "untaxed",
+    "itbis",
+    "isc",
+    "other_tax",
+    "tip",
+    "cash",
+    "bank",
+    "card",
+    "credit",
+    "gift",
+    "barter",
+    "other",
+)
+REMITTANCE_ALLOWED_FIELDS = frozenset({"remitted_on", "evidence_file", "evidence_filename"})
+PROTECTED_LIFECYCLE_FIELDS = frozenset(
+    {
+        "state",
+        "filed_on",
+        "dgii_receipt_number",
+        "source_fingerprint",
+        "attachment_id",
+        "ir6_attachment_id",
+        "file_sha256",
+        "revision",
+        "prior_declaration_id",
+        "superseded_by_id",
+    }
+)
+_IR17_2026_START = "202607"
+
+
+class DgiiDeclaration(models.Model):
+    _name = "l10n_do_dgii_reports.declaration"
+    _description = "DGII Monthly Declaration"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "period_code desc, declaration_type, revision desc, id desc"
+
+    _unique_period_type_revision = models.Constraint(
+        "UNIQUE(company_id, period_code, declaration_type, revision)",
+        "A declaration already exists for this company, period, format, and revision.",
+    )
+
+    name = fields.Char(string="Reference", compute="_compute_name", store=True)
+    company_id = fields.Many2one(
+        "res.company",
+        string="Tax Filing Unit",
+        required=True,
+        readonly=True,
+        default=lambda self: self._default_anchor_company(),
+        index=True,
+        ondelete="restrict",
+    )
+    currency_id = fields.Many2one(
+        "res.currency",
+        related="company_id.currency_id",
+        store=True,
+        readonly=True,
+    )
+    period_year = fields.Integer(
+        string="Year",
+        required=True,
+        default=lambda self: self._default_period().year,
+    )
+    period_month = fields.Selection(
+        MONTH_SELECTION,
+        string="Month",
+        required=True,
+        default=lambda self: str(self._default_period().month),
+    )
+    period_code = fields.Char(string="Period", compute="_compute_period", store=True, index=True)
+    date_from = fields.Date(string="Start Date", compute="_compute_period", store=True)
+    date_to = fields.Date(string="End Date", compute="_compute_period", store=True)
+    due_date = fields.Date(compute="_compute_due_date", store=True)
+    declaration_type = fields.Selection(DECLARATION_TYPES, string="Format", required=True, index=True)
+    revision = fields.Integer(required=True, default=1, copy=False)
+    state = fields.Selection(
+        DECLARATION_STATES,
+        string="Status",
+        required=True,
+        default="draft",
+        tracking=True,
+        copy=False,
+        index=True,
+    )
+    filing_obligation = fields.Selection(
+        FILING_OBLIGATIONS,
+        required=True,
+        default="required",
+        copy=False,
+    )
+    is_zero_filing = fields.Boolean(string="Zero Filing", compute="_compute_is_zero_filing", store=True)
+    row_count = fields.Integer(string="Rows", readonly=True, copy=False)
+
+    file_name = fields.Char(readonly=True, copy=False)
+    attachment_id = fields.Many2one("ir.attachment", string="TXT File", readonly=True, copy=False, ondelete="set null")
+    file_sha256 = fields.Char(string="SHA-256", readonly=True, copy=False)
+    ir6_file_name = fields.Char(string="IR-6 File Name", readonly=True, copy=False)
+    ir6_attachment_id = fields.Many2one(
+        "ir.attachment",
+        string="IR-6 CSV File",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+    )
+
+    source_fingerprint = fields.Char(readonly=True, copy=False)
+    source_drifted = fields.Boolean(string="Source Data Changed", compute="_compute_source_drifted")
+    actionable_errors = fields.Json(string="Preflight Checks", readonly=True, copy=False)
+    has_actionable_errors = fields.Boolean(
+        string="Has Issues",
+        compute="_compute_has_actionable_errors",
+        store=True,
+    )
+    has_blocking_errors = fields.Boolean(
+        compute="_compute_has_blocking_errors",
+    )
+    evaluator_warnings = fields.Text(string="Return Warnings", readonly=True, copy=False)
+    has_box32_warning = fields.Boolean(string="IT-1 Box 32 Warning", readonly=True, copy=False)
+    box32_warning_message = fields.Text(string="Box 32 Verification Note", readonly=True, copy=False)
+
+    dgii_receipt_number = fields.Char(string="DGII Receipt Number", readonly=True, tracking=True, copy=False)
+    filed_on = fields.Date(readonly=True, tracking=True, copy=False)
+    remitted_on = fields.Date(string="Paid to DGII On", tracking=True, copy=False)
+    evidence_file = fields.Binary(string="Filing Proof", copy=False, attachment=True)
+    evidence_filename = fields.Char(string="Proof File Name", copy=False)
+
+    prior_declaration_id = fields.Many2one(
+        "l10n_do_dgii_reports.declaration",
+        string="Previous Revision",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+    )
+    superseded_by_id = fields.Many2one(
+        "l10n_do_dgii_reports.declaration",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+    )
+
+    line_606_ids = fields.One2many("l10n_do_dgii_reports.line_606", "declaration_id", readonly=True, copy=False)
+    line_607_ids = fields.One2many("l10n_do_dgii_reports.line_607", "declaration_id", readonly=True, copy=False)
+    line_608_ids = fields.One2many("l10n_do_dgii_reports.line_608", "declaration_id", readonly=True, copy=False)
+    line_609_ids = fields.One2many("l10n_do_dgii_reports.line_609", "declaration_id", readonly=True, copy=False)
+    return_line_ids = fields.One2many("l10n_do_dgii_reports.return_line", "declaration_id", copy=False)
+    withholding_summary_ids = fields.One2many(
+        "l10n_do_dgii_reports.withholding_summary",
+        "declaration_id",
+        readonly=True,
+        copy=False,
+    )
+
+    # 13-field OFV Consumer Summary on Format 607 (all B02 invoices, < 250k and >= 250k untaxed).
+    csmr_count = fields.Integer(string="Consumer Receipts Count", readonly=True, copy=False)
+    csmr_untaxed = fields.Monetary(string="Untaxed Amount", currency_field="currency_id", readonly=True, copy=False)
+    csmr_itbis = fields.Monetary(string="ITBIS Invoiced", currency_field="currency_id", readonly=True, copy=False)
+    csmr_isc = fields.Monetary(string="ISC", currency_field="currency_id", readonly=True, copy=False)
+    csmr_other_tax = fields.Monetary(string="Other Taxes", currency_field="currency_id", readonly=True, copy=False)
+    csmr_tip = fields.Monetary(string="Legal Tip", currency_field="currency_id", readonly=True, copy=False)
+    csmr_cash = fields.Monetary(string="Cash", currency_field="currency_id", readonly=True, copy=False)
+    csmr_bank = fields.Monetary(string="Bank Transfer", currency_field="currency_id", readonly=True, copy=False)
+    csmr_card = fields.Monetary(string="Card", currency_field="currency_id", readonly=True, copy=False)
+    csmr_credit = fields.Monetary(string="Credit", currency_field="currency_id", readonly=True, copy=False)
+    csmr_gift = fields.Monetary(string="Gift Voucher", currency_field="currency_id", readonly=True, copy=False)
+    csmr_barter = fields.Monetary(string="Barter", currency_field="currency_id", readonly=True, copy=False)
+    csmr_other = fields.Monetary(string="Other Forms", currency_field="currency_id", readonly=True, copy=False)
+
+    csmr_count_copy = fields.Char(string="Copy Count", compute="_compute_csmr_copy_fields")
+    csmr_untaxed_copy = fields.Char(string="Copy Untaxed", compute="_compute_csmr_copy_fields")
+    csmr_itbis_copy = fields.Char(string="Copy ITBIS", compute="_compute_csmr_copy_fields")
+    csmr_isc_copy = fields.Char(string="Copy ISC", compute="_compute_csmr_copy_fields")
+    csmr_other_tax_copy = fields.Char(string="Copy Other Taxes", compute="_compute_csmr_copy_fields")
+    csmr_tip_copy = fields.Char(string="Copy Legal Tip", compute="_compute_csmr_copy_fields")
+    csmr_cash_copy = fields.Char(string="Copy Cash", compute="_compute_csmr_copy_fields")
+    csmr_bank_copy = fields.Char(string="Copy Bank Transfer", compute="_compute_csmr_copy_fields")
+    csmr_card_copy = fields.Char(string="Copy Card", compute="_compute_csmr_copy_fields")
+    csmr_credit_copy = fields.Char(string="Copy Credit", compute="_compute_csmr_copy_fields")
+    csmr_gift_copy = fields.Char(string="Copy Gift Voucher", compute="_compute_csmr_copy_fields")
+    csmr_barter_copy = fields.Char(string="Copy Barter", compute="_compute_csmr_copy_fields")
+    csmr_other_copy = fields.Char(string="Copy Other Forms", compute="_compute_csmr_copy_fields")
+
+    @api.model
+    def _default_period(self):
+        return date_utils.subtract(fields.Date.context_today(self), months=1)
+
+    @api.model
+    def _default_anchor_company(self):
+        company = self.env.company
+        return company._l10n_do_tax_unit_anchor_id() if company else False
+
+    @api.depends("declaration_type", "period_code", "revision", "company_id")
+    def _compute_name(self):
+        labels = {"ir17": "IR-17", "606": "606", "607": "607", "608": "608", "609": "609", "it1": "IT-1"}
+        for decl in self:
+            label = labels.get(decl.declaration_type, decl.declaration_type or "")
+            rev = f" R{decl.revision}" if (decl.revision or 1) > 1 else ""
+            decl.name = f"DGII {label} {decl.period_code or ''}{rev}".strip()
+
+    @api.depends("period_year", "period_month")
+    def _compute_period(self):
+        for decl in self:
+            if decl.period_year and decl.period_month:
+                start = date(decl.period_year, int(decl.period_month), 1)
+                decl.date_from, decl.date_to = date_utils.get_month(start)
+                decl.period_code = f"{decl.period_year:04d}{int(decl.period_month):02d}"
+            else:
+                decl.date_from = decl.date_to = False
+                decl.period_code = False
+
+    @api.depends("date_from", "declaration_type")
+    def _compute_due_date(self):
+        for decl in self:
+            if decl.date_from and decl.declaration_type in DUE_DAYS:
+                next_month = date_utils.add(decl.date_from, months=1)
+                decl.due_date = date(next_month.year, next_month.month, DUE_DAYS[decl.declaration_type])
+            else:
+                decl.due_date = False
+
+    @api.depends("filing_obligation")
+    def _compute_is_zero_filing(self):
+        for decl in self:
+            decl.is_zero_filing = decl.filing_obligation == "zero"
+
+    @api.depends("actionable_errors")
+    def _compute_has_actionable_errors(self):
+        for decl in self:
+            decl.has_actionable_errors = bool(decl.actionable_errors)
+
+    @api.depends("actionable_errors")
+    def _compute_has_blocking_errors(self):
+        for decl in self:
+            decl.has_blocking_errors = decl._has_blocking_errors(decl.actionable_errors)
+
+    @api.depends("csmr_count", *(f"csmr_{key}" for key in CSMR_MONETARY_KEYS))
+    def _compute_csmr_copy_fields(self):
+        for decl in self:
+            decl.csmr_count_copy = str(decl.csmr_count or 0)
+            for key in CSMR_MONETARY_KEYS:
+                decl[f"csmr_{key}_copy"] = float_repr(decl[f"csmr_{key}"] or 0.0, 2)
+
+    def _prior_carryforward_amount(self, prior=None):
+        """Return prior-month ending carry-forward balance used by IT-1/IR-17 fingerprinting."""
+        self.ensure_one()
+        if self.declaration_type not in ("it1", "ir17"):
+            return 0.0
+        prior_decl = self._prior_period_declaration() if prior is None else prior
+        if not prior_decl:
+            return 0.0
+        target_codes = ("IT1_34",) if self.declaration_type == "it1" else ("IR17_34", "IR17_25_31")
+        for line in prior_decl.return_line_ids:
+            if line.code in target_codes:
+                return float(line.amount or 0.0)
+        return 0.0
+
+    def _safe_source_fingerprint(self, streams, unit_companies, prior=None, use_sudo=True):
+        self.ensure_one()
+        prior_decl = self._prior_period_declaration() if prior is None else prior
+        cf_amount = self._prior_carryforward_amount(prior=prior_decl)
+        return streams.source_fingerprint(
+            unit_companies,
+            self.declaration_type,
+            self.date_from,
+            self.date_to,
+            use_sudo=use_sudo,
+            prior_declaration=prior_decl,
+            prior_carryforward_amount=cf_amount,
+        )
+
+    def _compute_source_drifted(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        for decl in self:
+            if not (decl.source_fingerprint and decl.company_id and decl.date_from and decl.date_to):
+                decl.source_drifted = False
+                continue
+            active_ids, _archived_ids = decl.company_id._l10n_do_tax_unit_company_groups()
+            if not set(active_ids).issubset(self.env.companies.ids):
+                decl.source_drifted = False
+                continue
+            try:
+                _anchor, unit_companies, _rnc, _has_archived = streams.resolve_tax_unit_scope(
+                    decl.company_id, require_full_access=True
+                )
+                current_fp = decl._safe_source_fingerprint(streams, unit_companies, use_sudo=True)
+                decl.source_drifted = current_fp != decl.source_fingerprint
+            except (AccessError, UserError):
+                decl.source_drifted = False
+
+    def _check_anchor_write_access(self):
+        """Mirror Phase 1 R5: branch-only managers may read consolidated declarations but never write."""
+        if self.env.su:
+            return
+        allowed_ids = set(self.env.companies.ids)
+        for decl in self:
+            if decl.company_id.id not in allowed_ids:
+                raise AccessError(
+                    self.env._(
+                        "Only users allowed on Tax Filing Unit %(anchor)s can modify this declaration.",
+                        anchor=decl.company_id.name,
+                    )
+                )
+
+    def _check_mutable(self, vals=None):
+        vals = vals or {}
+        for decl in self:
+            if decl.state in ("filed", "amended"):
+                if vals and vals.keys() <= REMITTANCE_ALLOWED_FIELDS:
+                    continue
+                raise UserError(self.env._("Filed or amended declarations cannot be modified."))
+
+    def _is_internal_write(self):
+        return bool(self.env.su and self.env.context.get("l10n_do_dgii_internal_write"))
+
+    def _check_created_lifecycle_fields(self, records):
+        for rec in records:
+            forbidden = []
+            if rec.state != "draft":
+                forbidden.append("state")
+            if rec.revision != 1:
+                forbidden.append("revision")
+            for field_name in (
+                "filed_on",
+                "dgii_receipt_number",
+                "source_fingerprint",
+                "attachment_id",
+                "ir6_attachment_id",
+                "file_sha256",
+                "prior_declaration_id",
+                "superseded_by_id",
+            ):
+                if rec[field_name]:
+                    forbidden.append(field_name)
+            if forbidden:
+                raise UserError(
+                    self.env._(
+                        "Lifecycle fields cannot be set on create: %(fields)s.",
+                        fields=", ".join(sorted(forbidden)),
+                    )
+                )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        is_internal = self._is_internal_write()
+        if not is_internal:
+            allowed_ids = set(self.env.companies.ids)
+            for vals in vals_list:
+                forbidden = []
+                if vals.get("state") not in (None, False, "draft"):
+                    forbidden.append("state")
+                if vals.get("revision") not in (None, False, 1):
+                    forbidden.append("revision")
+                for field_name in (
+                    "filed_on",
+                    "dgii_receipt_number",
+                    "source_fingerprint",
+                    "attachment_id",
+                    "ir6_attachment_id",
+                    "file_sha256",
+                    "prior_declaration_id",
+                    "superseded_by_id",
+                ):
+                    if vals.get(field_name):
+                        forbidden.append(field_name)
+                if forbidden:
+                    raise UserError(
+                        self.env._(
+                            "Lifecycle fields cannot be set on create: %(fields)s.",
+                            fields=", ".join(sorted(forbidden)),
+                        )
+                    )
+                if not self.env.su:
+                    company_id = vals.get("company_id") or self._default_anchor_company()
+                    if company_id:
+                        company = self.env["res.company"].sudo().browse(company_id)
+                        anchor_id = company._l10n_do_tax_unit_anchor_id()
+                        if anchor_id not in allowed_ids:
+                            raise AccessError(
+                                self.env._(
+                                    "Only users allowed on Tax Filing Unit %(anchor)s can create declarations.",
+                                    anchor=company._l10n_do_tax_unit_anchor_name(),
+                                )
+                            )
+        records = super().create(vals_list)
+        if not is_internal:
+            self._check_created_lifecycle_fields(records)
+            if not self.env.su:
+                records._check_anchor_write_access()
+        return records
+
+    def write(self, vals):
+        if self._is_internal_write():
+            return super().write(vals)
+        self._check_anchor_write_access()
+        protected = PROTECTED_LIFECYCLE_FIELDS.intersection(vals)
+        if protected:
+            raise UserError(
+                self.env._(
+                    "Lifecycle fields cannot be edited directly: %(fields)s.",
+                    fields=", ".join(sorted(protected)),
+                )
+            )
+        self._check_mutable(vals)
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_filed(self):
+        self._check_anchor_write_access()
+        for decl in self:
+            if decl.state in ("filed", "amended"):
+                raise UserError(self.env._("Filed or amended declarations cannot be deleted."))
+
+    def _prior_period_declaration(self):
+        """Return the latest filed/amended prior-month declaration for balance carry-forward."""
+        self.ensure_one()
+        if not self.date_from:
+            return self.browse()
+        prev_month = date_utils.subtract(self.date_from, months=1)
+        prev_code = f"{prev_month.year:04d}{prev_month.month:02d}"
+        return self.search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("period_code", "=", prev_code),
+                ("declaration_type", "=", self.declaration_type),
+                ("state", "in", ("filed", "amended")),
+            ],
+            order="revision desc, id desc",
+            limit=1,
+        )
+
+    def _prior_period_warnings(self, unit_companies, prior, use_sudo=False):
+        """Return non-blocking warning entries for unfiled prior amendments or missing prior returns."""
+        self.ensure_one()
+        if not self.date_from or self.declaration_type not in ("it1", "ir17"):
+            return {}
+        prev_month = date_utils.subtract(self.date_from, months=1)
+        prev_code = f"{prev_month.year:04d}{prev_month.month:02d}"
+        warnings = {}
+        unfiled_amendment = self.search(
+            [
+                ("company_id", "in", unit_companies.ids),
+                ("period_code", "=", prev_code),
+                ("declaration_type", "=", self.declaration_type),
+                ("state", "in", ("draft", "ready")),
+            ],
+            order="revision desc, id desc",
+            limit=1,
+        )
+        if unfiled_amendment:
+            warnings[f"prior_unfiled_{prev_code}"] = {
+                "level": "warning",
+                "message": self.env._(
+                    "Prior period %(period)s has an unfiled draft or ready revision (%(name)s). "
+                    "Balances carry forward only from filed returns.",
+                    period=prev_code,
+                    name=unfiled_amendment.name,
+                ),
+                "action": {
+                    "type": "ir.actions.act_window",
+                    "name": unfiled_amendment.name,
+                    "res_model": self._name,
+                    "res_id": unfiled_amendment.id,
+                    "view_mode": "form",
+                    "target": "current",
+                },
+                "action_text": self.env._("Open prior declaration"),
+            }
+        if not prior:
+            prev_start, prev_end = date_utils.get_month(prev_month)
+            Move = self.env["account.move"].sudo() if use_sudo else self.env["account.move"]
+            has_prior_activity = bool(
+                Move.search_count(
+                    [
+                        ("company_id", "in", unit_companies.ids),
+                        ("state", "=", "posted"),
+                        ("invoice_date", ">=", prev_start),
+                        ("invoice_date", "<=", prev_end),
+                        ("move_type", "in", ("out_invoice", "out_refund", "in_invoice", "in_refund")),
+                    ],
+                    limit=1,
+                )
+            )
+            if has_prior_activity:
+                warnings[f"prior_missing_{prev_code}"] = {
+                    "level": "warning",
+                    "message": self.env._(
+                        "No filed %(fmt)s declaration was found for %(period)s even though posted activity exists. "
+                        "Verify any carry-forward balance manually.",
+                        fmt=self.declaration_type.upper(),
+                        period=prev_code,
+                    ),
+                }
+        return warnings
+
+    def _convert_stream_issues(self, raw_issues, prefix):
+        converted = {}
+        for idx, item in enumerate(raw_issues or (), start=1):
+            if isinstance(item, dict):
+                key = item.get("key") or item.get("code") or f"{prefix}_{idx}"
+                entry = {
+                    "level": item.get("level") or "danger",
+                    "message": item.get("message") or str(item),
+                }
+                if item.get("action"):
+                    entry["action"] = item["action"]
+                    entry["action_text"] = item.get("action_text") or self.env._("Open record")
+                elif item.get("model") and item.get("res_id"):
+                    rec = self.env[item["model"]].sudo().browse(item["res_id"]).exists()
+                    if rec:
+                        entry["action"] = {
+                            "type": "ir.actions.act_window",
+                            "name": rec.display_name or rec._description,
+                            "res_model": rec._name,
+                            "res_id": rec.id,
+                            "view_mode": "form",
+                            "target": "current",
+                        }
+                        entry["action_text"] = item.get("action_text") or self.env._("Open record")
+                converted[key] = entry
+            else:
+                converted[f"{prefix}_{idx}"] = {"level": "danger", "message": str(item)}
+        return converted
+
+    def _report_xmlid(self):
+        self.ensure_one()
+        if self.declaration_type == "it1":
+            return "l10n_do_dgii_reports.report_it1"
+        if self.declaration_type == "ir17":
+            if (self.period_code or "") >= _IR17_2026_START:
+                return "l10n_do_dgii_reports.report_ir17_2026"
+            return "l10n_do_dgii_reports.report_ir17_2025"
+        return False
+
+    def _store_attachment(self, name, data_bytes, mimetype, existing=False):
+        self.ensure_one()
+        vals = {
+            "name": name,
+            "type": "binary",
+            "raw": data_bytes,
+            "mimetype": mimetype,
+            "res_model": self._name,
+            "res_id": self.id,
+            "company_id": self.company_id.id,
+        }
+        if existing and existing.exists():
+            existing.sudo().write(vals)
+            return existing
+        return self.env["ir.attachment"].sudo().create(vals)
+
+    def _apply_consumer_summary(self, consumer_summary):
+        vals = {"csmr_count": int(consumer_summary.get("count") or 0)}
+        for key in CSMR_MONETARY_KEYS:
+            vals[f"csmr_{key}"] = float(consumer_summary.get(key) or 0.0)
+        return vals
+
+    def _build_withholding_summary_commands(self, supplier_summaries):
+        commands = [Command.clear()]
+        for item in supplier_summaries:
+            commands.append(
+                Command.create(
+                    {
+                        "partner_id": item.get("partner_id") or False,
+                        "partner_name": item.get("partner_name") or "",
+                        "partner_tax_id": item.get("partner_tax_id") or "",
+                        "document_count": int(item.get("document_count") or 0),
+                        "base_amount": float(item.get("base_amount") or 0.0),
+                        "itbis_base_amount": float(item.get("itbis_base_amount") or 0.0),
+                        "isr_base_amount": float(item.get("isr_base_amount") or 0.0),
+                        "itbis_withheld": float(item.get("itbis_withheld") or 0.0),
+                        "isr_withheld": float(item.get("isr_withheld") or 0.0),
+                        "total_withheld": float(item.get("total_withheld") or 0.0),
+                    }
+                )
+            )
+        return commands
+
+    def _parse_evaluator_warnings(self, warnings):
+        has_box32 = False
+        box32_msgs = []
+        all_msgs = []
+        for item in warnings or []:
+            if isinstance(item, dict):
+                msg = item.get("message") or str(item)
+                if (
+                    item.get("code") in ("IT1_32", "it1_box32_sign")
+                    or "box 32" in msg.lower()
+                    or "casilla 32" in msg.lower()
+                ):
+                    has_box32 = True
+                    box32_msgs.append(msg)
+            else:
+                msg = str(item)
+                if "box 32" in msg.lower() or "casilla 32" in msg.lower():
+                    has_box32 = True
+                    box32_msgs.append(msg)
+            all_msgs.append(msg)
+        return "\n".join(all_msgs), has_box32, "\n".join(box32_msgs)
+
+    def _has_blocking_errors(self, issues):
+        return any(isinstance(item, dict) and item.get("level") == "danger" for item in (issues or {}).values())
+
+    def _build_return_declaration_vals(self, unit_companies, has_archived, prior, replace_return_lines=True):
+        """Evaluate an IT-1 or IR-17 declaration, run all blocking checks, and return write values."""
+        self.ensure_one()
+        serializer = self.env["l10n_do_dgii_reports.serializer"]
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        evaluator = self.env["l10n_do_dgii_reports.report.evaluator"]
+
+        report_result = evaluator.evaluate_report(
+            self._report_xmlid(),
+            self.company_id,
+            self.date_from,
+            self.date_to,
+            prior_declaration=prior,
+            use_sudo=has_archived,
+        )
+        lines = report_result.get("lines") or []
+        warnings_text, has_box32, box32_text = self._parse_evaluator_warnings(report_result.get("warnings"))
+        if replace_return_lines:
+            return_update = {"return_line_ids": [Command.clear(), *(Command.create(line) for line in lines)]}
+        else:
+            by_code = {line["code"]: line for line in lines if line.get("code")}
+            for existing in self.return_line_ids:
+                updated = by_code.get(existing.code)
+                if updated is not None:
+                    existing.sudo().with_context(l10n_do_dgii_internal_write=True).write({"amount": updated["amount"]})
+            return_update = {}
+
+        has_nonzero = any(abs(float(line.get("amount") or 0.0)) > 0.004 for line in lines)
+        wh_stream = streams.withholding_stream(unit_companies, self.date_from, self.date_to, use_sudo=has_archived)
+        issues = self._convert_stream_issues(wh_stream.get("issues"), f"{self.declaration_type}_wh")
+        issues.update(self._prior_period_warnings(unit_companies, prior, use_sudo=has_archived))
+        if self.declaration_type == "it1":
+            values_by_code = {line["code"]: float(line.get("amount") or 0.0) for line in lines if line.get("code")}
+            it1_issues = streams.it1_preflight_issues(
+                unit_companies, self.date_from, self.date_to, values_by_code, use_sudo=has_archived
+            )
+            issues.update(self._convert_stream_issues(it1_issues, "it1_preflight"))
+
+        blocking = self._has_blocking_errors(issues)
+        vals = {
+            **return_update,
+            "row_count": len(lines),
+            "filing_obligation": "required" if has_nonzero else "zero",
+            "actionable_errors": issues,
+            "evaluator_warnings": warnings_text or False,
+            "has_box32_warning": has_box32,
+            "box32_warning_message": box32_text or False,
+            "withholding_summary_ids": self._build_withholding_summary_commands(
+                wh_stream.get("supplier_summaries") or []
+            ),
+            "state": "draft" if blocking else "ready",
+            "source_fingerprint": self._safe_source_fingerprint(streams, unit_companies, prior=prior, use_sudo=True),
+        }
+        if self.declaration_type == "ir17":
+            ir6 = serializer.build_ir6_csv(self)
+            ir6_att = self._store_attachment(
+                ir6["file_name"], ir6["csv_bytes"], "text/csv", existing=self.ir6_attachment_id
+            )
+            vals.update(
+                {
+                    "ir6_file_name": ir6["file_name"],
+                    "ir6_attachment_id": ir6_att.id,
+                }
+            )
+        return vals
+
+    def action_generate(self):
+        """Generate persisted declaration lines, TXT/CSV artifacts, return boxes, and preflight checks."""
+        self._check_anchor_write_access()
+        serializer = self.env["l10n_do_dgii_reports.serializer"]
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+
+        for decl in self:
+            if decl.state in ("filed", "amended"):
+                raise UserError(self.env._("Filed or amended declarations cannot be regenerated."))
+            if not decl.date_from or not decl.date_to:
+                raise UserError(self.env._("Select a valid filing month and year."))
+
+            _anchor, unit_companies, _rnc, has_archived = streams.resolve_tax_unit_scope(
+                decl.company_id, require_full_access=True
+            )
+            prior = decl._prior_period_declaration()
+            if decl.declaration_type in ("606", "607", "608", "609"):
+                fingerprint = decl._safe_source_fingerprint(streams, unit_companies, prior=prior, use_sudo=True)
+                builder = getattr(serializer, f"build_{decl.declaration_type}")
+                result = builder(decl.company_id, decl.date_from, decl.date_to, require_full_access=True)
+                issues = result.get("issues") or {}
+                summary = result.get("summary") or {}
+                txt_bytes = result["txt_bytes"]
+                attachment = decl._store_attachment(
+                    result["file_name"], txt_bytes, "text/plain", existing=decl.attachment_id
+                )
+                line_field = f"line_{decl.declaration_type}_ids"
+                vals = {
+                    line_field: [Command.clear(), *(Command.create(d) for d in result["row_dicts"])],
+                    "row_count": summary.get("row_count", len(result["rows"])),
+                    "filing_obligation": summary.get("filing_obligation", "required"),
+                    "file_name": result["file_name"],
+                    "attachment_id": attachment.id,
+                    "file_sha256": hashlib.sha256(txt_bytes).hexdigest(),
+                    "actionable_errors": issues,
+                    "evaluator_warnings": False,
+                    "has_box32_warning": False,
+                    "box32_warning_message": False,
+                    "source_fingerprint": fingerprint,
+                    "state": "draft" if decl._has_blocking_errors(issues) else "ready",
+                }
+                if decl.declaration_type == "607":
+                    vals.update(decl._apply_consumer_summary(summary.get("consumer_summary") or {}))
+            else:
+                vals = decl._build_return_declaration_vals(
+                    unit_companies, has_archived, prior, replace_return_lines=True
+                )
+
+            decl.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
+        return True
+
+    @api.onchange("return_line_ids")
+    def _onchange_return_line_ids(self):
+        """Preview derived return box totals and Box 32 warnings live before saving inline box edits."""
+        if (
+            self.declaration_type not in ("it1", "ir17")
+            or self.state in ("filed", "amended")
+            or not (self.company_id and self.date_from and self.date_to)
+        ):
+            return
+        overrides = {
+            line.code: float(line.amount or 0.0) for line in self.return_line_ids if line.is_editable and line.code
+        }
+        if not overrides:
+            return
+        evaluator = self.env["l10n_do_dgii_reports.report.evaluator"]
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        try:
+            _anchor, _unit_companies, _rnc, has_archived = streams.resolve_tax_unit_scope(
+                self.company_id, require_full_access=True
+            )
+        except UserError as err:
+            return {
+                "warning": {
+                    "title": self.env._("Missing branch access"),
+                    "message": str(err),
+                }
+            }
+        prior = self._prior_period_declaration() if self._origin.id else self.browse()
+        report_result = evaluator.evaluate_report(
+            self._report_xmlid(),
+            self.company_id,
+            self.date_from,
+            self.date_to,
+            prior_declaration=prior,
+            use_sudo=has_archived,
+            external_overrides=overrides,
+        )
+        warnings_text, has_box32, box32_text = self._parse_evaluator_warnings(report_result.get("warnings"))
+        by_code = {line["code"]: line for line in (report_result.get("lines") or []) if line.get("code")}
+        for line in self.return_line_ids:
+            if not line.is_editable and line.code in by_code:
+                line.sudo().with_context(l10n_do_dgii_internal_write=True).amount = by_code[line.code]["amount"]
+        self.evaluator_warnings = warnings_text or False
+        self.has_box32_warning = has_box32
+        self.box32_warning_message = box32_text or False
+
+    def _refresh_return_evaluation(self):
+        """Re-evaluate IT-1 / IR-17 boxes, checks, certificates, IR-6 CSV, state, and fingerprint in place."""
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        for decl in self:
+            if decl.declaration_type not in ("it1", "ir17"):
+                continue
+            if decl.state in ("filed", "amended"):
+                continue
+            _anchor, unit_companies, _rnc, has_archived = streams.resolve_tax_unit_scope(
+                decl.company_id, require_full_access=True
+            )
+            prior = decl._prior_period_declaration()
+            vals = decl._build_return_declaration_vals(unit_companies, has_archived, prior, replace_return_lines=False)
+            decl.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
+        return True
+
+    def action_open_lines(self):
+        """Open persisted declaration lines or return boxes in a top-level list view with native Export/XLSX."""
+        self.ensure_one()
+        model_map = {
+            "606": ("l10n_do_dgii_reports.line_606", self.env._("Purchases (606) Lines")),
+            "607": ("l10n_do_dgii_reports.line_607", self.env._("Sales (607) Lines")),
+            "608": ("l10n_do_dgii_reports.line_608", self.env._("Voided Numbers (608) Lines")),
+            "609": ("l10n_do_dgii_reports.line_609", self.env._("Foreign Payments (609) Lines")),
+            "it1": ("l10n_do_dgii_reports.return_line", self.env._("IT-1 & Anexo A Boxes")),
+            "ir17": ("l10n_do_dgii_reports.return_line", self.env._("IR-17 & R9C Boxes")),
+        }
+        res_model, name = model_map[self.declaration_type]
+        return {
+            "type": "ir.actions.act_window",
+            "name": name,
+            "res_model": res_model,
+            "view_mode": "list,form",
+            "domain": [("declaration_id", "=", self.id)],
+            "context": {"create": False, "delete": False},
+            "target": "current",
+        }
+
+    def action_open_file_wizard(self):
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.filing_obligation == "not_due":
+            raise UserError(self.env._("This declaration is not required for the selected period."))
+        if self.state != "ready":
+            raise UserError(self.env._("Only ready declarations without blocking issues can be filed."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Mark Declaration as Filed"),
+            "res_model": "l10n_do_dgii_reports.it1.file.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_declaration_id": self.id,
+                "default_company_id": self.company_id.id,
+                "default_mode": "file",
+            },
+        }
+
+    def _finalize_filing(
+        self,
+        dgii_receipt_number,
+        filed_on,
+        evidence_file=False,
+        evidence_filename=False,
+        lock_tax_period=False,
+    ):
+        """Freeze declaration as filed and lock tax_lock_date only on Day-20 IT-1 when requested."""
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.filing_obligation == "not_due":
+            raise UserError(self.env._("This declaration is not required for the selected period."))
+        if self.state != "ready":
+            raise UserError(self.env._("Only ready declarations can be finalized as filed."))
+        if self.has_actionable_errors and self._has_blocking_errors(self.actionable_errors):
+            raise UserError(self.env._("Resolve all blocking issues before filing this declaration."))
+        if not dgii_receipt_number or not str(dgii_receipt_number).strip():
+            raise ValidationError(self.env._("Enter the DGII receipt number."))
+        filed_date = fields.Date.to_date(filed_on)
+        if not filed_date:
+            raise ValidationError(self.env._("Enter a valid filing date."))
+
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        _anchor, unit_companies, _rnc, _has_archived = streams.resolve_tax_unit_scope(
+            self.company_id, require_full_access=True
+        )
+        if self.source_fingerprint:
+            live_fp = self._safe_source_fingerprint(
+                streams, unit_companies, prior=self._prior_period_declaration(), use_sudo=True
+            )
+            if live_fp != self.source_fingerprint:
+                raise UserError(
+                    self.env._(
+                        "Source records changed since this declaration was generated. "
+                        "Regenerate it before marking it as filed."
+                    )
+                )
+
+        vals = {
+            "state": "filed",
+            "dgii_receipt_number": str(dgii_receipt_number).strip(),
+            "filed_on": filed_date,
+        }
+        if evidence_file:
+            vals["evidence_file"] = evidence_file
+            vals["evidence_filename"] = evidence_filename or False
+        self.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
+
+        # Update tax_lock_date strictly on Day-20 IT-1 finalization across active and archived unit companies.
+        if self.declaration_type == "it1" and lock_tax_period and self.date_to:
+            for comp in unit_companies.sudo():
+                if not comp.tax_lock_date or comp.tax_lock_date < self.date_to:
+                    comp.write({"tax_lock_date": self.date_to})
+        return True
+
+    def action_record_remittance(self, remitted_on=None, evidence_file=False, evidence_filename=False):
+        """Record payment date to DGII (upgrades Art. 77 PDF from provisional to official)."""
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if remitted_on is None:
+            return {
+                "type": "ir.actions.act_window",
+                "name": self.env._("Record Payment to DGII"),
+                "res_model": "l10n_do_dgii_reports.it1.file.wizard",
+                "view_mode": "form",
+                "target": "new",
+                "context": {
+                    "default_declaration_id": self.id,
+                    "default_company_id": self.company_id.id,
+                    "default_mode": "remittance",
+                },
+            }
+        remit_date = fields.Date.to_date(remitted_on)
+        if not remit_date:
+            raise ValidationError(self.env._("Enter a valid payment date."))
+        vals = {"remitted_on": remit_date}
+        if evidence_file:
+            vals["evidence_file"] = evidence_file
+            vals["evidence_filename"] = evidence_filename or self.evidence_filename or False
+        self.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
+        return True
+
+    def action_create_amendment(self):
+        """Mark the filed declaration as amended and open a new draft revision."""
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.state != "filed":
+            raise UserError(self.env._("Only filed declarations can be amended."))
+        if self.superseded_by_id:
+            raise UserError(self.env._("This declaration has already been superseded by a newer revision."))
+        new_decl = (
+            self.sudo()
+            .with_context(l10n_do_dgii_internal_write=True)
+            .create(
+                {
+                    "company_id": self.company_id.id,
+                    "period_year": self.period_year,
+                    "period_month": self.period_month,
+                    "declaration_type": self.declaration_type,
+                    "revision": (self.revision or 1) + 1,
+                    "prior_declaration_id": self.id,
+                    "state": "draft",
+                }
+            )
+        )
+        self.sudo().with_context(l10n_do_dgii_internal_write=True).write(
+            {
+                "state": "amended",
+                "superseded_by_id": new_decl.id,
+            }
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": self._name,
+            "res_id": new_decl.id,
+            "view_mode": "form",
+            "target": "current",
+        }
+
+    def action_download_txt(self):
+        self.ensure_one()
+        if not self.attachment_id:
+            raise UserError(self.env._("Generate the declaration before downloading its TXT file."))
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{self.attachment_id.id}?download=true",
+            "target": "self",
+        }
+
+    def action_download_ir6_csv(self):
+        self.ensure_one()
+        if not self.ir6_attachment_id:
+            raise UserError(self.env._("Generate the IR-17 declaration before downloading its IR-6 CSV file."))
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{self.ir6_attachment_id.id}?download=true",
+            "target": "self",
+        }
+
+    def action_print_all_certificates(self):
+        self.ensure_one()
+        if not self.withholding_summary_ids:
+            raise UserError(self.env._("No supplier withholdings were found for this declaration."))
+        return self.env.ref("l10n_do_dgii_reports.action_report_carta_retencion").report_action(
+            self.withholding_summary_ids
+        )

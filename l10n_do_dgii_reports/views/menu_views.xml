@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="l10n_do_fiscal.menu_dgii_report_607" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <record id="l10n_do_fiscal.menu_dgii_report_608" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+
+    <menuitem id="menu_dgii_monthly_close"
+              name="Monthly Close"
+              action="action_dgii_monthly_close"
+              parent="l10n_do_fiscal.menu_l10n_do_fiscal_reports"
+              groups="account.group_account_manager"
+              sequence="10"/>
+
+    <menuitem id="menu_dgii_declarations"
+              name="Declarations"
+              action="action_dgii_declarations"
+              parent="l10n_do_fiscal.menu_l10n_do_fiscal_reports"
+              groups="account.group_account_manager"
+              sequence="20"/>
+</odoo>

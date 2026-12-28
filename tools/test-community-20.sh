@@ -7,8 +7,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-modules="${ODOO_TEST_MODULES:-l10n_do_fiscal,l10n_do_pos,l10n_do_pos_self_order}"
-tags="${ODOO_TEST_TAGS:-/l10n_do_fiscal,/l10n_do_pos,/l10n_do_pos_self_order}"
+modules="${ODOO_TEST_MODULES:-l10n_do_fiscal,l10n_do_dgii_reports,l10n_do_pos,l10n_do_pos_self_order}"
+tags="${ODOO_TEST_TAGS:-/l10n_do_fiscal,/l10n_do_dgii_reports,/l10n_do_pos,/l10n_do_pos_self_order}"
 compose=(docker compose --project-directory . -f tools/odoo-20/compose-test.yaml -p "odoo-dominicana-test-$$")
 
 cleanup() {

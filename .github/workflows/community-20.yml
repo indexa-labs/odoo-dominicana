@@ -40,7 +40,7 @@ jobs:
         run: |
           docker build -t odoo-dominicana-ci .
           modules="$(docker run --rm --entrypoint sh odoo-dominicana-ci -c 'ls -1 /mnt/extra-addons/odoo-dominicana | sort')"
-          expected=$'l10n_do_fiscal\nl10n_do_pos\nl10n_do_pos_self_order'
+          expected=$'l10n_do_dgii_reports\nl10n_do_fiscal\nl10n_do_pos\nl10n_do_pos_self_order'
           if [[ "$modules" != "$expected" ]]; then
             echo "Unexpected modules in Docker image:"
             printf '%s\n' "$modules"

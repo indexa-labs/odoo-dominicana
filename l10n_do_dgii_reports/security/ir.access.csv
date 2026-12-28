@@ -1,0 +1,24 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_do_dgii_reports_declaration_manager,DGII declaration manager,l10n_do_dgii_reports.declaration,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_line_606_manager,DGII 606 line manager,l10n_do_dgii_reports.line_606,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_line_607_manager,DGII 607 line manager,l10n_do_dgii_reports.line_607,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_line_608_manager,DGII 608 line manager,l10n_do_dgii_reports.line_608,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_line_609_manager,DGII 609 line manager,l10n_do_dgii_reports.line_609,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_return_line_manager,DGII return line manager,l10n_do_dgii_reports.return_line,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_withholding_summary_manager,DGII withholding summary manager,l10n_do_dgii_reports.withholding_summary,account.group_account_manager,crud,
+access_l10n_do_dgii_reports_monthly_close_manager,DGII monthly close cockpit,l10n_do_dgii_reports.monthly.close,account.group_account_manager,crud,"[('company_id', 'in', company_ids)]"
+access_l10n_do_dgii_reports_it1_file_wizard_manager,DGII declaration filing wizard,l10n_do_dgii_reports.it1.file.wizard,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_declaration_read,DGII declarations read by tax unit,l10n_do_dgii_reports.declaration,,r,"[('company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_declaration_write,DGII declarations write by anchor,l10n_do_dgii_reports.declaration,,cud,"[('company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_606_read,DGII 606 lines read by tax unit,l10n_do_dgii_reports.line_606,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_606_write,DGII 606 lines write by anchor,l10n_do_dgii_reports.line_606,,cud,"[('declaration_id.company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_607_read,DGII 607 lines read by tax unit,l10n_do_dgii_reports.line_607,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_607_write,DGII 607 lines write by anchor,l10n_do_dgii_reports.line_607,,cud,"[('declaration_id.company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_608_read,DGII 608 lines read by tax unit,l10n_do_dgii_reports.line_608,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_608_write,DGII 608 lines write by anchor,l10n_do_dgii_reports.line_608,,cud,"[('declaration_id.company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_609_read,DGII 609 lines read by tax unit,l10n_do_dgii_reports.line_609,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_line_609_write,DGII 609 lines write by anchor,l10n_do_dgii_reports.line_609,,cud,"[('declaration_id.company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_return_line_read,DGII return lines read by tax unit,l10n_do_dgii_reports.return_line,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_return_line_write,DGII return lines write by anchor,l10n_do_dgii_reports.return_line,,cud,"[('declaration_id.company_id', 'in', company_ids)]"
+ir_rule_l10n_do_dgii_reports_withholding_summary_read,DGII withholding summaries read by tax unit,l10n_do_dgii_reports.withholding_summary,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"
+ir_rule_l10n_do_dgii_reports_withholding_summary_write,DGII withholding summaries write by anchor,l10n_do_dgii_reports.withholding_summary,,cud,"[('declaration_id.company_id', 'in', company_ids)]"

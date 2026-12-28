@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dgii_monthly_close_form" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.monthly.close.form</field>
+        <field name="model">l10n_do_dgii_reports.monthly.close</field>
+        <field name="arch" type="xml">
+            <form string="DGII Monthly Close">
+                <header>
+                    <button name="action_generate_all"
+                            type="object"
+                            string="Generate All"
+                            class="btn-primary"
+                            data-hotkey="g"/>
+                </header>
+                <sheet>
+                    <field name="company_id" invisible="1"/>
+                    <field name="period_code" invisible="1"/>
+                    <field name="date_from" invisible="1"/>
+                    <field name="date_to" invisible="1"/>
+                    <field name="ir17_declaration_id" invisible="1"/>
+                    <field name="d606_declaration_id" invisible="1"/>
+                    <field name="d607_declaration_id" invisible="1"/>
+                    <field name="d608_declaration_id" invisible="1"/>
+                    <field name="d609_declaration_id" invisible="1"/>
+                    <field name="it1_declaration_id" invisible="1"/>
+
+                    <group>
+                        <group>
+                            <field name="period_month"/>
+                            <field name="period_year" options="{'enable_formatting': false}"/>
+                        </group>
+                        <group>
+                            <field name="anchor_company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <div class="mt-3">
+                        <div class="text-muted fw-bold text-uppercase small pt-2 pb-1">Day 10</div>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
+                             name="monthly_close_ir17">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold">IR-17 &amp; R9C</span>
+                                <span class="text-muted small">
+                                    Due <field name="ir17_due_date" widget="relative_date" class="d-inline" readonly="1"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <field name="ir17_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <field name="ir17_state"
+                                       widget="badge"
+                                       decoration-success="ir17_state == 'filed'"
+                                       decoration-info="ir17_state == 'ready'"
+                                       decoration-warning="ir17_state == 'amended'"
+                                       decoration-muted="ir17_state in ('not_started', 'draft')"/>
+                                <button name="action_open_ir17" type="object" string="Open" class="btn-secondary btn-sm"/>
+                            </div>
+                        </div>
+
+                        <div class="text-muted fw-bold text-uppercase small pt-4 pb-1">Day 15</div>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
+                             name="monthly_close_606">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold">Purchases (606)</span>
+                                <span class="text-muted small">
+                                    Due <field name="d606_due_date" widget="relative_date" class="d-inline" readonly="1"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <field name="d606_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <field name="d606_state"
+                                       widget="badge"
+                                       decoration-success="d606_state == 'filed'"
+                                       decoration-info="d606_state == 'ready'"
+                                       decoration-warning="d606_state == 'amended'"
+                                       decoration-muted="d606_state in ('not_started', 'draft')"/>
+                                <button name="action_open_606" type="object" string="Open" class="btn-secondary btn-sm"/>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
+                             name="monthly_close_607">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold">Sales (607)</span>
+                                <span class="text-muted small">
+                                    Due <field name="d607_due_date" widget="relative_date" class="d-inline" readonly="1"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <field name="d607_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <field name="d607_state"
+                                       widget="badge"
+                                       decoration-success="d607_state == 'filed'"
+                                       decoration-info="d607_state == 'ready'"
+                                       decoration-warning="d607_state == 'amended'"
+                                       decoration-muted="d607_state in ('not_started', 'draft')"/>
+                                <button name="action_open_607" type="object" string="Open" class="btn-secondary btn-sm"/>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
+                             name="monthly_close_608">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold">Voided Numbers (608)</span>
+                                <span class="text-muted small">
+                                    Due <field name="d608_due_date" widget="relative_date" class="d-inline" readonly="1"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <field name="d608_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <field name="d608_state"
+                                       widget="badge"
+                                       decoration-success="d608_state == 'filed'"
+                                       decoration-info="d608_state == 'ready'"
+                                       decoration-warning="d608_state == 'amended'"
+                                       decoration-muted="d608_state in ('not_started', 'draft')"/>
+                                <button name="action_open_608" type="object" string="Open" class="btn-secondary btn-sm"/>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
+                             name="monthly_close_609">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold">Foreign Payments (609)</span>
+                                <span class="text-muted small">
+                                    Due <field name="d609_due_date" widget="relative_date" class="d-inline" readonly="1"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <field name="d609_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <field name="d609_state"
+                                       widget="badge"
+                                       decoration-success="d609_state == 'filed'"
+                                       decoration-info="d609_state == 'ready'"
+                                       decoration-warning="d609_state == 'amended'"
+                                       decoration-muted="d609_state in ('not_started', 'draft')"/>
+                                <button name="action_open_609" type="object" string="Open" class="btn-secondary btn-sm"/>
+                            </div>
+                        </div>
+
+                        <div class="text-muted fw-bold text-uppercase small pt-4 pb-1">Day 20</div>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom"
+                             name="monthly_close_it1">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold">IT-1 &amp; Anexo A</span>
+                                <span class="text-muted small">
+                                    Due <field name="it1_due_date" widget="relative_date" class="d-inline" readonly="1"/>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <field name="it1_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <field name="it1_state"
+                                       widget="badge"
+                                       decoration-success="it1_state == 'filed'"
+                                       decoration-info="it1_state == 'ready'"
+                                       decoration-warning="it1_state == 'amended'"
+                                       decoration-muted="it1_state in ('not_started', 'draft')"/>
+                                <button name="action_open_it1" type="object" string="Open" class="btn-secondary btn-sm"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dgii_monthly_close" model="ir.actions.act_window">
+        <field name="name">Monthly Close</field>
+        <field name="res_model">l10n_do_dgii_reports.monthly.close</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+</odoo>
