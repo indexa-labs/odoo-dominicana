@@ -83,6 +83,33 @@ class DominicanSetupTests(TransactionCase):
         self.assertEqual(
             self.env["l10n_do_fiscal.setup.checklist"].browse(other_res["res_id"]).company_id, other_company
         )
+        # An expired checklist ID matching another company's ID must not open that unrelated company.
+        expired_res = (
+            self.env["l10n_do_fiscal.setup.checklist"]
+            .with_user(admin)
+            .with_company(self.company)
+            .action_open_for_route(res_id=other_company.id, company_id=self.company.id)
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(expired_res["res_id"]).company_id, self.company
+        )
+        # An inaccessible company_id never gets a checklist created for it; falls back to env.company.
+        restricted_user = new_test_user(
+            self.env,
+            login="do_setup_single_company",
+            groups="base.group_system,account.group_account_manager",
+            company_id=self.company.id,
+            company_ids=[Command.set(self.company.ids)],
+        )
+        blocked_res = (
+            self.env["l10n_do_fiscal.setup.checklist"]
+            .with_user(restricted_user)
+            .with_company(self.company)
+            .action_open_for_route(res_id=False, company_id=other_company.id)
+        )
+        self.assertEqual(
+            self.env["l10n_do_fiscal.setup.checklist"].browse(blocked_res["res_id"]).company_id, self.company
+        )
 
         foreign_company = self.env["res.company"].create({"name": "Foreign company"})
         with self.assertRaisesRegex(UserError, "Dominican Republic as its fiscal country"):

@@ -98,7 +98,7 @@ class L10nDoFiscalContingency(models.Model):
         return [
             ("company_id", "in", unit_company_ids),
             ("state", "=", "posted"),
-            ("move_type", "=", "out_invoice"),
+            ("move_type", "in", ("out_invoice", "out_refund")),
             ("invoice_date", ">=", self.date_start),
             ("invoice_date", "<=", self.date_end),
             ("l10n_do_fiscal_ncf_number_ids.state", "=", "assigned"),

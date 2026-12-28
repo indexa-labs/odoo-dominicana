@@ -8,13 +8,21 @@ function openDominicanSetup(env, action) {
     const orm = useService("orm");
     const rawId = action.params?.resId;
     const resId = Number.isInteger(rawId) && rawId > 0 ? rawId : false;
-    const activeId = action.context?.active_id;
+    const queryCompany = Number(new URLSearchParams(window.location.search).get("company_id"));
+    const contextCompany = action.context?.default_company_id || action.context?.active_id;
     const companyId =
-        Number.isInteger(activeId) && activeId > 0 ? activeId : user.activeCompany?.id || false;
+        (Number.isInteger(queryCompany) && queryCompany > 0 && queryCompany) ||
+        (Number.isInteger(contextCompany) && contextCompany > 0 && contextCompany) ||
+        user.activeCompany?.id ||
+        false;
     if (!resId && !companyId) {
         return;
     }
-    return orm.call("l10n_do_fiscal.setup.checklist", "action_open_for_route", [resId, companyId]);
+    const preferCompany = Number.isInteger(queryCompany) && queryCompany > 0;
+    return orm.call("l10n_do_fiscal.setup.checklist", "action_open_for_route", [
+        preferCompany ? false : resId,
+        companyId,
+    ]);
 }
 
 openDominicanSetup.path = "dominican-setup";

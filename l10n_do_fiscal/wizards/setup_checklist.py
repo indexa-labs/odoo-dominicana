@@ -280,13 +280,14 @@ class SetupChecklist(models.TransientModel):
 
     @api.model
     def action_open_for_route(self, res_id=None, company_id=None):
-        """Resolve `/odoo/dominican-setup[/<id>]` reloads (checklist ID or company ID) to the company's setup page."""
+        """Resolve `/odoo/dominican-setup[/<id>]` reloads without interpreting an expired checklist ID as a company ID."""
+        allowed = self.env.user.company_ids
         company = self.env["res.company"]
         if res_id:
             checklist = self.browse(res_id).exists()
-            company = checklist.company_id if checklist else self.env["res.company"].browse(res_id).exists()
+            company = checklist.company_id & allowed if checklist else self.env["res.company"]
         if not company and company_id:
-            company = self.env["res.company"].browse(company_id).exists()
+            company = self.env["res.company"].browse(company_id).exists() & allowed
         if not company:
             company = self.env.company
         return company.action_open_l10n_do_fiscal_setup()
