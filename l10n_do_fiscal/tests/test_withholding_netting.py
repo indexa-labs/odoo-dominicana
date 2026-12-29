@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import Form
@@ -144,15 +147,22 @@ class DominicanWithholdingNettingTests(TransactionCase):
         bill = self._post_bill(self.corporate_supplier, taxes_30, price_unit=1000.0)
         self.assertEqual(bill.withholding_total_amount_currency, 54.0)
 
-        self._post_credit_note(bill, taxes_30, price_unit=500.0)
+        credit = self._post_credit_note(bill, taxes_30, price_unit=500.0)
         self.assertEqual(bill.withholding_total_amount_currency, 27.0)
         self.assertEqual(bill.amount_residual, 590.0)
+        self.assertEqual(credit.amount_residual, 0.0)
+        self.assertEqual(credit.withholding_total_amount_currency, 27.0)
+        self.assertEqual(credit.withholding_deducted_amount_currency, 27.0)
+        self.assertEqual(credit.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(credit.withholding_net_residual_amount_currency, 0.0)
 
         payment = self._register_payment(bill, payment_date="2026-08-20")
         self.assertEqual(payment.withholding_amount, 27.0)
         self.assertEqual(payment.withholding_net_amount, 563.0)
         self.assertEqual(bill.amount_residual, 0.0)
         self.assertEqual(bill.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(credit.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(credit.withholding_net_residual_amount_currency, 0.0)
 
         taxes_100 = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_100_tax_security")
         sec_bill = self._post_bill(self.corporate_supplier, taxes_100, price_unit=1000.0)
@@ -500,3 +510,128 @@ class DominicanWithholdingNettingTests(TransactionCase):
         )
         with self.assertRaisesRegex(UserError, "Grouped Withhold Only"):
             grouped_wh._create_payments()
+
+    def test_credit_note_partial_and_customer_reconciliation_clear_withholding_residuals(self):
+        taxes_30 = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral")
+        bill_1 = self._post_bill(self.corporate_supplier, taxes_30, price_unit=500.0)
+        bill_2 = self._post_bill(self.corporate_supplier, taxes_30, price_unit=500.0)
+        credit = self._post_credit_note(bill_1, taxes_30, price_unit=1000.0)
+
+        # Applying 590.0 of a 1,180.0 credit leaves half the credit's withholding residual.
+        self.assertEqual(credit.amount_residual, 590.0)
+        self.assertEqual(credit.withholding_total_amount_currency, 54.0)
+        self.assertEqual(credit.withholding_deducted_amount_currency, 27.0)
+        self.assertEqual(credit.withholding_residual_amount_currency, 27.0)
+        self.assertEqual(credit.withholding_net_residual_amount_currency, 563.0)
+
+        (
+            (bill_2 | credit).line_ids.filtered(lambda line: line.account_id.account_type == "liability_payable")
+        ).reconcile()
+        self.assertEqual(credit.amount_residual, 0.0)
+        self.assertEqual(credit.withholding_deducted_amount_currency, 54.0)
+        self.assertEqual(credit.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(credit.withholding_net_residual_amount_currency, 0.0)
+
+        # Customer credit note (out_refund) reconciled against an out_invoice clears its residual too.
+        sale_journal = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("type", "=", "sale")], limit=1
+        )
+        sale_journal.l10n_latam_use_documents = False
+        b15 = self.env["l10n_latam.document.type"].search(
+            [("country_id.code", "=", "DO"), ("doc_code_prefix", "=", "B15")], limit=1
+        )
+        gov_taxes = self.chart.ref("tax_18_sale") | self.chart.ref("ret_5_income_gov")
+        customer = self.env["res.partner"].create(
+            {
+                "name": "Ministerio Prueba",
+                "is_company": True,
+                "vat": "401000016",
+                "country_id": self.env.ref("base.do").id,
+            }
+        )
+        invoice = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "journal_id": sale_journal.id,
+                "partner_id": customer.id,
+                "invoice_date": "2026-08-10",
+                "l10n_latam_document_type_id": b15.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Servicio gubernamental",
+                            "quantity": 1.0,
+                            "price_unit": 1000.0,
+                            "tax_ids": [Command.set(gov_taxes.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        invoice.action_post()
+        cust_credit = self.env["account.move"].create(
+            {
+                "move_type": "out_refund",
+                "journal_id": sale_journal.id,
+                "partner_id": customer.id,
+                "reversed_entry_id": invoice.id,
+                "invoice_date": "2026-08-12",
+                "l10n_latam_document_type_id": self.doc_b04.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Descuento gubernamental",
+                            "quantity": 1.0,
+                            "price_unit": 400.0,
+                            "account_id": invoice.invoice_line_ids[:1].account_id.id,
+                            "tax_ids": [Command.set(gov_taxes.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+        cust_credit.action_post()
+        (
+            (invoice | cust_credit).line_ids.filtered(lambda line: line.account_id.account_type == "asset_receivable")
+        ).reconcile()
+        self.assertEqual(cust_credit.amount_residual, 0.0)
+        self.assertEqual(cust_credit.withholding_total_amount_currency, 20.0)
+        self.assertEqual(cust_credit.withholding_deducted_amount_currency, 20.0)
+        self.assertEqual(cust_credit.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(cust_credit.withholding_net_residual_amount_currency, 0.0)
+
+    def test_post_migrate_20_0_5_0_1_backfills_credit_note_withholding_deducted(self):
+        taxes_30 = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_30_tax_moral")
+        bill = self._post_bill(self.corporate_supplier, taxes_30, price_unit=1000.0)
+        credit = self._post_credit_note(bill, taxes_30, price_unit=500.0)
+        self.env.flush_all()
+
+        self.env.cr.execute(
+            "UPDATE account_move SET withholding_deducted_amount_currency = 0.0 WHERE id = %s",
+            (credit.id,),
+        )
+        credit.invalidate_recordset(
+            [
+                "withholding_deducted_amount_currency",
+                "withholding_residual_amount_currency",
+                "withholding_net_residual_amount_currency",
+            ]
+        )
+        self.assertEqual(credit.withholding_residual_amount_currency, 27.0)
+        self.assertEqual(credit.withholding_net_residual_amount_currency, -27.0)
+
+        migration_path = Path(__file__).resolve().parents[1] / "migrations" / "20.0.5.0.1" / "post-migrate.py"
+        spec = importlib.util.spec_from_file_location("l10n_do_fiscal_post_migrate_20_0_5_0_1", migration_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.migrate(self.env.cr, "20.0.5.0.0")
+
+        self.env.invalidate_all()
+        self.env.cr.execute(
+            "SELECT withholding_deducted_amount_currency FROM account_move WHERE id = %s",
+            (credit.id,),
+        )
+        self.assertEqual(float(self.env.cr.fetchone()[0]), 27.0)
+        self.assertEqual(credit.withholding_deducted_amount_currency, 27.0)
+        self.assertEqual(credit.withholding_residual_amount_currency, 0.0)
+        self.assertEqual(credit.withholding_net_residual_amount_currency, 0.0)

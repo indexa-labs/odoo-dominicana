@@ -392,6 +392,47 @@ class AccountMove(models.Model):
                 else 0.0
             )
 
+    @api.depends("withholding_total_amount_currency", "line_ids.matched_debit_ids", "line_ids.matched_credit_ids")
+    def _compute_deducted_withholding_amount(self):
+        result = super()._compute_deducted_withholding_amount()
+        for move in self:
+            if move._l10n_do_fiscal_has_withholding():
+                # Dominican bills already subtract reversal_move_ids from withholding_total_amount_currency,
+                # so avoid double-netting reconciled credit notes once upstream nets them too.
+                move.withholding_deducted_amount_currency = move.currency_id.round(
+                    sum(curr for curr, _comp in move._l10n_do_fiscal_already_withheld_by_tax().values())
+                )
+            elif (
+                move.move_type in ("in_refund", "out_refund")
+                and move.company_id.account_fiscal_country_id.code == "DO"
+                and move.withholding_total_amount_currency
+            ):
+                deducted = sum(curr for curr, _comp in move._l10n_do_fiscal_already_withheld_by_tax().values())
+                move_total = abs(
+                    sum(
+                        move.line_ids.filtered(lambda item: item.display_type == "payment_term").mapped(
+                            "amount_currency"
+                        )
+                    )
+                )
+                if move_total:
+                    for line in move.line_ids.filtered(lambda item: item.display_type == "payment_term"):
+                        partial_fname, counterpart_fname, move_amount_fname = (
+                            ("matched_credit_ids", "credit_move_id", "debit_amount_currency")
+                            if line.debit
+                            else ("matched_debit_ids", "debit_move_id", "credit_amount_currency")
+                        )
+                        for counterpart_move, partials in (
+                            line[partial_fname]
+                            .grouped(lambda partial, field=counterpart_fname: partial[field].move_id)
+                            .items()
+                        ):
+                            if counterpart_move.move_type in ("in_invoice", "out_invoice"):
+                                applied_ratio = sum(partial[move_amount_fname] for partial in partials) / move_total
+                                deducted += move.withholding_total_amount_currency * applied_ratio
+                move.withholding_deducted_amount_currency = move.currency_id.round(deducted)
+        return result
+
     @api.depends(
         "l10n_do_fiscal_withholding_target_amount_currency",
         "l10n_do_fiscal_withholding_supported",
