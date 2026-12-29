@@ -427,12 +427,28 @@ class ResPartner(models.Model):
                     "A Comprobante Gubernamental (B15) requires the customer to have a valid Dominican RNC or cédula."
                 )
             )
-        if prefix == "B11" and not tax_id:
-            raise UserError(
-                self.env._(
-                    "A Comprobante de Compras (B11) requires the supplier to have a valid Dominican RNC or cédula."
+        if prefix == "B11":
+            if not tax_id:
+                raise UserError(
+                    self.env._(
+                        "A Comprobante de Compras (B11) requires the supplier to have a valid Dominican RNC or cédula."
+                    )
                 )
-            )
+            commercial = self.commercial_partner_id
+            if commercial.l10n_do_dgii_electronic_issuer:
+                raise UserError(
+                    self.env._(
+                        "Cannot issue a Comprobante de Compras (B11) to an electronic issuer. "
+                        "Ask the supplier for their electronic invoice."
+                    )
+                )
+            if (commercial.l10n_do_dgii_status or "").strip().upper() == "ACTIVO":
+                raise UserError(
+                    self.env._(
+                        "Cannot issue a Comprobante de Compras (B11) to an active registered taxpayer. "
+                        "Ask the supplier for an invoice with an NCF."
+                    )
+                )
         if prefix == "B14":
             identity = self.commercial_partner_id.l10n_do_buyer_identity if self else False
             if identity == "foreign_diplomat":

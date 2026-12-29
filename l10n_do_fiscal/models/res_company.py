@@ -349,8 +349,8 @@ class ResCompany(models.Model):
         anchor = self.env["res.company"].sudo().browse(self._l10n_do_tax_unit_anchor_id())
         return anchor.l10n_do_fiscal_ecf_only_from or False
 
-    def _l10n_do_fiscal_contingency_days(self, target_date=None):
-        """The first and last day of the Tax-Unit Anchor's active ``b_series_15d`` contingency for ``target_date``.
+    def _l10n_do_fiscal_active_contingency(self, target_date=None):
+        """Return the Tax-Unit Anchor's active ``b_series_15d`` contingency for ``target_date``, or an empty recordset.
 
         Prefers an active contingency covering ``target_date``; otherwise falls back only to the latest already-started
         active contingency so future scheduled contingencies never hide an active window.
@@ -376,6 +376,13 @@ class ResCompany(models.Model):
             limit=1,
         )
         if record and (record.authority_reference or "").strip() and record.date_start and record.date_end:
+            return record
+        return Contingency.browse()
+
+    def _l10n_do_fiscal_contingency_days(self, target_date=None):
+        """The first and last day of the Tax-Unit Anchor's active ``b_series_15d`` contingency for ``target_date``."""
+        record = self._l10n_do_fiscal_active_contingency(target_date)
+        if record:
             return record.date_start, record.date_end
         return False, False
 

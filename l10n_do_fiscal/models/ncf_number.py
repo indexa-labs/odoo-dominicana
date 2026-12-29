@@ -324,6 +324,7 @@ class L10nDoFiscalNcfNumber(models.Model):
         if void_move:
             vals["void_move_id"] = void_move.id
         self.sudo().with_context(l10n_do_fiscal_internal_annul=True).write(vals)
+        self.env["l10n_do_fiscal.contingency"].invalidate_model(["pending_replacement_count"], flush=False)
         return self
 
     @api.model

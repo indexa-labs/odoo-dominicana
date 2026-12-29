@@ -1,0 +1,806 @@
+import importlib.util
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+from freezegun import freeze_time
+from odoo import Command, api
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
+from odoo.tests.common import TransactionCase, new_test_user, tagged
+from odoo.tools import BinaryBytes
+
+ANCHOR_RNC = "131793916"
+SUBSIDIARY_RNC = "101850043"
+VENDOR_RNC = "131000002"
+VENDOR_2_RNC = "131000012"
+
+
+@tagged("post_install", "-at_install")
+class ComplianceGuardsTests(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.ref("base.DOP").active = True
+        do = cls.env.ref("base.do")
+        dop = cls.env.ref("base.DOP")
+
+        cls.anchor = cls.env["res.company"].create(
+            {"name": "Grupo Cumplimiento SRL", "country_id": do.id, "currency_id": dop.id, "vat": ANCHOR_RNC}
+        )
+        cls.branch = cls.env["res.company"].create(
+            {"name": "Sucursal Cumplimiento", "parent_id": cls.anchor.id, "country_id": do.id, "currency_id": dop.id}
+        )
+        cls.subsidiary = cls.env["res.company"].create(
+            {
+                "name": "Filial Cumplimiento SRL",
+                "parent_id": cls.anchor.id,
+                "country_id": do.id,
+                "currency_id": dop.id,
+                "vat": SUBSIDIARY_RNC,
+            }
+        )
+        all_companies = cls.anchor | cls.branch | cls.subsidiary
+        cls.env.user.company_ids |= all_companies
+        cls.env["account.chart.template"].try_loading("do", cls.anchor, install_demo=False)
+        cls.env["account.chart.template"].try_loading("do", cls.subsidiary, install_demo=False)
+        cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=all_companies.ids))
+        cls.anchor = cls.anchor.with_env(cls.env)
+        cls.branch = cls.branch.with_env(cls.env)
+        cls.subsidiary = cls.subsidiary.with_env(cls.env)
+        all_companies._l10n_do_fiscal_enable_journal_documents()
+
+        cls.branch_purchase_journal = cls.env["account.journal"].create(
+            {
+                "name": "Branch Purchases",
+                "code": "BPUR",
+                "type": "purchase",
+                "company_id": cls.branch.id,
+                "l10n_latam_use_documents": True,
+            }
+        )
+        cls.sub_purchase_journal = cls.env["account.journal"].create(
+            {
+                "name": "Subsidiary Purchases",
+                "code": "SPUR",
+                "type": "purchase",
+                "company_id": cls.subsidiary.id,
+                "l10n_latam_use_documents": True,
+            }
+        )
+        cls.anchor_purchase_journal = cls.env["account.journal"].search(
+            [("company_id", "=", cls.anchor.id), ("type", "=", "purchase")], limit=1
+        )
+        cls.b01 = cls.env.ref("l10n_do_fiscal.b01_ncf")
+        cls.b04 = cls.env.ref("l10n_do_fiscal.b04_ncf")
+        cls.e31 = cls.env.ref("l10n_do.ecf_31")
+        cls.vendor = cls.env["res.partner"].create(
+            {"name": "Suplidor Uno", "country_id": do.id, "vat": VENDOR_RNC, "is_company": True}
+        )
+        cls.vendor_child = cls.env["res.partner"].create(
+            {"name": "Contacto Suplidor Uno", "parent_id": cls.vendor.id, "type": "invoice"}
+        )
+        cls.vendor_2 = cls.env["res.partner"].create(
+            {"name": "Suplidor Dos", "country_id": do.id, "vat": VENDOR_2_RNC, "is_company": True}
+        )
+        cls.buyer = cls.env["res.partner"].create({"name": "Cliente Fiscal", "country_id": do.id, "vat": VENDOR_RNC})
+        cls.manager = new_test_user(
+            cls.env,
+            login="compliance_manager",
+            groups="account.group_account_manager",
+            company_id=cls.anchor.id,
+            company_ids=[Command.set(all_companies.ids)],
+        )
+        cls.branch_user = new_test_user(
+            cls.env,
+            login="compliance_branch_user",
+            groups="account.group_account_invoice",
+            company_id=cls.branch.id,
+            company_ids=[Command.set(cls.branch.ids)],
+        )
+
+    def _authorize(self, doc_type, start, end, *, authorized_on, valid_through, with_evidence=True):
+        vals = {
+            "company_id": self.anchor.id,
+            "document_type_id": doc_type.id,
+            "sequence_start": start,
+            "sequence_end": end,
+            "authorized_on": authorized_on,
+            "valid_through": valid_through,
+            "authority_reference": "DGII-COMP",
+        }
+        if with_evidence:
+            vals["evidence_file"] = BinaryBytes(b"%PDF-1.4", filename="grant.pdf")
+        auth = self.env["l10n_do_fiscal.ncf.authorization"].create(vals)
+        auth.action_activate()
+        return auth
+
+    def _sale(self, doc_type, invoice_date, company=None):
+        company = company or self.anchor
+        return (
+            self.env["account.move"]
+            .with_company(company)
+            .create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": company.id,
+                    "partner_id": self.buyer.id,
+                    "invoice_date": invoice_date,
+                    "l10n_latam_document_type_id": doc_type.id,
+                    "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 1000.0, "tax_ids": []})],
+                }
+            )
+        )
+
+    def _bill(
+        self,
+        ncf,
+        *,
+        company=None,
+        journal=None,
+        partner=None,
+        doc_type=None,
+        invoice_date=date(2026, 10, 15),
+        move_type="in_invoice",
+    ):
+        company = company or self.anchor
+        if journal is None:
+            if company == self.branch:
+                journal = self.branch_purchase_journal
+            elif company == self.subsidiary:
+                journal = self.sub_purchase_journal
+            else:
+                journal = self.anchor_purchase_journal
+        vals = {
+            "move_type": move_type,
+            "company_id": company.id,
+            "journal_id": journal.id,
+            "partner_id": (partner or self.vendor).id,
+            "invoice_date": invoice_date,
+            "date": invoice_date,
+            "l10n_latam_document_type_id": (doc_type or self.b01).id,
+            "l10n_do_purchase_type": "2",
+            "invoice_line_ids": [Command.create({"name": "Compra", "price_unit": 500.0, "tax_ids": []})],
+        }
+        if ncf is not None:
+            vals["l10n_latam_document_number"] = ncf
+        return self.env["account.move"].with_company(company).create(vals)
+
+    # ── D4: Contingency exit date & replacement counter ────────────────────────
+
+    def test_contingency_close_day_3_sets_deadline_day_33_and_validates_bounds(self):
+        contingency = (
+            self.env["l10n_do_fiscal.contingency"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "company_id": self.anchor.id,
+                    "contingency_type": "b_series_15d",
+                    "date_start": date(2026, 10, 10),
+                    "authority_reference": "OFV-D4-01",
+                }
+            )
+        )
+        self.assertEqual(contingency.date_end, date(2026, 10, 24))
+        self.assertEqual(contingency.replacement_deadline, date(2026, 11, 23))
+
+        with self.assertRaises(ValidationError):
+            contingency.action_close(exit_date=date(2026, 10, 9))
+        with self.assertRaises(ValidationError):
+            contingency.action_close(exit_date=date(2026, 10, 25))
+        with freeze_time("2026-10-12 16:00:00"):
+            with self.assertRaisesRegex(ValidationError, "future"):
+                contingency.action_close(exit_date=date(2026, 10, 13))
+            contingency.action_close(exit_date=date(2026, 10, 12))
+        self.assertEqual(contingency.state, "closed")
+        self.assertEqual(contingency.date_end, date(2026, 10, 12))
+        self.assertEqual(contingency.replacement_deadline, date(2026, 11, 11))
+
+        # Reopening restores the full 15-day window so B-series posting is unblocked.
+        contingency.action_reopen()
+        self.assertEqual(contingency.state, "active")
+        self.assertEqual(contingency.date_end, date(2026, 10, 24))
+        self.assertEqual(contingency.replacement_deadline, date(2026, 11, 23))
+
+        # Default close without exit_date uses Dominican today clamped to [date_start, date_start + 14].
+        contingency_auto = (
+            self.env["l10n_do_fiscal.contingency"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "company_id": self.anchor.id,
+                    "contingency_type": "b_series_15d",
+                    "date_start": date(2026, 11, 1),
+                    "authority_reference": "OFV-D4-02",
+                }
+            )
+        )
+        with freeze_time("2026-11-03 16:00:00"):
+            contingency_auto.action_close()
+        self.assertEqual(contingency_auto.date_end, date(2026, 11, 3))
+        self.assertEqual(contingency_auto.replacement_deadline, date(2026, 12, 3))
+
+    def test_pending_replacement_count_decrements_only_on_accepted(self):
+        self._authorize(self.b01, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        self.anchor.l10n_do_fiscal_ecf_only_from = date(2026, 10, 1)
+
+        with freeze_time("2026-10-12 16:00:00"):
+            contingency = (
+                self.env["l10n_do_fiscal.contingency"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "company_id": self.anchor.id,
+                        "contingency_type": "b_series_15d",
+                        "date_start": date(2026, 10, 10),
+                        "authority_reference": "OFV-D4-CNT",
+                    }
+                )
+            )
+            inv_1 = self._sale(self.b01, date(2026, 10, 12))
+            inv_2 = self._sale(self.b01, date(2026, 10, 12))
+            inv_void = self._sale(self.b01, date(2026, 10, 12))
+            (inv_1 | inv_2 | inv_void).action_post()
+
+            self.assertEqual(inv_1.l10n_do_contingency_id, contingency)
+            self.assertEqual(inv_1.l10n_do_contingency_replacement_state, "pending")
+            self.assertEqual(contingency.pending_replacement_count, 3)
+
+            # Annulled B-series moves are reported on 608 and do not require code-4 replacement.
+            inv_void.l10n_do_fiscal_ncf_number_id._l10n_do_fiscal_annul(date(2026, 10, 12), "04")
+            self.assertEqual(contingency.pending_replacement_count, 2)
+
+            # A move linked to a different contingency is excluded from this contingency's count.
+            other_cont = (
+                self.env["l10n_do_fiscal.contingency"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "company_id": self.anchor.id,
+                        "contingency_type": "b_series_15d",
+                        "date_start": date(2026, 10, 10),
+                        "authority_reference": "OFV-D4-OTHER",
+                    }
+                )
+            )
+            # Direct contingency assignment and unrelated contingency types are rejected.
+            with self.assertRaises(AccessError):
+                inv_2.with_user(self.manager).write({"l10n_do_contingency_id": other_cont.id})
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_context(default_l10n_do_contingency_id=other_cont.id).create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.anchor.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 12),
+                        "l10n_latam_document_type_id": self.b01.id,
+                        "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 100.0, "tax_ids": []})],
+                    }
+                )
+            offline_cont = (
+                self.env["l10n_do_fiscal.contingency"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "company_id": self.anchor.id,
+                        "contingency_type": "offline_ecf_72h",
+                        "date_start": date(2026, 10, 10),
+                        "authority_reference": "OFV-D4-OFF",
+                    }
+                )
+            )
+            with self.assertRaisesRegex(ValidationError, "15-day B-series"):
+                inv_2.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                    {"l10n_do_contingency_id": offline_cont.id}
+                )
+            inv_2.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {"l10n_do_contingency_id": other_cont.id}
+            )
+            self.assertEqual(contingency.pending_replacement_count, 1)
+            self.assertEqual(other_cont.pending_replacement_count, 1)
+
+            # Direct writes and context defaults cannot bypass the replacement linkage helper.
+            with self.assertRaises(AccessError):
+                inv_1.with_user(self.manager).write(
+                    {
+                        "l10n_do_contingency_replacement_ncf": "E310000000001",
+                        "l10n_do_contingency_replacement_state": "accepted",
+                    }
+                )
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_context(default_l10n_do_contingency_replacement_state="accepted").create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.anchor.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 13),
+                        "l10n_latam_document_type_id": self.b01.id,
+                        "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 100.0, "tax_ids": []})],
+                    }
+                )
+
+            # Invalid replacements (draft, wrong twin type, wrong tax unit, ineligible, voided original) are refused.
+            draft_e31 = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "invoice_date": date(2026, 10, 13),
+                    "l10n_latam_document_type_id": self.e31.id,
+                    "l10n_latam_document_number": "E310000000001",
+                    "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 1000.0, "tax_ids": []})],
+                }
+            )
+            with self.assertRaises(ValidationError):
+                inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(draft_e31)
+
+            e32 = self.env.ref("l10n_do.ecf_32")
+            wrong_type = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "invoice_date": date(2026, 10, 13),
+                    "l10n_latam_document_type_id": e32.id,
+                    "l10n_latam_document_number": "E320000000001",
+                    "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 1000.0, "tax_ids": []})],
+                }
+            )
+            wrong_type.write({"state": "posted"})
+            with self.assertRaises(ValidationError):
+                inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(wrong_type)
+
+            sub_e31 = (
+                self.env["account.move"]
+                .with_company(self.subsidiary)
+                .create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.subsidiary.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 13),
+                        "l10n_latam_document_type_id": self.e31.id,
+                        "l10n_latam_document_number": "E310000000002",
+                        "invoice_line_ids": [Command.create({"name": "Servicio", "price_unit": 1000.0, "tax_ids": []})],
+                    }
+                )
+            )
+            sub_e31.write({"state": "posted"})
+            with self.assertRaisesRegex(ValidationError, "same tax filing unit"):
+                inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(sub_e31)
+
+            with self.assertRaisesRegex(ValidationError, "voided"):
+                inv_void.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(draft_e31)
+
+            draft_e31.write({"state": "posted"})
+            with (
+                patch.object(
+                    type(draft_e31),
+                    "_l10n_do_dgii_report_eligibility",
+                    lambda rec: ("exclude", "authority_rejected") if rec == draft_e31 else ("include", None),
+                ),
+                self.assertRaisesRegex(ValidationError, "not eligible"),
+            ):
+                inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(draft_e31)
+
+            # Validated eligible posted E31 decrements pending count to 0.
+            inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                draft_e31, accepted_on=date(2026, 10, 14)
+            )
+            self.assertEqual(inv_1.l10n_do_contingency_replacement_ncf, "E310000000001")
+            self.assertEqual(inv_1.l10n_do_contingency_replacement_ecf_id, draft_e31)
+            self.assertEqual(inv_1.l10n_do_contingency_replacement_state, "accepted")
+            self.assertEqual(inv_1.l10n_do_contingency_replacement_accepted_on, date(2026, 10, 14))
+            self.assertEqual(contingency.pending_replacement_count, 0)
+
+            # If the linked replacement later becomes ineligible, pending count reflects it again.
+            with patch.object(
+                type(draft_e31),
+                "_l10n_do_dgii_report_eligibility",
+                lambda rec: ("exclude", "authority_rejected") if rec == draft_e31 else ("include", None),
+            ):
+                contingency.invalidate_recordset(["pending_replacement_count"])
+                self.assertEqual(contingency.pending_replacement_count, 1)
+            contingency.invalidate_recordset(["pending_replacement_count"])
+            self.assertEqual(contingency.pending_replacement_count, 0)
+
+            # A legacy unlinked move inside the window with an assigned B-series NCF still counts until accepted.
+            inv_1.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {
+                    "l10n_do_contingency_id": False,
+                    "l10n_do_contingency_replacement_ecf_id": False,
+                    "l10n_do_contingency_replacement_ncf": False,
+                    "l10n_do_contingency_replacement_state": "none",
+                    "l10n_do_contingency_replacement_accepted_on": False,
+                }
+            )
+            self.assertEqual(contingency.pending_replacement_count, 1)
+            inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                draft_e31, accepted_on=date(2026, 10, 14)
+            )
+            self.assertEqual(contingency.pending_replacement_count, 0)
+
+    # ── D10: Aviso 20-26 cap on 2025-or-earlier authorizations ───────────────────
+
+    def test_aviso_20_26_caps_2025_and_earlier_explicit_expiry_unless_overridden(self):
+        auth_2025 = self._authorize(
+            self.b01, 1, 20, authorized_on="2025-06-01", valid_through="2027-12-31", with_evidence=True
+        )
+        self.assertEqual(auth_2025.effective_valid_through, date(2026, 12, 31))
+        self.assertTrue(auth_2025.aviso_20_26_applies)
+        self.assertFalse(auth_2025.aviso_20_26_override)
+
+        # Direct flag mutation is blocked on both create and write.
+        with self.assertRaises(ValidationError):
+            self.env["l10n_do_fiscal.ncf.authorization"].create(
+                {
+                    "company_id": self.anchor.id,
+                    "document_type_id": self.b01.id,
+                    "sequence_start": 21,
+                    "sequence_end": 30,
+                    "authorized_on": "2025-06-01",
+                    "valid_through": "2027-12-31",
+                    "aviso_20_26_override": True,
+                }
+            )
+        with self.assertRaises(ValidationError):
+            self.env["l10n_do_fiscal.ncf.authorization"].with_context(default_aviso_20_26_override=True).create(
+                {
+                    "company_id": self.anchor.id,
+                    "document_type_id": self.b01.id,
+                    "sequence_start": 31,
+                    "sequence_end": 40,
+                    "authorized_on": "2025-06-01",
+                    "valid_through": "2027-12-31",
+                }
+            )
+        with self.assertRaises(AccessError):
+            auth_2025.with_user(self.manager).write({"aviso_20_26_override": True})
+
+        with freeze_time("2027-01-01 16:00:00"):
+            with self.assertRaisesRegex(RedirectWarning, "B01 authorization has expired"):
+                self._sale(self.b01, date(2027, 1, 1)).action_post()
+
+            # Documented DGII expiry override lifts the cap.
+            auth_2025.with_user(self.manager)._l10n_do_fiscal_apply_expiry_override(
+                date(2027, 12, 31),
+                "DGII-AV2026-EXC",
+                BinaryBytes(b"%PDF-1.4\noverride\n", filename="override.pdf"),
+            )
+            self.assertTrue(auth_2025.aviso_20_26_override)
+            self.assertFalse(auth_2025.aviso_20_26_applies)
+            self.assertEqual(auth_2025.effective_valid_through, date(2027, 12, 31))
+            inv_2027 = self._sale(self.b01, date(2027, 1, 1))
+            inv_2027.action_post()
+            self.assertEqual(inv_2027._l10n_do_get_ncf(), "B0100000001")
+
+        # 2024 explicit valid_through > 2026-12-31 is also capped.
+        auth_2024 = self._authorize(self.b01, 41, 50, authorized_on="2024-06-01", valid_through="2027-12-31")
+        self.assertEqual(auth_2024.effective_valid_through, date(2026, 12, 31))
+        self.assertTrue(auth_2024.aviso_20_26_applies)
+
+        # 2026 authorization is NOT capped by Aviso 20-26.
+        auth_2026 = self._authorize(self.b01, 51, 60, authorized_on="2026-06-01", valid_through="2027-12-31")
+        self.assertEqual(auth_2026.effective_valid_through, date(2027, 12, 31))
+        self.assertFalse(auth_2026.aviso_20_26_applies)
+
+    # ── D9: Supplier NCF format & duplicate guard ──────────────────────────────
+
+    def test_malformed_supplier_ncfs_rejected_without_silent_rewrite(self):
+        bare_digits = self._bill("100000001", doc_type=self.b01)
+        self.assertEqual(bare_digits.l10n_latam_document_number, "100000001")
+        with self.assertRaises(ValidationError):
+            bare_digits.action_post()
+
+        for bad_ncf, doc_type in (
+            ("B010000001", self.b01),
+            ("B01000000001", self.b01),
+            ("E3100000001", self.e31),
+            ("B9900000001", self.b01),
+            ("X0100000001", self.b01),
+        ):
+            with self.subTest(bad_ncf=bad_ncf):
+                bill = self._bill(bad_ncf, doc_type=doc_type)
+                with self.assertRaises(ValidationError):
+                    bill.action_post()
+
+        # Prefix mismatch injected past form auto-detection is still rejected on post.
+        mismatch = self._bill("E310000000001", doc_type=self.e31)
+        mismatch.write({"name": "B01 E310000000001", "l10n_latam_document_type_id": self.b01.id})
+        with self.assertRaises(ValidationError):
+            mismatch.action_post()
+
+        # Legacy 19-character NCF allowed before May 1, 2018 and rejected on/after that date.
+        legacy_ok = self._bill("A010010010100000001", doc_type=self.b01, invoice_date=date(2018, 4, 30))
+        legacy_ok.action_post()
+        self.assertEqual(legacy_ok.state, "posted")
+
+        legacy_late = self._bill("A010010010100000002", doc_type=self.b01, invoice_date=date(2018, 5, 1))
+        with self.assertRaisesRegex(ValidationError, "before May 1, 2018"):
+            legacy_late.action_post()
+
+    def test_duplicate_supplier_ncf_guard_scopes_to_tax_unit_partner_and_posted_moves(self):
+        first = self._bill("b01-00000010", company=self.anchor, partner=self.vendor)
+        first.action_post()
+        self.assertEqual(first.l10n_latam_document_number, "B0100000010")
+
+        # Duplicate on branch within the same tax unit (and child contact of same commercial partner) is blocked
+        # without disclosing the anchor invoice name to a branch-only user.
+        dup_branch = self._bill("B0100000010", company=self.branch, partner=self.vendor_child)
+        with self.assertRaises(ValidationError) as ctx:
+            dup_branch.with_user(self.branch_user).with_context(allowed_company_ids=self.branch.ids).action_post()
+        self.assertNotIn(first.name, str(ctx.exception))
+
+        # Same NCF posted in a single batch is rejected.
+        batch_1 = self._bill("B0100000020", company=self.anchor, partner=self.vendor)
+        batch_2 = self._bill("B01 00000020", company=self.branch, partner=self.vendor_child)
+        with self.assertRaises(ValidationError):
+            (batch_1 | batch_2).action_post()
+
+        # Different partner record sharing the same normalized RNC cannot reuse the same NCF.
+        dup_rnc_partner = (
+            self.env["res.partner"]
+            .with_context(no_vat_validation=True)
+            .create(
+                {
+                    "name": "Suplidor Uno Duplicado",
+                    "country_id": self.env.ref("base.do").id,
+                    "vat": "131-00000-2",
+                    "is_company": True,
+                }
+            )
+        )
+        dup_same_rnc = self._bill("B0100000010", company=self.anchor, partner=dup_rnc_partner)
+        with self.assertRaises(ValidationError):
+            dup_same_rnc.action_post()
+
+        # Different supplier with the same NCF is allowed.
+        diff_vendor = self._bill("B0100000010", company=self.anchor, partner=self.vendor_2)
+        diff_vendor.action_post()
+        self.assertEqual(diff_vendor.state, "posted")
+
+        # Different tax filing unit (separate RNC subsidiary) with the same supplier & NCF is allowed.
+        diff_unit = self._bill("B0100000010", company=self.subsidiary, partner=self.vendor)
+        diff_unit.action_post()
+        self.assertEqual(diff_unit.state, "posted")
+
+        # Cancelled move is excluded from duplicate guard.
+        cancelled = self._bill("B0100000030", company=self.anchor, partner=self.vendor)
+        cancelled.action_post()
+        self.assertTrue(cancelled.l10n_do_supplier_ncf_key)
+        cancelled.button_draft()
+        self.assertFalse(cancelled.l10n_do_supplier_ncf_key)
+        cancelled.button_cancel()
+        replacement = self._bill("B0100000030", company=self.anchor, partner=self.vendor)
+        replacement.action_post()
+        self.assertEqual(replacement.state, "posted")
+
+        # Direct mutation of l10n_do_supplier_ncf_key is blocked.
+        with self.assertRaises(AccessError):
+            replacement.with_user(self.manager).write({"l10n_do_supplier_ncf_key": "fake"})
+
+        # DO_CEDULA and vat with identical normalized digits share the same uniqueness identity across months.
+        cedula_partner = self.env["res.partner"].create(
+            {
+                "name": "Persona Con Cedula",
+                "country_id": self.env.ref("base.do").id,
+                "additional_identifiers": {"DO_CEDULA": "001-1234567-3"},
+            }
+        )
+        vat_partner = self.env["res.partner"].create(
+            {
+                "name": "Persona Con VAT",
+                "country_id": self.env.ref("base.do").id,
+                "vat": "00112345673",
+            }
+        )
+        ced_bill = self._bill("B0100000040", partner=cedula_partner, invoice_date=date(2026, 9, 10))
+        ced_bill.action_post()
+        vat_bill = self._bill("B0100000040", partner=vat_partner, invoice_date=date(2026, 10, 15))
+        with self.assertRaises(ValidationError):
+            vat_bill.action_post()
+
+    def test_supplier_ncf_unique_index_under_repeatable_read_concurrency(self):
+        # Verify the partial unique index rejects concurrent REPEATABLE READ writes across two DB connections.
+        test_key = "test_concurrency_anchor:vat:131000002:B0100009999"
+        move_ids = []
+        with self.registry.cursor() as cr_setup:
+            cr_setup.execute(
+                """
+                SELECT indexname
+                  FROM pg_indexes
+                 WHERE tablename = 'account_move'
+                   AND indexname = 'account_move_l10n_do_supplier_ncf_key_uniq'
+                """
+            )
+            self.assertTrue(cr_setup.fetchone())
+            env_setup = api.Environment(cr_setup, self.env.uid, {})
+            journal = env_setup["account.journal"].search([("type", "=", "general")], limit=1)
+            for suffix in ("A", "B"):
+                move = (
+                    env_setup["account.move"]
+                    .with_company(journal.company_id)
+                    .create(
+                        {
+                            "ref": f"CONC-TEST-{suffix}",
+                            "date": date(2026, 10, 15),
+                            "move_type": "entry",
+                            "journal_id": journal.id,
+                        }
+                    )
+                )
+                move_ids.append(move.id)
+            cr_setup.commit()
+
+        try:
+            with self.registry.cursor() as cr_a, self.registry.cursor() as cr_b:
+                cr_a.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                cr_b.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                # Take both snapshots before either transaction writes the uniqueness key.
+                cr_a.execute("SELECT id FROM account_move WHERE l10n_do_supplier_ncf_key = %s", (test_key,))
+                cr_b.execute("SELECT id FROM account_move WHERE l10n_do_supplier_ncf_key = %s", (test_key,))
+                self.assertFalse(cr_a.fetchone())
+                self.assertFalse(cr_b.fetchone())
+
+                env_a = api.Environment(cr_a, self.env.uid, {})
+                env_b = api.Environment(cr_b, self.env.uid, {})
+                env_a["account.move"].browse(move_ids[0])._l10n_do_fiscal_set_supplier_ncf_key(test_key, "B0100009999")
+                cr_a.commit()
+
+                with self.assertRaises(ValidationError):
+                    env_b["account.move"].browse(move_ids[1])._l10n_do_fiscal_set_supplier_ncf_key(
+                        test_key, "B0100009999"
+                    )
+                cr_b.rollback()
+
+            with self.registry.cursor() as cr_check:
+                cr_check.execute(
+                    "SELECT COUNT(*) FROM account_move WHERE l10n_do_supplier_ncf_key = %s",
+                    (test_key,),
+                )
+                self.assertEqual(cr_check.fetchone()[0], 1)
+        finally:
+            with self.registry.cursor() as cr_clean:
+                cr_clean.execute("DELETE FROM account_move WHERE id = ANY(%s)", (move_ids,))
+                cr_clean.commit()
+
+    def test_b11_refuses_active_registered_and_electronic_suppliers(self):
+        b11 = self.env.ref("l10n_do_fiscal.b11_ncf")
+        self._authorize(b11, 1, 10, authorized_on="2026-01-01", valid_through="2027-12-31")
+        active_vendor = self.env["res.partner"].create(
+            {
+                "name": "Suplidor Activo",
+                "country_id": self.env.ref("base.do").id,
+                "vat": VENDOR_RNC,
+                "l10n_do_dgii_status": "ACTIVO",
+            }
+        )
+        electronic_vendor = self.env["res.partner"].create(
+            {
+                "name": "Suplidor Electrónico",
+                "country_id": self.env.ref("base.do").id,
+                "vat": VENDOR_2_RNC,
+                "l10n_do_dgii_electronic_issuer": True,
+            }
+        )
+        informal_vendor = self.env["res.partner"].create(
+            {
+                "name": "Suplidor Informal",
+                "country_id": self.env.ref("base.do").id,
+                "vat": "00112345673",
+            }
+        )
+        active_bill = self._bill(None, partner=active_vendor, doc_type=b11)
+        with self.assertRaisesRegex(UserError, "active registered taxpayer"):
+            active_bill.action_post()
+
+        electronic_bill = self._bill(None, partner=electronic_vendor, doc_type=b11)
+        with self.assertRaisesRegex(UserError, "electronic issuer"):
+            electronic_bill.action_post()
+
+        informal_bill = self._bill(None, partner=informal_vendor, doc_type=b11)
+        informal_bill.action_post()
+        self.assertEqual(informal_bill._l10n_do_get_ncf(), "B1100000001")
+
+    def test_post_migrate_20_0_5_1_0_backfills_contingency_and_overrides_idempotently(self):
+        self._authorize(self.b01, 1, 10, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-10-12 16:00:00"):
+            contingency = (
+                self.env["l10n_do_fiscal.contingency"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "company_id": self.anchor.id,
+                        "contingency_type": "b_series_15d",
+                        "date_start": date(2026, 10, 10),
+                        "authority_reference": "OFV-MIG-01",
+                    }
+                )
+            )
+            branch_inv = self._sale(self.b01, date(2026, 10, 12), company=self.branch)
+            branch_inv.action_post()
+            self.env.cr.execute(
+                """
+                UPDATE account_move
+                   SET l10n_do_contingency_id = NULL,
+                       l10n_do_contingency_replacement_state = 'none'
+                 WHERE id = %s
+                """,
+                (branch_inv.id,),
+            )
+
+        overridden_2025 = self._authorize(
+            self.b01, 11, 20, authorized_on="2025-04-10", valid_through="2027-12-31", with_evidence=True
+        )
+        overridden_2025.with_user(self.manager)._l10n_do_fiscal_apply_expiry_override(
+            date(2027, 12, 31),
+            "DGII-MIG-EXT",
+            BinaryBytes(b"%PDF-1.4\next\n", filename="ext.pdf"),
+        )
+        ordinary_2025 = self._authorize(
+            self.b01, 21, 30, authorized_on="2025-04-10", valid_through="2027-12-31", with_evidence=True
+        )
+        self.env.cr.execute(
+            "UPDATE l10n_do_fiscal_ncf_authorization SET aviso_20_26_override = FALSE WHERE id IN %s",
+            ((overridden_2025.id, ordinary_2025.id),),
+        )
+        self.env.invalidate_all()
+
+        script_path = Path(__file__).resolve().parent.parent / "migrations" / "20.0.5.1.0" / "post-migrate.py"
+        spec = importlib.util.spec_from_file_location("post_migrate_20_0_5_1_0", script_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        module.migrate(self.env.cr, "20.0.5.0.1")
+        module.migrate(self.env.cr, "20.0.5.0.1")
+        self.env.invalidate_all()
+
+        self.assertEqual(branch_inv.l10n_do_contingency_id, contingency)
+        self.assertEqual(branch_inv.l10n_do_contingency_replacement_state, "pending")
+        self.assertTrue(overridden_2025.aviso_20_26_override)
+        self.assertEqual(overridden_2025.effective_valid_through, date(2027, 12, 31))
+        self.assertFalse(ordinary_2025.aviso_20_26_override)
+        self.assertEqual(ordinary_2025.effective_valid_through, date(2026, 12, 31))
+
+        # Backfill l10n_do_supplier_ncf_key on posted manual supplier bills, skipping pre-existing duplicates.
+        bill_1 = self._bill("B0100000050", company=self.anchor, partner=self.vendor)
+        bill_1.action_post()
+        expected_key = bill_1.l10n_do_supplier_ncf_key
+        self.assertTrue(expected_key)
+        self.env.cr.execute(
+            "UPDATE account_move SET l10n_do_supplier_ncf_key = NULL WHERE id = %s",
+            (bill_1.id,),
+        )
+        self.env.invalidate_all()
+        module.migrate(self.env.cr, "20.0.5.0.1")
+        self.env.invalidate_all()
+        self.assertEqual(bill_1.l10n_do_supplier_ncf_key, expected_key)
+
+    def test_contingency_with_linked_move_forbids_unit_and_type_change(self):
+        self._authorize(self.b01, 1, 10, authorized_on="2026-01-01", valid_through="2027-12-31")
+        self.anchor.l10n_do_fiscal_ecf_only_from = date(2026, 10, 1)
+        with freeze_time("2026-10-12 16:00:00"):
+            contingency = (
+                self.env["l10n_do_fiscal.contingency"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "company_id": self.anchor.id,
+                        "contingency_type": "b_series_15d",
+                        "date_start": date(2026, 10, 10),
+                        "authority_reference": "OFV-LOCK-UNIT",
+                    }
+                )
+            )
+            inv = self._sale(self.b01, date(2026, 10, 12))
+            inv.action_post()
+            self.assertEqual(inv.l10n_do_contingency_id, contingency)
+            self.assertEqual(contingency.pending_replacement_count, 1)
+
+            with self.assertRaisesRegex(UserError, "tax filing unit"):
+                contingency.write({"company_id": self.subsidiary.id})
+            with self.assertRaisesRegex(UserError, "type"):
+                contingency.write({"contingency_type": "offline_ecf_72h"})
+
+            self.assertEqual(contingency.company_id, self.anchor)
+            self.assertEqual(contingency.contingency_type, "b_series_15d")
+            self.assertEqual(contingency.pending_replacement_count, 1)

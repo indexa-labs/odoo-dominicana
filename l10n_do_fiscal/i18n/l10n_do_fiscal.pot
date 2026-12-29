@@ -443,8 +443,22 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "A document cannot replace itself."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid "A posted credit note cannot be unlinked from its original bill."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"A posted vendor document with NCF %(ncf)s already exists for this supplier "
+"in this tax filing unit."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -470,6 +484,11 @@ msgstr ""
 msgid ""
 "A withholding tax cannot have an e-CF invoicing indicator or an additional "
 "tax code."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_contingency_replacement_state__accepted
+msgid "Accepted"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -782,6 +801,11 @@ msgid "Aviso 20 26 Applies"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__aviso_20_26_override
+msgid "Aviso 20-26 Override Recorded"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_ncf_number_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_ncf_number_id
 msgid "B NCF assignment"
@@ -922,6 +946,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/contingency.py:0
 msgid ""
+"Cannot change this contingency's tax filing unit because fiscal documents "
+"are already linked to it."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid ""
 "Cannot change this contingency's type because B-series fiscal numbers were "
 "issued during its window."
 msgstr ""
@@ -968,10 +1000,32 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"Cannot issue a Comprobante de Compras (B11) to an active registered "
+"taxpayer. Ask the supplier for an invoice with an NCF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_partner.py:0
+msgid ""
+"Cannot issue a Comprobante de Compras (B11) to an electronic issuer. Ask the"
+" supplier for their electronic invoice."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
 "Cannot issue a credit or debit note for invoice %(invoice)s because its "
 "fiscal number was voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Cannot link a replacement e-CF to a voided fiscal number."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1296,6 +1350,8 @@ msgid "DGII Contingencies"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_id
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_l10n_do_fiscal_contingency_form
 msgid "DGII Contingency"
 msgstr ""
@@ -1658,6 +1714,18 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__date_end
 msgid "End Date"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "Enter a valid contingency exit date."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Enter a valid replacement acceptance date."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2152,6 +2220,14 @@ msgid "Income from sale of depreciable assets"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Invalid supplier NCF %(ncf)s. Enter a full 11-character B-series NCF, a "
+"13-character e-CF, or a 19-character legacy NCF dated before May 1, 2018."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_annulment__move_id
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__move_id
 msgid "Invoice"
@@ -2266,6 +2342,14 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_l10n_latam_document_type
 msgid "Latam Document Type"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Legacy 19-character NCF %(ncf)s is only valid for documents dated before May"
+" 1, 2018."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2496,6 +2580,11 @@ msgid "No e-CF only date recorded"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_contingency_replacement_state__none
+msgid "None"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_tax__l10n_do_invoicing_indicator__0
 msgid "Not Billable"
 msgstr ""
@@ -2626,6 +2715,12 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Odoo manages the supplier NCF uniqueness key automatically."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_number__void_move_id
 msgid "Offsetting Entry"
 msgstr ""
@@ -2660,8 +2755,28 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Only a 15-day B-series contingency can be linked to an invoice."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Only a posted outgoing B-series contingency document can link a replacement "
+"e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/contingency.py:0
 msgid "Only accounting managers can close a contingency."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Only accounting managers can link a contingency replacement e-CF."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2707,6 +2822,13 @@ msgstr ""
 msgid ""
 "Only an Accounting Administrator with access to %(anchor)s can update this "
 "Tax Filing Unit's e-CF cutoff or contingency."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Only an outgoing B-series document can be linked to a B-series contingency."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2887,6 +3009,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model,name:l10n_do_fiscal.model_account_payment_withholding_line
 msgid "Payment withholding line"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_contingency_replacement_state__pending
+msgid "Pending"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3087,6 +3214,30 @@ msgid "Reopen"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_replacement_accepted_on
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_replacement_accepted_on
+msgid "Replacement Accepted On"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_replacement_state
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_replacement_state
+msgid "Replacement Status"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_replacement_ecf_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_replacement_ecf_id
+msgid "Replacement e-CF"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_replacement_ncf
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_replacement_ncf
+msgid "Replacement e-NCF"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_do_fiscal.action_ncf_authorizations
 msgid ""
 "Request fiscal number sequences in the DGII Oficina Virtual, then enter the range and expiry date from\n"
@@ -3245,6 +3396,13 @@ msgid "Set Up Your Company to Invoice"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__aviso_20_26_override
+msgid ""
+"Set when a documented DGII expiry override extends an authorization granted "
+"in 2025 or earlier past December 31, 2026."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_company.py:0
 msgid ""
@@ -3346,6 +3504,18 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_tax__l10n_do_invoicing_indicator_suggestion
 msgid "Suggested Indicator"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Supplier NCF %(ncf)s does not match document type %(prefix)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_supplier_ncf_key
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_supplier_ncf_key
+msgid "Supplier NCF Uniqueness Key"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3553,10 +3723,28 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "The contingency exit date cannot be in the future."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The contingency must belong to the same tax filing unit."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
 "The default fiscal document %(document)s no longer applies to this customer "
 "and was cleared."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The document date must fall within the contingency window."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3686,6 +3874,26 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "The range start cannot exceed its end."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The replacement e-CF is not eligible for DGII reporting (%(reason)s)."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The replacement e-CF must belong to the same tax filing unit."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The replacement for %(orig_prefix)s must be a posted %(expected)s with an "
+"assigned e-NCF."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3949,6 +4157,13 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This replacement e-CF is already linked to another contingency document."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
 "This treatment applies only to professional services with tax-excluded "
@@ -4000,6 +4215,13 @@ msgid "Type of the exception activity on record."
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
+msgid ""
+"Under DGII Aviso 20-26, authorizations granted in 2025 or earlier are capped at December 31, 2026\n"
+"                        unless you record a documented DGII override."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Unsupported NCF prefix"
@@ -4011,18 +4233,17 @@ msgid "Untaxed Amount"
 msgstr ""
 
 #. module: l10n_do_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_ncf_authorization_form
-msgid ""
-"Unused 2025 Factura de Consumo and Nota de Crédito ranges without an expiry date lapse on\n"
-"                        January 1, 2027 unless you record a DGII override."
-msgstr ""
-
-#. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid ""
 "Unused numbers from an expired authorization (valid through %(date)s) lapse "
 "passively and must not be reported as voided in Format 608."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
+msgid "Use Record DGII Expiry Override to record an Aviso 20-26 override."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4041,6 +4262,13 @@ msgstr ""
 msgid ""
 "Use the buttons on the authorization; you cannot edit the issuer, status, "
 "next number, or database directly."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Use the contingency replacement workflow to record replacement e-CF links."
 msgstr ""
 
 #. module: l10n_do_fiscal
