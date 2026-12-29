@@ -524,7 +524,9 @@ class DominicanWithholdingNettingTests(TransactionCase):
         self.assertEqual(credit.withholding_residual_amount_currency, 27.0)
         self.assertEqual(credit.withholding_net_residual_amount_currency, 563.0)
 
-        ((bill_2 | credit).line_ids.filtered(lambda line: line.account_id.account_type == "liability_payable")).reconcile()
+        (
+            (bill_2 | credit).line_ids.filtered(lambda line: line.account_id.account_type == "liability_payable")
+        ).reconcile()
         self.assertEqual(credit.amount_residual, 0.0)
         self.assertEqual(credit.withholding_deducted_amount_currency, 54.0)
         self.assertEqual(credit.withholding_residual_amount_currency, 0.0)
@@ -618,9 +620,7 @@ class DominicanWithholdingNettingTests(TransactionCase):
         self.assertEqual(credit.withholding_residual_amount_currency, 27.0)
         self.assertEqual(credit.withholding_net_residual_amount_currency, -27.0)
 
-        migration_path = (
-            Path(__file__).resolve().parents[1] / "migrations" / "20.0.5.0.1" / "post-migrate.py"
-        )
+        migration_path = Path(__file__).resolve().parents[1] / "migrations" / "20.0.5.0.1" / "post-migrate.py"
         spec = importlib.util.spec_from_file_location("l10n_do_fiscal_post_migrate_20_0_5_0_1", migration_path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
