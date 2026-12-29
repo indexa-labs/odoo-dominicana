@@ -1161,14 +1161,18 @@ class AccountMove(models.Model):
             return f"vat:{normalized_vat}", normalized_vat
         return f"partner:{partner.id}", ""
 
+    def _l10n_do_fiscal_supplier_ncf_scope(self):
+        self.ensure_one()
+        return str(self.company_id._l10n_do_tax_unit_anchor_id())
+
     def _l10n_do_fiscal_supplier_ncf_key(self, normalized=None):
         self.ensure_one()
         normalized = normalized if normalized is not None else self._l10n_do_fiscal_normalized_supplier_ncf()
         if not normalized or not self.commercial_partner_id:
             return False
-        anchor_id = self.company_id._l10n_do_tax_unit_anchor_id()
+        scope = self._l10n_do_fiscal_supplier_ncf_scope()
         identity, _normalized_vat = self._l10n_do_fiscal_supplier_dedupe_identity()
-        return f"{anchor_id}:{identity}:{normalized}"
+        return f"{scope}:{identity}:{normalized}"
 
     def _l10n_do_fiscal_set_supplier_ncf_key(self, key, normalized):
         self.ensure_one()
@@ -1192,9 +1196,9 @@ class AccountMove(models.Model):
         self.ensure_one()
         if not normalized or not self.commercial_partner_id:
             return
-        anchor_id = self.company_id._l10n_do_tax_unit_anchor_id()
+        scope = self._l10n_do_fiscal_supplier_ncf_scope()
         identity, normalized_vat = self._l10n_do_fiscal_supplier_dedupe_identity()
-        key = f"{anchor_id}:{identity}:{normalized}"
+        key = f"{scope}:{identity}:{normalized}"
         self.env.cr.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"l10n_do_supplier_ncf:{key}",))
         if seen_batch is not None:
             if key in seen_batch:
@@ -1256,6 +1260,7 @@ class AccountMove(models.Model):
                 other.l10n_latam_use_documents
                 and other._is_manual_document_number()
                 and other._l10n_do_fiscal_normalized_supplier_ncf() == normalized
+                and other._l10n_do_fiscal_supplier_ncf_scope() == scope
             ):
                 raise ValidationError(
                     self.env._(

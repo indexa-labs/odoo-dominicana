@@ -599,6 +599,49 @@ class ComplianceGuardsTests(TransactionCase):
         with self.assertRaises(ValidationError):
             vat_bill.action_post()
 
+    def test_duplicate_supplier_ncf_respects_scope_hook(self):
+        move_cls = type(self.env["account.move"])
+
+        def scoped_key(move):
+            anchor_id = str(move.company_id._l10n_do_tax_unit_anchor_id())
+            return f"{anchor_id}:alt" if move.ref == "ALT-SCOPE" else anchor_id
+
+        with patch.object(move_cls, "_l10n_do_fiscal_supplier_ncf_scope", scoped_key):
+            # Use anchor vs. branch (same tax filing unit) so Odoo's per-company
+            # account_move_unique_name_latam index does not mask the scope hook.
+            default_bill = self._bill("B0100000050", company=self.anchor, partner=self.vendor)
+            default_bill.action_post()
+
+            alt_bill = self._bill("B0100000050", company=self.branch, partner=self.vendor)
+            alt_bill.ref = "ALT-SCOPE"
+            alt_bill.action_post()
+            self.assertEqual(alt_bill.state, "posted")
+            self.assertNotEqual(default_bill.l10n_do_supplier_ncf_key, alt_bill.l10n_do_supplier_ncf_key)
+            self.assertTrue(alt_bill.l10n_do_supplier_ncf_key.startswith(f"{self.anchor.id}:alt:"))
+
+            dup_alt_bill = self._bill("B0100000050", company=self.anchor, partner=self.vendor)
+            dup_alt_bill.ref = "ALT-SCOPE"
+            with self.assertRaisesRegex(ValidationError, "already exists for this supplier in this tax filing unit"):
+                dup_alt_bill.action_post()
+
+            # Legacy unkeyed posted bills are isolated by scope too.
+            legacy_default = self._bill("B0100000051", company=self.anchor, partner=self.vendor)
+            legacy_default.action_post()
+            self.env.cr.execute(
+                "UPDATE account_move SET l10n_do_supplier_ncf_key = NULL WHERE id = %s",
+                (legacy_default.id,),
+            )
+            legacy_default.invalidate_recordset(["l10n_do_supplier_ncf_key"])
+
+            alt_vs_legacy = self._bill("B0100000051", company=self.branch, partner=self.vendor)
+            alt_vs_legacy.ref = "ALT-SCOPE"
+            alt_vs_legacy.action_post()
+            self.assertEqual(alt_vs_legacy.state, "posted")
+
+            dup_legacy_default = self._bill("B0100000051", company=self.branch, partner=self.vendor)
+            with self.assertRaisesRegex(ValidationError, "already exists for this supplier in this tax filing unit"):
+                dup_legacy_default.action_post()
+
     def test_supplier_ncf_unique_index_under_repeatable_read_concurrency(self):
         # Verify the partial unique index rejects concurrent REPEATABLE READ writes across two DB connections.
         test_key = "test_concurrency_anchor:vat:131000002:B0100009999"
