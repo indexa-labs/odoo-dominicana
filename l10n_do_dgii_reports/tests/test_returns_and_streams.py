@@ -9,6 +9,8 @@ from odoo.addons.l10n_do_fiscal.tests.common import record_ecf_only_date
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
 
+from .common import patch_external_ecf_posting_guards
+
 VALID_RNC_ANCHOR = "131793916"
 VALID_RNC_SUPPLIER = "133662574"
 VALID_RNC_CUSTOMER = "131793916"
@@ -29,6 +31,7 @@ class TestReturnsAndStreams(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        patch_external_ecf_posting_guards(cls)
         cls.env.ref("base.DOP").active = True
         cls.do_country = cls.env.ref("base.do")
         cls.us_country = cls.env.ref("base.us")
@@ -2501,7 +2504,7 @@ class TestReturnsAndStreams(TransactionCase):
             self._create_posted_bill(
                 self.supplier_corp,
                 self.doc_b01,
-                f"B010000120{month}",
+                f"B01000012{month:02d}",
                 f"2027-{month:02d}-07",
                 price_unit=1000.0,
                 tax=prop_tax,
@@ -2533,7 +2536,7 @@ class TestReturnsAndStreams(TransactionCase):
             self._create_posted_bill(
                 self.supplier_corp,
                 self.doc_b01,
-                f"B010000120{month}",
+                f"B01000012{month:02d}",
                 f"2027-{month:02d}-07",
                 price_unit=1000.0,
                 tax=prop_plain,
@@ -2559,7 +2562,7 @@ class TestReturnsAndStreams(TransactionCase):
         self._create_posted_bill(
             self.supplier_corp,
             self.doc_b01,
-            "B0100001210",
+            "B0100001220",
             "2027-04-07",
             price_unit=1000.03,
             tax=prop_plain,
@@ -2568,7 +2571,7 @@ class TestReturnsAndStreams(TransactionCase):
         self._create_posted_bill(
             self.supplier_corp,
             self.doc_b01,
-            "B0100001211",
+            "B0100001221",
             "2027-04-08",
             price_unit=1000.03,
             tax=prop_plain,

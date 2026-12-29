@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_card_retention_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.card.retention.wizard.form</field>
+        <field name="model">l10n_do_dgii_reports.card.retention.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Card Retention">
+                <field name="declaration_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <field name="estimate_amount" readonly="1"/>
+                    <field name="amount"/>
+                    <field name="source"/>
+                    <field name="note"/>
+                </group>
+                <div class="text-muted small mb-2">
+                    Copy the total from «Norma 08-04» in the DGII Oficina Virtual.
+                    The 2% estimate is a reference only and is never applied automatically to Box 27.
+                </div>
+                <footer>
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            data-hotkey="q"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

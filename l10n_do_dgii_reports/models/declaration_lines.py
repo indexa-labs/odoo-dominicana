@@ -226,6 +226,7 @@ class DgiiDeclarationReturnLine(models.Model):
     expression_id = fields.Many2one("account.report.expression", ondelete="set null")
     engine = fields.Char()
     is_editable = fields.Boolean(string="Editable")
+    quantity = fields.Integer()
     amount = fields.Monetary(currency_field="currency_id")
     ratio_value = fields.Float(digits=(16, 6))
     copy_amount = fields.Char(string="Copy Value", compute="_compute_copy_amount")
@@ -286,6 +287,8 @@ class DgiiDeclarationReturnLine(models.Model):
                 raise UserError(self.env._("Filed or amended declarations cannot be modified."))
             if set(vals) - {"amount"}:
                 raise UserError(self.env._("Only manual adjustment box amounts can be edited inline."))
+            if "amount" in vals and line.code == "ANEXO_A_27":
+                raise UserError(self.env._("Use card retention confirmation to update Anexo A Box 27."))
             if "amount" in vals and not line.is_editable:
                 raise UserError(self.env._("Only manual adjustment boxes can be edited inline."))
         result = super().write(vals)
@@ -340,6 +343,7 @@ class DgiiDeclarationWithholdingSummary(models.Model):
     partner_address = fields.Char(string="Legal Domicile", compute="_compute_partner_address")
     has_partner_address = fields.Boolean(compute="_compute_partner_address")
     document_count = fields.Integer(string="Documents")
+    document_rows = fields.Json(string="Document Breakdown", readonly=True)
     base_amount = fields.Monetary(string="Taxable Base", currency_field="currency_id")
     itbis_base_amount = fields.Monetary(string="ITBIS Withholding Base", currency_field="currency_id")
     isr_base_amount = fields.Monetary(string="ISR Withholding Base", currency_field="currency_id")
@@ -382,3 +386,8 @@ class DgiiDeclarationWithholdingSummary(models.Model):
             provisional = not bool(summary.remitted_on)
             summary.is_provisional = provisional
             summary.certificate_state = "provisional" if provisional else "official"
+
+    def _get_certificate_document_rows(self):
+        self.ensure_one()
+        rows = self.document_rows or []
+        return sorted(rows, key=lambda row: (row.get("payment_date") or "", row.get("ncf") or ""))

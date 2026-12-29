@@ -8,6 +8,7 @@ access_l10n_do_dgii_reports_return_line_manager,DGII return line manager,l10n_do
 access_l10n_do_dgii_reports_withholding_summary_manager,DGII withholding summary manager,l10n_do_dgii_reports.withholding_summary,account.group_account_manager,crud,
 access_l10n_do_dgii_reports_monthly_close_manager,DGII monthly close cockpit,l10n_do_dgii_reports.monthly.close,account.group_account_manager,crud,"[('company_id', 'in', company_ids)]"
 access_l10n_do_dgii_reports_declaration_file_wizard_manager,DGII declaration filing wizard,l10n_do_dgii_reports.declaration.file.wizard,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"
+access_l10n_do_dgii_reports_card_retention_wizard_manager,DGII card retention wizard,l10n_do_dgii_reports.card.retention.wizard,account.group_account_manager,cru,"[('company_id', 'in', company_ids)]"
 ir_rule_l10n_do_dgii_reports_declaration_read,DGII declarations read by tax unit,l10n_do_dgii_reports.declaration,,r,"[('company_id', 'parent_of', company_ids)]"
 ir_rule_l10n_do_dgii_reports_declaration_write,DGII declarations write by anchor,l10n_do_dgii_reports.declaration,,cud,"[('company_id', 'in', company_ids)]"
 ir_rule_l10n_do_dgii_reports_line_606_read,DGII 606 lines read by tax unit,l10n_do_dgii_reports.line_606,,r,"[('declaration_id.company_id', 'parent_of', company_ids)]"

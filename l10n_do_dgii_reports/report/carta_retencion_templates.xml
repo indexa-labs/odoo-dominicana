@@ -18,7 +18,7 @@
 
                 <div class="row mb-4">
                     <div class="col-6">
-                        <div class="text-uppercase text-muted small fw-bold">Withholding Agent (Tax Filing Unit)</div>
+                        <div class="text-uppercase text-muted small fw-bold">Withholding Agent</div>
                         <div class="fw-bold" t-field="anchor.name"/>
                         <div t-if="anchor_tax_id">RNC/Cédula: <span t-out="anchor_tax_id"/></div>
                         <div t-if="anchor.street" t-out="anchor.street"/>
@@ -48,6 +48,38 @@
                         <div t-out="o.document_count"/>
                     </div>
                 </div>
+
+                <t t-set="doc_rows" t-value="o._get_certificate_document_rows()"/>
+                <table t-if="doc_rows" class="table table-sm o_main_table mb-4">
+                    <thead>
+                        <tr>
+                            <th>NCF</th>
+                            <th>Invoice Date</th>
+                            <th>Payment Date</th>
+                            <th>Concept</th>
+                            <th class="text-end">Base</th>
+                            <th class="text-end">ITBIS Withheld</th>
+                            <th class="text-end">ISR Withheld</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="doc_rows" t-as="row">
+                            <td t-out="row.get('ncf') or ''"/>
+                            <td t-out="row.get('invoice_date') or ''"/>
+                            <td t-out="row.get('payment_date') or ''"/>
+                            <td t-out="row.get('concept') or ''"/>
+                            <td class="text-end">
+                                <span t-out="row.get('base_amount') or 0.0" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                            <td class="text-end">
+                                <span t-out="row.get('itbis_withheld') or 0.0" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                            <td class="text-end">
+                                <span t-out="row.get('isr_withheld') or 0.0" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
 
                 <table class="table table-sm o_main_table mb-4">
                     <thead>

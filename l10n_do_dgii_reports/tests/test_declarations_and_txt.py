@@ -12,6 +12,8 @@ from odoo.tests.common import TransactionCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
 from psycopg2 import IntegrityError
 
+from .common import patch_external_ecf_posting_guards
+
 VALID_RNC_ANCHOR = "131793916"
 VALID_RNC_SUPPLIER = "133662574"
 
@@ -32,6 +34,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        patch_external_ecf_posting_guards(cls)
         cls.env.ref("base.DOP").active = True
         cls.do_country = cls.env.ref("base.do")
         cls.us_country = cls.env.ref("base.us")
@@ -784,7 +787,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             res = self.serializer.build_ir6_csv(decl)
         self.assertEqual(res["file_name"], f"dgii_ir6_{VALID_RNC_ANCHOR}_202608.csv")
         text = res["csv_bytes"].decode("utf-8")
-        self.assertIn("Partner Tax ID,Partner Name,NCF,Payment Date", text)
+        self.assertIn("RNC o Cédula,Nombre o Razón Social,NCF,Fecha de Pago", text)
         self.assertIn(
             f"{VALID_RNC_SUPPLIER},Proveedor Fiscal SRL,B0100000010,20260822,Honorarios,05,1000.00,15.0000,150.00",
             text,
@@ -808,14 +811,15 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertFalse(decl_606.file_name)
         self.assertFalse(decl_606.file_sha256)
         self.assertFalse(decl_606.source_drifted)
-        # Zero-row 608 keeps downloadable header-only TXT.
+        # Zero-row 608 also omits downloadable header-only TXT (uniform 0-row suppression).
         decl_608 = self.Declaration.create(
             {"company_id": self.company.id, "period_year": 2026, "period_month": "6", "declaration_type": "608"}
         )
         decl_608.action_generate()
         self.assertEqual(decl_608.row_count, 0)
-        self.assertTrue(decl_608.attachment_id)
-        self.assertTrue(decl_608.file_sha256)
+        self.assertFalse(decl_608.attachment_id)
+        self.assertFalse(decl_608.file_name)
+        self.assertFalse(decl_608.file_sha256)
 
         # Filing 606 NEVER sets tax_lock_date even if lock_tax_period=True.
         decl_606._finalize_filing("REC-606-1", date(2026, 7, 14), lock_tax_period=True)
@@ -937,7 +941,10 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         }
         with patch.object(evaluator_model, "evaluate_report", return_value=preview_payload) as mock_eval:
             decl_it1._onchange_return_line_ids()
-            self.assertEqual(mock_eval.call_args.kwargs.get("external_overrides"), {"IT1_32": 125.0})
+            self.assertEqual(
+                mock_eval.call_args.kwargs.get("external_overrides"),
+                {"IT1_32": 125.0, "ANEXO_A_27": 0.0},
+            )
             self.assertTrue(decl_it1.has_box32_warning)
             self.assertEqual(r_ir9.amount, 999.0)
 

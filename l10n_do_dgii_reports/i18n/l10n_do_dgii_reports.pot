@@ -1270,8 +1270,22 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"A legacy manual Box 27 value (%(amount)s) exists for this period and is not "
+"applied. Confirm the figure using «Confirm Card Retention»."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:account.report.line,name:l10n_do_dgii_reports.it1_sec_a
 msgid "A. ITBIS Retenido / ITBIS Percibido"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_card_retention_wizard__source__acquirer_statement
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_source__acquirer_statement
+msgid "Acquirer Statement"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1404,6 +1418,7 @@ msgid "Barter"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Base"
 msgstr ""
@@ -1533,6 +1548,7 @@ msgid "Canadá"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid "Cancel"
 msgstr ""
@@ -1558,6 +1574,62 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__card_amount
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Card"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_confirmed_by
+msgid "Card Retention Confirmed By"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_confirmed_on
+msgid "Card Retention Confirmed On"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_note
+msgid "Card Retention Note"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_source
+msgid "Card Retention Source"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_status
+msgid "Card Retention Status"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid "Card Retentions (Norma No. 08-04)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Card retention amount must be zero or positive."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Card retention confirmation applies only to IT-1 declarations."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Card retention must be 0.00 when the source is no card sales."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Card sales were recorded this month. Enter the withholding total from «Norma"
+" 08-04» in the DGII Oficina Virtual (or confirm RD$ 0.00)."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1631,6 +1703,7 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__company_id
 msgid "Company"
@@ -1639,6 +1712,53 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "Concept"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
+msgid "Confirm"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid "Confirm Card Retention"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model,name:l10n_do_dgii_reports.model_l10n_do_dgii_reports_card_retention_wizard
+msgid "Confirm Card Retention (Norma 08-04 / NG 06-2023)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_status__confirmed
+msgid "Confirmed"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__amount
+msgid "Confirmed Amount"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_confirmed_amount
+msgid "Confirmed Card Retention"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_status__zero_confirmed
+msgid "Confirmed as Zero"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Confirmed card retention (%(confirmed)s) differs from the 2%% reference "
+"estimate (%(estimate)s). Verify the figure against your DGII Oficina Virtual"
+" «Norma 08-04» report or acquirer statements."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1741,6 +1861,13 @@ msgid "Copy Value"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
+msgid ""
+"Copy the total from «Norma 08-04» in the DGII Oficina Virtual.\n"
+"                    The 2% estimate is a reference only and is never applied automatically to Box 27."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #. odoo-javascript
 #: code:addons/l10n_do_dgii_reports/static/src/copy_clipboard/copy_clipboard_field.js:0
 msgid "Copy value"
@@ -1773,6 +1900,7 @@ msgid "Create a new draft revision to amend this filed declaration?"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__create_uid
@@ -1786,6 +1914,7 @@ msgid "Created by"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__create_date
@@ -1818,6 +1947,7 @@ msgid "Credit Note (E34)"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__currency_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__currency_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__currency_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__currency_id
@@ -2021,6 +2151,12 @@ msgid "DGII Monthly Reports"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_card_retention_wizard__source__ofv
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_source__ofv
+msgid "DGII Oficina Virtual (Norma 08-04)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__dgii_receipt_number
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__dgii_receipt_number
 msgid "DGII Receipt Number"
@@ -2045,6 +2181,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
 msgid "DGII declarations apply only to companies in the Dominican Republic."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid "DGII did not accept document %(move)s, so it was not included."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"DGII has not responded yet for document %(move)s (%(amount)s). Wait for its "
+"response before filing."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2091,6 +2241,7 @@ msgid "December"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__declaration_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__declaration_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__declaration_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__declaration_id
@@ -2137,6 +2288,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_event_streams__display_name
@@ -2160,6 +2312,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__move_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_609__move_id
 msgid "Document"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_withholding_summary__document_rows
+msgid "Document Breakdown"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2206,6 +2363,14 @@ msgid "Due Date"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Duplicate supplier NCF %(ncf)s for RNC/Cédula %(tax_id)s on %(bill)s "
+"(already on %(other)s)."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_return_line__is_editable
 msgid "Editable"
 msgstr ""
@@ -2230,6 +2395,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Enter a valid filing date."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Enter a valid non-negative card retention amount."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2269,8 +2440,20 @@ msgid "Errors in the NCF sequence"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__estimate_amount
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_estimate_amount
+msgid "Estimated Card Retention (2% Hint)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_line_608__annulment_reason__05
 msgid "Exchange of products"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_card_retention_wizard__source__exempt_certificate
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_source__exempt_certificate
+msgid "Exemption Certificate"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2551,6 +2734,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_event_streams__id
@@ -2943,6 +3127,7 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__invoice_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__invoice_date
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "Invoice Date"
 msgstr ""
 
@@ -3042,6 +3227,7 @@ msgid "Know-how transfer"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__write_uid
@@ -3055,6 +3241,7 @@ msgid "Last Updated by"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__write_date
@@ -3274,6 +3461,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__ncf
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__ncf
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_608__ncf
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "NCF"
 msgstr ""
 
@@ -3307,6 +3495,12 @@ msgid "Next Activity Type"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_card_retention_wizard__source__no_card_sales
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_source__no_card_sales
+msgid "No Card Sales"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.actions.act_window,help:l10n_do_dgii_reports.action_dgii_declarations
 msgid "No declarations generated yet"
 msgstr ""
@@ -3334,6 +3528,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid ""
+"No foreign service payments were recorded for this period. Format 609 is not"
+" required."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "No legal domicile recorded on supplier contact"
 msgstr ""
@@ -3342,6 +3543,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "No supplier withholdings were found for this declaration."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__estimate_amount
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_estimate_amount
+msgid ""
+"Non-binding 2% reference estimate of card sales excluding ITBIS and legal "
+"tip. Never auto-applied to Anexo A Box 27."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3357,6 +3566,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__ir17_state__not_started
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__it1_state__not_started
 msgid "Not Started"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__note
+msgid "Note"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3567,8 +3781,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/serializers.py:0
 msgid ""
-"Paid service bill %(bill)s from individual %(partner)s has ITBIS withheld "
-"but no ISR withholding type."
+"Paid service bill %(bill)s from individual %(partner)s is missing an ISR "
+"withholding type."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3611,6 +3825,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__payment_date
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
 msgid "Payment Date"
 msgstr ""
 
@@ -3733,6 +3948,12 @@ msgid "Purchase Category"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid "Purchase note %(bill)s (%(prefix)s) must reference an original NCF."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_search
 msgid "Purchases (606)"
 msgstr ""
@@ -3741,6 +3962,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Purchases (606) Lines"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_return_line__quantity
+msgid "Quantity"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3967,6 +4193,12 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Select a valid card retention source."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Select a valid filing month and year."
 msgstr ""
 
@@ -4022,6 +4254,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_res_partner__l10n_do_show_609_fields
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_res_users__l10n_do_show_609_fields
 msgid "Show Foreign Payment Fields"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__source
+msgid "Source"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4252,6 +4489,14 @@ msgid "The 609 service detail does not match the selected service type."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_confirmed_amount
+msgid ""
+"The DGII labels this «Norma No. 08-04» in the Oficina Virtual. It is "
+"currently governed by Norma General 06-2023 (2% of card sales excluding "
+"ITBIS and legal tip)."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/res_partner.py:0
 msgid ""
@@ -4274,6 +4519,15 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "This declaration is not required for the selected period."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"This is a Factura de Consumo (%(prefix)s) on %(bill)s. Ask your supplier for"
+" an invoice with your RNC to claim its ITBIS."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4311,6 +4565,13 @@ msgid "Total Withheld"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__amount
+msgid ""
+"Total reported under «Norma 08-04» in the DGII Oficina Virtual (currently "
+"governed by Norma General 06-2023)."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__account_move__l10n_do_609_service_detail__81
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__res_partner__l10n_do_609_default_service_detail__81
 msgid "Trademark assignment or use"
@@ -4325,6 +4586,11 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__activity_exception_decoration
 msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_status__unanswered
+msgid "Unanswered"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4360,6 +4626,12 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration_lines.py:0
+msgid "Use card retention confirmation to update Anexo A Box 27."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:account.report.line,name:l10n_do_dgii_reports.anexo_a_sec_v
 msgid "V. Pagos Computables por Retenciones / Percepción"
 msgstr ""
@@ -4389,6 +4661,14 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:account.report.line,name:l10n_do_dgii_reports.anexo_a_sec_viii
 msgid "VIII. Datos Informativos"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/serializers.py:0
+msgid ""
+"Vendor bill %(bill)s is posted in a journal without fiscal documents and "
+"will not appear in Format 606."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4433,7 +4713,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.report_carta_retencion_document
-msgid "Withholding Agent (Tax Filing Unit)"
+msgid "Withholding Agent"
 msgstr ""
 
 #. module: l10n_do_dgii_reports

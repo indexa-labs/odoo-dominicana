@@ -130,6 +130,7 @@
                 <field name="box_number" readonly="1"/>
                 <field name="code" readonly="1" optional="hide"/>
                 <field name="name" readonly="1"/>
+                <field name="quantity" readonly="1" optional="show"/>
                 <field name="amount" readonly="1"/>
                 <field name="copy_amount" widget="dgii_copy_clipboard" options="{'label_field': 'name'}" readonly="1"/>
             </list>
@@ -245,6 +246,11 @@
                             string="Download IR-6 CSV"
                             class="btn-secondary"
                             invisible="declaration_type != 'ir17' or state == 'draft' or not ir6_attachment_id"/>
+                    <button name="action_open_card_retention_wizard"
+                            type="object"
+                            string="Confirm Card Retention"
+                            class="btn-secondary"
+                            invisible="declaration_type != 'it1' or state not in ('draft', 'ready')"/>
                     <button name="action_record_remittance"
                             type="object"
                             string="Record Payment to DGII"
@@ -293,8 +299,13 @@
                     </div>
 
                     <div class="alert alert-info" role="alert"
-                         invisible="state == 'draft' or declaration_type not in ('606', '607') or row_count != 0 or (declaration_type == '607' and csmr_count &gt; 0)">
+                         invisible="state == 'draft' or declaration_type not in ('606', '607', '608') or not is_zero_filing or (declaration_type == '607' and csmr_count &gt; 0)">
                         No detail rows require a TXT file. Submit the zero-operation filing directly in the Oficina Virtual.
+                    </div>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="state == 'draft' or declaration_type != '609' or row_count != 0">
+                        No foreign service payments were recorded for this period. Format 609 is not required.
                     </div>
 
                     <div class="oe_title">
@@ -317,6 +328,21 @@
                             <field name="row_count" readonly="1"/>
                             <field name="prior_declaration_id" readonly="1" invisible="not prior_declaration_id"/>
                             <field name="superseded_by_id" readonly="1" invisible="not superseded_by_id"/>
+                        </group>
+                    </group>
+
+                    <group string="Card Retentions (Norma No. 08-04)"
+                           invisible="declaration_type != 'it1'">
+                        <group>
+                            <field name="card_retention_status" readonly="1"/>
+                            <field name="card_retention_source" readonly="1"/>
+                            <field name="card_retention_confirmed_amount" readonly="1"/>
+                            <field name="card_retention_estimate_amount" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="card_retention_confirmed_by" readonly="1"/>
+                            <field name="card_retention_confirmed_on" readonly="1"/>
+                            <field name="card_retention_note" readonly="1"/>
                         </group>
                     </group>
 
@@ -477,6 +503,7 @@
                                     <field name="box_number" readonly="1"/>
                                     <field name="code" readonly="1" optional="hide"/>
                                     <field name="name" readonly="1"/>
+                                    <field name="quantity" readonly="1" optional="show"/>
                                     <field name="amount" readonly="not is_editable"/>
                                     <field name="copy_amount" widget="dgii_copy_clipboard" options="{'label_field': 'name'}" readonly="1"/>
                                 </list>

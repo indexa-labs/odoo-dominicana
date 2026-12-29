@@ -185,6 +185,18 @@ _EXTERNAL_FINGERPRINT_REPORTS = {
 _TAG_EXPR_TERM_RE = re.compile(r"([+-]?)\s*([^+\-\s][^+\-]*?)(?=\s*[+-]|$)")
 
 
+_EXCLUDED_WARNING_REASONS = frozenset({"rejected", "authority_rejected", "closed"})
+_CONTINGENCY_TWIN_PREFIX = {
+    "B01": "E31",
+    "B02": "E32",
+    "B03": "E33",
+    "B04": "E34",
+    "B14": "E44",
+    "B15": "E45",
+    "B16": "E46",
+}
+
+
 class DgiiEventStreams(models.AbstractModel):
     _name = "l10n_do_dgii_reports.event.streams"
     _description = "DGII Disjoint Fiscal Event Streams"
@@ -261,12 +273,114 @@ class DgiiEventStreams(models.AbstractModel):
         return ncf[:3] if len(ncf) >= 3 and ncf[0] in ("B", "E") else ""
 
     @api.model
-    def _is_accepted_ecf(self, move):
-        ecf_state = getattr(move, "l10n_do_ecf_state", False)
-        return ecf_state not in ("rejected", "refused", "cancel")
+    def _has_validated_contingency_replacement(self, move, annulled_ids=None):
+        repl = move.l10n_do_contingency_replacement_ecf_id
+        if not repl or move.state != "posted" or (annulled_ids and move.id in annulled_ids):
+            return False
+        if move.move_type not in ("out_invoice", "out_refund"):
+            return False
+        expected_repl = _CONTINGENCY_TWIN_PREFIX.get(self._move_prefix(move))
+        if not expected_repl or move.l10n_do_contingency_replacement_state != "accepted":
+            return False
+        if move._l10n_do_dgii_report_eligibility()[0] != "include":
+            return False
+        return (
+            repl.state == "posted"
+            and repl.move_type == move.move_type
+            and self._move_prefix(repl) == expected_repl
+            and not (annulled_ids and repl.id in annulled_ids)
+            and repl.company_id._l10n_do_tax_unit_anchor_id() == move.company_id._l10n_do_tax_unit_anchor_id()
+            and repl._l10n_do_dgii_report_eligibility()[0] == "include"
+        )
 
     @api.model
-    def _stream_cache_key(self, stream_name, unit_companies, date_from, date_to, use_sudo):
+    def _is_contingency_b_move(self, move, annulled_ids=None):
+        if not self._move_prefix(move).startswith("B"):
+            return False
+        return bool(move.l10n_do_contingency_id) or self._has_validated_contingency_replacement(
+            move, annulled_ids=annulled_ids
+        )
+
+    @api.model
+    def _contingency_replacement_ecf_ids(self, unit_companies, annulled_ids=None, use_sudo=False):
+        Move = self._model("account.move", use_sudo)
+        domain = [
+            ("company_id", "in", unit_companies.ids),
+            ("state", "=", "posted"),
+            ("move_type", "in", ("out_invoice", "out_refund")),
+            ("l10n_do_contingency_replacement_ecf_id", "!=", False),
+        ]
+        if annulled_ids:
+            domain.append(("id", "not in", list(annulled_ids)))
+        originals = Move.search(domain)
+        return {
+            move.l10n_do_contingency_replacement_ecf_id.id
+            for move in originals
+            if self._has_validated_contingency_replacement(move, annulled_ids=annulled_ids)
+        }
+
+    @api.model
+    def _unresolved_move_issue(self, move):
+        amount_str = move.company_id.currency_id.format(abs(move.amount_total_signed))
+        return {
+            "level": "danger",
+            "code": f"unresolved_ecf_{move.id}",
+            "model": "account.move",
+            "res_id": move.id,
+            "message": self.env._(
+                "DGII has not responded yet for document %(move)s (%(amount)s). Wait for its response before filing.",
+                move=move.display_name,
+                amount=amount_str,
+            ),
+        }
+
+    @api.model
+    def _excluded_move_warning(self, move):
+        return {
+            "level": "warning",
+            "code": f"excluded_ecf_{move.id}",
+            "model": "account.move",
+            "res_id": move.id,
+            "message": self.env._(
+                "DGII did not accept document %(move)s, so it was not included.",
+                move=move.display_name,
+            ),
+        }
+
+    @api.model
+    def _unresolved_eligibility_issues(self, docs, scope="all"):
+        entries = []
+        if scope in ("all", "sales"):
+            entries.extend(docs.get("unresolved_sales") or ())
+        if scope in ("all", "purchases"):
+            entries.extend(docs.get("unresolved_purchases") or ())
+        return [self._unresolved_move_issue(move) for move, _reason in entries]
+
+    @api.model
+    def _excluded_eligibility_warnings(self, docs, scope="all"):
+        entries = []
+        if scope in ("all", "sales"):
+            entries.extend(docs.get("excluded_warning_sales") or ())
+        if scope in ("all", "purchases"):
+            entries.extend(docs.get("excluded_warning_purchases") or ())
+        return [self._excluded_move_warning(move) for move, _reason in entries]
+
+    @api.model
+    def _eligible_posted_reversals(self, bill, wh_issues=None, seen_unresolved=None):
+        eligible = bill.env["account.move"].browse()
+        for rev in bill.reversal_move_ids.filtered(lambda r: r.state == "posted"):
+            status, _reason = rev._l10n_do_dgii_report_eligibility()
+            if status == "include":
+                eligible |= rev
+            elif status == "unresolved" and wh_issues is not None:
+                if seen_unresolved is None or rev.id not in seen_unresolved:
+                    if seen_unresolved is not None:
+                        seen_unresolved.add(rev.id)
+                    wh_issues.append(self._unresolved_move_issue(rev))
+        return eligible
+
+    @api.model
+    def _stream_cache_key(self, stream_name, unit_companies, date_from, date_to, use_sudo, extra=None):
         return (
             stream_name,
             tuple(sorted(unit_companies.ids)),
@@ -276,11 +390,12 @@ class DgiiEventStreams(models.AbstractModel):
             bool(self.env.su),
             self.env.uid,
             self.env.lang or "en_US",
+            extra,
         )
 
     @api.model
     def document_stream(self, unit_companies, date_from, date_to, use_sudo=False, stream_cache=None):
-        """Return posted, non-annulled documents dated strictly by ``invoice_date`` inside ``[date_from, date_to]``."""
+        """Return posted, eligible, non-annulled documents dated by ``invoice_date`` in ``[date_from, date_to]``."""
         cache_key = None
         if stream_cache is not None:
             cache_key = self._stream_cache_key("doc", unit_companies, date_from, date_to, use_sudo)
@@ -288,6 +403,9 @@ class DgiiEventStreams(models.AbstractModel):
                 return stream_cache[cache_key]
         Move = self._model("account.move", use_sudo)
         annulled_ids = self._annulled_move_ids(unit_companies, use_sudo=use_sudo)
+        replacement_ecf_ids = self._contingency_replacement_ecf_ids(
+            unit_companies, annulled_ids=annulled_ids, use_sudo=use_sudo
+        )
         base_domain = Domain(
             [
                 ("company_id", "in", unit_companies.ids),
@@ -304,34 +422,91 @@ class DgiiEventStreams(models.AbstractModel):
         sales_raw = Move.search(
             base_domain & Domain("move_type", "in", ("out_invoice", "out_refund")), order="invoice_date, id"
         )
-        sales_moves = sales_raw.filtered(
-            lambda m: not self._is_accounting_only_pos_move(m) and bool(m._l10n_do_get_ncf())
-        )
+        sales_moves = Move.browse()
+        unresolved_sales = []
+        excluded_warning_sales = []
+        excluded_move_ids = set()
+        for move in sales_raw:
+            if self._is_accounting_only_pos_move(move):
+                continue
+            status, reason = move._l10n_do_dgii_report_eligibility()
+            if status == "unresolved":
+                unresolved_sales.append((move, reason))
+                continue
+            if status == "exclude":
+                excluded_move_ids.add(move.id)
+                if reason in _EXCLUDED_WARNING_REASONS:
+                    excluded_warning_sales.append((move, reason))
+                continue
+            if move.id in replacement_ecf_ids:
+                continue
+            if move._l10n_do_get_ncf():
+                sales_moves |= move
 
         purchase_raw = Move.search(
             base_domain & Domain("move_type", "in", ("in_invoice", "in_refund")), order="invoice_date, id"
         )
-        purchase_moves = purchase_raw.filtered(
-            lambda m: (
-                not self._is_accounting_only_pos_move(m) and bool(m._l10n_do_get_ncf() or m.l10n_latam_document_number)
-            )
+        purchase_moves = Move.browse()
+        unresolved_purchases = []
+        excluded_warning_purchases = []
+        for move in purchase_raw:
+            if self._is_accounting_only_pos_move(move):
+                continue
+            status, reason = move._l10n_do_dgii_report_eligibility()
+            if status == "unresolved":
+                unresolved_purchases.append((move, reason))
+                continue
+            if status == "exclude":
+                excluded_move_ids.add(move.id)
+                if reason in _EXCLUDED_WARNING_REASONS:
+                    excluded_warning_purchases.append((move, reason))
+                continue
+            if move._l10n_do_get_ncf() or move.l10n_latam_document_number:
+                purchase_moves |= move
+
+        non_doc_domain = Domain(
+            [
+                ("company_id", "in", unit_companies.ids),
+                ("state", "=", "posted"),
+                ("move_type", "in", ("in_invoice", "in_refund")),
+                ("invoice_date", ">=", date_from),
+                ("invoice_date", "<=", date_to),
+                ("l10n_latam_use_documents", "=", False),
+            ]
+        )
+        if annulled_ids:
+            non_doc_domain &= Domain("id", "not in", list(annulled_ids))
+        non_document_purchase_moves = Move.search(non_doc_domain, order="invoice_date, id").filtered(
+            lambda m: not self._is_accounting_only_pos_move(m) and m._l10n_do_dgii_report_eligibility()[0] == "include"
         )
 
         b02_consumer_moves = sales_moves.filtered(
             lambda m: m.move_type == "out_invoice" and not m.debit_origin_id and self._move_prefix(m) == "B02"
         )
         accepted_e32_moves = sales_moves.filtered(
-            lambda m: (
-                m.move_type == "out_invoice"
-                and not m.debit_origin_id
-                and self._move_prefix(m) == "E32"
-                and self._is_accepted_ecf(m)
-            )
+            lambda m: m.move_type == "out_invoice" and not m.debit_origin_id and self._move_prefix(m) == "E32"
         )
         art_338_cn_moves = sales_moves.filtered(
             lambda m: m.move_type == "out_refund" and m._l10n_do_fiscal_is_credit_note_over_30_days()
         )
-        all_e_sales_only = bool(sales_moves) and all(self._move_prefix(m).startswith("E") for m in sales_moves)
+        anchor = (unit_companies[:1] or self.env.company)._l10n_do_tax_unit_company().sudo()
+        ecf_only_from = anchor.l10n_do_effective_ecf_only_from
+        ordinary_b_sales = sales_moves.filtered(
+            lambda m: (
+                self._move_prefix(m).startswith("B") and not self._is_contingency_b_move(m, annulled_ids=annulled_ids)
+            )
+        )
+        if ecf_only_from:
+            all_e_sales_only = ecf_only_from <= date_from and not ordinary_b_sales
+        else:
+            all_e_sales_only = (bool(anchor.l10n_do_dgii_electronic_issuer) and not ordinary_b_sales) or (
+                bool(sales_moves)
+                and not ordinary_b_sales
+                and all(
+                    self._move_prefix(m).startswith("E") or self._is_contingency_b_move(m, annulled_ids=annulled_ids)
+                    for m in sales_moves
+                )
+            )
         result = {
             "sales_moves": sales_moves,
             "purchase_moves": purchase_moves,
@@ -339,6 +514,13 @@ class DgiiEventStreams(models.AbstractModel):
             "accepted_e32_moves": accepted_e32_moves,
             "art_338_cn_moves": art_338_cn_moves,
             "all_e_sales_only": all_e_sales_only,
+            "unresolved_sales": unresolved_sales,
+            "unresolved_purchases": unresolved_purchases,
+            "excluded_warning_sales": excluded_warning_sales,
+            "excluded_warning_purchases": excluded_warning_purchases,
+            "excluded_move_ids": excluded_move_ids,
+            "contingency_replacement_ecf_ids": replacement_ecf_ids,
+            "non_document_purchase_moves": non_document_purchase_moves,
         }
         if cache_key is not None:
             stream_cache[cache_key] = result
@@ -699,31 +881,47 @@ class DgiiEventStreams(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
-    def _payment_reconciled_moves(self, payment, move_types, unit_company_ids, annulled_move_ids):
-        """Return ``(moves_recordset, {move_id: reconciled_dop_amount})`` for ``payment``."""
+    def _payment_reconciled_moves(
+        self, payment, move_types, unit_company_ids, annulled_move_ids, replacement_ecf_ids=None
+    ):
+        """Return ``(eligible_moves, reconciled_amounts, dropped_moves)`` for ``payment``."""
         account_types = ("liability_payable",) if payment.payment_type == "outbound" else ("asset_receivable",)
         reconciled_amounts = defaultdict(float)
         moves = payment.env["account.move"].browse()
+        dropped_by_id = {}
+        skip_ids = replacement_ecf_ids or set()
         pay_lines = payment.move_id.line_ids.filtered(lambda aml: aml.account_id.account_type in account_types)
         for line in pay_lines:
             for partial in line.matched_debit_ids | line.matched_credit_ids:
                 counterpart_line = partial.debit_move_id + partial.credit_move_id - line
                 cmove = counterpart_line.move_id
                 if (
-                    cmove.company_id.id in unit_company_ids
-                    and cmove.state == "posted"
-                    and cmove.move_type in move_types
-                    and cmove.id not in annulled_move_ids
+                    cmove.company_id.id not in unit_company_ids
+                    or cmove.state != "posted"
+                    or cmove.move_type not in move_types
+                    or cmove.id in annulled_move_ids
                 ):
-                    moves |= cmove
-                    reconciled_amounts[cmove.id] += partial.amount
-        return moves, reconciled_amounts
+                    continue
+                status, reason = cmove._l10n_do_dgii_report_eligibility()
+                if status != "include" or cmove.id in skip_ids:
+                    eff_status = status if status != "include" else "exclude"
+                    eff_reason = reason if status != "include" else "contingency_replacement"
+                    prev = dropped_by_id.get(cmove.id)
+                    if prev:
+                        dropped_by_id[cmove.id] = (cmove, eff_status, eff_reason, prev[3] + partial.amount)
+                    else:
+                        dropped_by_id[cmove.id] = (cmove, eff_status, eff_reason, partial.amount)
+                    continue
+                moves |= cmove
+                reconciled_amounts[cmove.id] += partial.amount
+        return moves, reconciled_amounts, list(dropped_by_id.values())
 
     @api.model
-    def _net_bill_amounts(self, bill):
-        """Return ``(net_untaxed, net_total)`` for ``bill`` after subtracting linked posted credit notes."""
+    def _net_bill_amounts(self, bill, wh_issues=None, seen_unresolved=None, credits=None):
+        """Return ``(net_untaxed, net_total)`` for ``bill`` after subtracting eligible posted credit notes."""
         currency = bill.company_id.currency_id
-        credits = bill.reversal_move_ids.filtered(lambda r: r.state == "posted")
+        if credits is None:
+            credits = self._eligible_posted_reversals(bill, wh_issues=wh_issues, seen_unresolved=seen_unresolved)
         net_untaxed = currency.round(
             abs(bill.amount_untaxed_signed) - sum(abs(c.amount_untaxed_signed) for c in credits)
         )
@@ -731,13 +929,13 @@ class DgiiEventStreams(models.AbstractModel):
         return net_untaxed, net_total
 
     @api.model
-    def _is_net_positive_foreign_voucher(self, bill):
-        """Exclude B17/E47 only when linked posted credit notes reduce net untaxed or total to <= 0."""
+    def _is_net_positive_foreign_voucher(self, bill, wh_issues=None, seen_unresolved=None):
+        """Exclude B17/E47 only when eligible linked posted credit notes reduce net untaxed or total to <= 0."""
         prefix = self._move_prefix(bill)
         if prefix not in FOREIGN_VOUCHER_PREFIXES:
             return True
         currency = bill.company_id.currency_id
-        net_untaxed, net_total = self._net_bill_amounts(bill)
+        net_untaxed, net_total = self._net_bill_amounts(bill, wh_issues=wh_issues, seen_unresolved=seen_unresolved)
         return currency.compare_amounts(net_untaxed, 0.0) > 0 and currency.compare_amounts(net_total, 0.0) > 0
 
     @api.model
@@ -754,14 +952,14 @@ class DgiiEventStreams(models.AbstractModel):
         return bool(bill.commercial_partner_id._l10n_do_is_foreign_buyer())
 
     @api.model
-    def _bill_eligible_tax_weight(self, bill, tax, payment_date):
+    def _bill_eligible_tax_weight(self, bill, tax, payment_date, wh_issues=None, seen_unresolved=None):
         """Return ``(eligible_tax_amount_dop, eligible_base_amount_dop)`` for ``tax`` on ``bill`` at ``payment_date``.
 
         Exempt ``E31`` bills under NG 02-2026 return ``(0.0, 0.0)`` for ``l10n_do_exempt_ng0226`` taxes.
         """
         if tax.l10n_do_exempt_ng0226 and bill._l10n_do_fiscal_is_ng0226_exempt(payment_date=payment_date):
             return 0.0, 0.0
-        documents = bill | bill.reversal_move_ids.filtered(lambda r: r.state == "posted")
+        documents = bill | self._eligible_posted_reversals(bill, wh_issues=wh_issues, seen_unresolved=seen_unresolved)
         tax_sum = 0.0
         base_sum = 0.0
         WithholdingLine = bill.env["account.withholding.line"]
@@ -878,6 +1076,9 @@ class DgiiEventStreams(models.AbstractModel):
                 return stream_cache[cache_key]
         unit_company_ids = set(unit_companies.ids)
         annulled_ids = self._annulled_move_ids(unit_companies, use_sudo=use_sudo)
+        replacement_ecf_ids = self._contingency_replacement_ecf_ids(
+            unit_companies, annulled_ids=annulled_ids, use_sudo=use_sudo
+        )
         Payment = self._model("account.payment", use_sudo)
         Move = self._model("account.move", use_sudo)
 
@@ -893,6 +1094,10 @@ class DgiiEventStreams(models.AbstractModel):
         it1_section_a = defaultdict(float)
         supplier_agg = {}
         wh_issues = []
+        unresolved_609_issues = []
+        seen_unresolved_ids = set()
+        seen_excluded_ids = set()
+        seen_609_issue_codes = set()
 
         def _ensure_bill_entry(bill, pay_date, update_date=True):
             entry = bill_withholdings.setdefault(
@@ -932,7 +1137,7 @@ class DgiiEventStreams(models.AbstractModel):
                     elif abs(rate - 16.0) < 0.01:
                         it1_section_a["IT1_48"] += tax_amt / 0.16
 
-        def _record_supplier(partner, bill_id, kind, base_amt, itbis_amt, isr_amt):
+        def _record_supplier(partner, bill, kind, base_amt, itbis_amt, isr_amt, event_date, concept=""):
             if not partner:
                 return
             comm = partner.commercial_partner_id
@@ -947,15 +1152,38 @@ class DgiiEventStreams(models.AbstractModel):
                     "isr_base_by_bill": defaultdict(float),
                     "itbis_withheld": 0.0,
                     "isr_withheld": 0.0,
+                    "doc_rows": {},
                 },
             )
-            agg["bill_ids"].add(bill_id)
+            agg["bill_ids"].add(bill.id)
             if kind == "itbis_withheld":
-                agg["itbis_base_by_bill"][bill_id] += base_amt
+                agg["itbis_base_by_bill"][bill.id] += base_amt
             else:
-                agg["isr_base_by_bill"][bill_id] += base_amt
+                agg["isr_base_by_bill"][bill.id] += base_amt
             agg["itbis_withheld"] += itbis_amt
             agg["isr_withheld"] += isr_amt
+            row_key = (bill.id, str(event_date or ""))
+            doc_row = agg["doc_rows"].setdefault(
+                row_key,
+                {
+                    "ncf": bill._l10n_do_get_ncf() or bill.l10n_latam_document_number or bill.ref or "",
+                    "invoice_date": str(bill.invoice_date or ""),
+                    "payment_date": str(event_date or ""),
+                    "concepts": [],
+                    "itbis_base": 0.0,
+                    "isr_base": 0.0,
+                    "itbis_withheld": 0.0,
+                    "isr_withheld": 0.0,
+                },
+            )
+            if concept and concept not in doc_row["concepts"]:
+                doc_row["concepts"].append(concept)
+            if kind == "itbis_withheld":
+                doc_row["itbis_base"] += base_amt
+            else:
+                doc_row["isr_base"] += base_amt
+            doc_row["itbis_withheld"] += itbis_amt
+            doc_row["isr_withheld"] += isr_amt
 
         def _record_bill_withholding(
             bill,
@@ -989,14 +1217,6 @@ class DgiiEventStreams(models.AbstractModel):
             if payment_id:
                 per_tax_row["payment_id"] = payment_id
             entry["per_tax"].append(per_tax_row)
-            _record_supplier(
-                bill.commercial_partner_id,
-                bill.id,
-                kind,
-                b_base,
-                b_tax if kind == "itbis_withheld" else 0.0,
-                b_tax if kind == "isr_withheld" else 0.0,
-            )
             prefix = self._move_prefix(bill)
             if (
                 bill.invoice_date
@@ -1006,6 +1226,7 @@ class DgiiEventStreams(models.AbstractModel):
             ):
                 prior_month_606_bill_ids.add(bill.id)
 
+            concept_label = tax.name or ("ITBIS" if kind == "itbis_withheld" else "ISR")
             if kind == "isr_withheld" and not currency.is_zero(b_tax):
                 bill_treaty = getattr(bill, "l10n_do_r9c_treaty", False) or ""
                 r9c_box = getattr(bill, "l10n_do_r9c_box", False) or ""
@@ -1049,6 +1270,7 @@ class DgiiEventStreams(models.AbstractModel):
                                 ),
                             }
                         )
+                concept_label = _IR17_BOX_CONCEPT_LABELS.get(ir17_box, tax.name or "")
                 row_data = {
                     "partner_tax_id": bill.commercial_partner_id._l10n_do_valid_domestic_tax_id()
                     or bill.commercial_partner_id.vat
@@ -1056,7 +1278,7 @@ class DgiiEventStreams(models.AbstractModel):
                     "partner_name": bill.commercial_partner_id.name or "",
                     "ncf": bill._l10n_do_get_ncf() or bill.l10n_latam_document_number or bill.ref or "",
                     "payment_date": event_date,
-                    "concept": _IR17_BOX_CONCEPT_LABELS.get(ir17_box, tax.name or ""),
+                    "concept": concept_label,
                     "box_code": ir17_box,
                     "base_amount": b_base,
                     "rate": abs(tax.amount),
@@ -1077,6 +1299,16 @@ class DgiiEventStreams(models.AbstractModel):
                             not existing_ir6["payment_date"] or event_date < existing_ir6["payment_date"]
                         ):
                             existing_ir6["payment_date"] = event_date
+            _record_supplier(
+                bill.commercial_partner_id,
+                bill,
+                kind,
+                b_base,
+                b_tax if kind == "itbis_withheld" else 0.0,
+                b_tax if kind == "isr_withheld" else 0.0,
+                event_date,
+                concept=concept_label,
+            )
 
         # 1. All posted outbound payments keyed strictly on payment.date (immune to tax_lock_date move.date).
         outbound_payments = Payment.search(
@@ -1091,15 +1323,40 @@ class DgiiEventStreams(models.AbstractModel):
         )
         for payment in outbound_payments:
             currency = payment.company_id.currency_id
-            bills, reconciled_amounts = self._payment_reconciled_moves(
-                payment, ("in_invoice", "in_refund"), unit_company_ids, annulled_ids
+            bills, reconciled_amounts, dropped_moves = self._payment_reconciled_moves(
+                payment,
+                ("in_invoice", "in_refund"),
+                unit_company_ids,
+                annulled_ids,
+                replacement_ecf_ids=replacement_ecf_ids,
             )
-            eligible_bills = bills.filtered(self._is_net_positive_foreign_voucher)
+            for dmove, dstatus, _dreason, _damt in dropped_moves:
+                if dstatus == "unresolved" and dmove.id not in seen_unresolved_ids:
+                    seen_unresolved_ids.add(dmove.id)
+                    wh_issues.append(self._unresolved_move_issue(dmove))
+            eligible_bills = bills.filtered(
+                lambda b: self._is_net_positive_foreign_voucher(
+                    b, wh_issues=wh_issues, seen_unresolved=seen_unresolved_ids
+                )
+            )
             ordered_bill_ids = [b.id for b in eligible_bills]
             bill_by_id = {b.id: b for b in eligible_bills}
 
             if payment.withhold == "payment" or not payment.withholding_line_ids:
                 continue
+
+            for dmove, dstatus, dreason, _damt in dropped_moves:
+                if dstatus == "exclude" and dreason in _EXCLUDED_WARNING_REASONS and dmove.id not in seen_excluded_ids:
+                    seen_excluded_ids.add(dmove.id)
+                    wh_issues.append(self._excluded_move_warning(dmove))
+
+            if not ordered_bill_ids and dropped_moves:
+                continue
+
+            dropped_by_id = {dmove.id: (dmove, damt) for dmove, _dstatus, _dreason, damt in dropped_moves}
+            all_ordered_ids = ordered_bill_ids + list(dropped_by_id)
+            all_bill_by_id = {**bill_by_id, **{bid: pair[0] for bid, pair in dropped_by_id.items()}}
+            all_reconciled = {**reconciled_amounts, **{bid: pair[1] for bid, pair in dropped_by_id.items()}}
 
             for wh_entry in self._extract_payment_wh_tax_entries(payment):
                 tax = wh_entry["tax"]
@@ -1131,13 +1388,10 @@ class DgiiEventStreams(models.AbstractModel):
                         continue
                 kind = self._classify_wh_tax_kind(tax, tax_tags)
 
-                # Accumulate IT-1 Section A bases from payment.date WH lines.
-                _accumulate_it1_section_a(kind, base_tags, tax_tags, base_amt, tax_amt, tax=tax)
-
-                if currency.is_zero(tax_amt):
-                    continue
-
                 if not ordered_bill_ids:
+                    _accumulate_it1_section_a(kind, base_tags, tax_tags, base_amt, tax_amt, tax=tax)
+                    if currency.is_zero(tax_amt):
+                        continue
                     # Advance payment with no reconciled bill: route once or flag treaty advance (S9).
                     if kind == "isr_withheld":
                         if tax_tags & {"tax.wh.isr.treaty_es", "tax.wh.isr.treaty_ca"}:
@@ -1159,34 +1413,41 @@ class DgiiEventStreams(models.AbstractModel):
                             ir17_boxes[ir17_box] += tax_amt
                     continue
 
-                # Opus v3 #1: Weighted per-bill attribution (exempt E31 gets 0.00).
+                # Allocate across all reconciled bills (eligible + dropped), then accumulate only eligible shares.
                 tax_weights = {}
                 base_weights = {}
-                for bid in ordered_bill_ids:
-                    w_tax, w_base = self._bill_eligible_tax_weight(bill_by_id[bid], tax, payment.date)
+                for bid in all_ordered_ids:
+                    w_tax, w_base = self._bill_eligible_tax_weight(
+                        all_bill_by_id[bid],
+                        tax,
+                        payment.date,
+                        wh_issues=wh_issues if bid in bill_by_id else None,
+                        seen_unresolved=seen_unresolved_ids,
+                    )
                     tax_weights[bid] = w_tax
                     base_weights[bid] = w_base
                 if sum(tax_weights.values()) <= 0.0:
                     fallback_weights = {}
-                    for bid in ordered_bill_ids:
-                        bill = bill_by_id[bid]
+                    for bid in all_ordered_ids:
+                        bill = all_bill_by_id[bid]
                         if tax.l10n_do_exempt_ng0226 and bill._l10n_do_fiscal_is_ng0226_exempt(
                             payment_date=payment.date
                         ):
                             fallback_weights[bid] = 0.0
                         else:
-                            fallback_weights[bid] = reconciled_amounts.get(bid, 0.0)
+                            fallback_weights[bid] = all_reconciled.get(bid, 0.0)
                     tax_weights = fallback_weights
                     base_weights = fallback_weights
 
-                alloc_tax = self._allocate_by_weights(tax_amt, ordered_bill_ids, tax_weights, currency)
-                alloc_base = self._allocate_by_weights(base_amt, ordered_bill_ids, base_weights, currency)
+                alloc_tax = self._allocate_by_weights(tax_amt, all_ordered_ids, tax_weights, currency)
+                alloc_base = self._allocate_by_weights(base_amt, all_ordered_ids, base_weights, currency)
 
                 for bid in ordered_bill_ids:
                     b_tax = alloc_tax[bid]
                     b_base = alloc_base[bid]
                     if currency.is_zero(b_tax) and currency.is_zero(b_base):
                         continue
+                    _accumulate_it1_section_a(kind, base_tags, tax_tags, b_base, b_tax, tax=tax)
                     bill = bill_by_id[bid]
                     _record_bill_withholding(
                         bill,
@@ -1216,6 +1477,8 @@ class DgiiEventStreams(models.AbstractModel):
         if annulled_ids:
             direct_bill_domain &= Domain("id", "not in", list(annulled_ids))
         for move in Move.search(direct_bill_domain):
+            if move.id in replacement_ecf_ids or move._l10n_do_dgii_report_eligibility()[0] != "include":
+                continue
             target_bill = move.reversed_entry_id if move.move_type == "in_refund" and move.reversed_entry_id else move
             is_cn = move.move_type == "in_refund"
             currency = move.company_id.currency_id
@@ -1295,18 +1558,35 @@ class DgiiEventStreams(models.AbstractModel):
         )
         for payment in inbound_payments:
             currency = payment.company_id.currency_id
-            invoices, reconciled_amounts = self._payment_reconciled_moves(
-                payment, ("out_invoice",), unit_company_ids, annulled_ids
+            invoices, reconciled_amounts, dropped_in = self._payment_reconciled_moves(
+                payment,
+                ("out_invoice",),
+                unit_company_ids,
+                annulled_ids,
+                replacement_ecf_ids=replacement_ecf_ids,
             )
+            for dmove, dstatus, dreason, _damt in dropped_in:
+                if dstatus == "unresolved" and dmove.id not in seen_unresolved_ids:
+                    seen_unresolved_ids.add(dmove.id)
+                    wh_issues.append(self._unresolved_move_issue(dmove))
+                elif (
+                    dstatus == "exclude" and dreason in _EXCLUDED_WARNING_REASONS and dmove.id not in seen_excluded_ids
+                ):
+                    seen_excluded_ids.add(dmove.id)
+                    wh_issues.append(self._excluded_move_warning(dmove))
             if not invoices:
                 continue
             ordered_inv_ids = [inv.id for inv in invoices]
             inv_by_id = {inv.id: inv for inv in invoices}
+            # Allocate across all reconciled invoices (eligible + dropped), then accumulate only eligible shares.
+            dropped_in_by_id = {dmove.id: damt for dmove, _dstatus, _dreason, damt in dropped_in}
+            all_ordered_inv_ids = ordered_inv_ids + list(dropped_in_by_id)
+            all_reconciled_in = {**reconciled_amounts, **dropped_in_by_id}
             for wh_entry in self._extract_payment_wh_tax_entries(payment):
                 tax = wh_entry["tax"]
                 tax_amt = wh_entry["tax_amount"]
                 kind = self._classify_wh_tax_kind(tax, wh_entry["tax_tags"])
-                alloc = self._allocate_by_weights(tax_amt, ordered_inv_ids, reconciled_amounts, currency)
+                alloc = self._allocate_by_weights(tax_amt, all_ordered_inv_ids, all_reconciled_in, currency)
                 for iid in ordered_inv_ids:
                     i_tax = alloc[iid]
                     if currency.is_zero(i_tax):
@@ -1343,6 +1623,8 @@ class DgiiEventStreams(models.AbstractModel):
         if annulled_ids:
             sale_wh_domain &= Domain("id", "not in", list(annulled_ids))
         for inv in Move.search(sale_wh_domain):
+            if inv.id in replacement_ecf_ids or inv._l10n_do_dgii_report_eligibility()[0] != "include":
+                continue
             amounts = self._sales_tax_amounts(inv)
             if not amounts["invoice_withheld"]:
                 continue
@@ -1394,12 +1676,32 @@ class DgiiEventStreams(models.AbstractModel):
                 max(agg["itbis_base_by_bill"].get(bid, 0.0), agg["isr_base_by_bill"].get(bid, 0.0))
                 for bid in agg["bill_ids"]
             )
+            round_fn = currency.round if currency else (lambda v: round(v, 2))
+            doc_rows = []
+            for drow in agg["doc_rows"].values():
+                d_itbis = round_fn(drow["itbis_withheld"])
+                d_isr = round_fn(drow["isr_withheld"])
+                if not d_itbis and not d_isr:
+                    continue
+                doc_rows.append(
+                    {
+                        "ncf": drow["ncf"],
+                        "invoice_date": drow["invoice_date"],
+                        "payment_date": drow["payment_date"],
+                        "concept": ", ".join(drow["concepts"]),
+                        "base_amount": round_fn(max(drow["itbis_base"], drow["isr_base"])),
+                        "itbis_withheld": d_itbis,
+                        "isr_withheld": d_isr,
+                    }
+                )
+            doc_rows.sort(key=lambda r: (r["payment_date"], r["ncf"]))
             supplier_summaries.append(
                 {
                     "partner_id": agg["partner_id"],
                     "partner_name": agg["partner_name"],
                     "partner_tax_id": agg["partner_tax_id"],
                     "document_count": len(agg["bill_ids"]),
+                    "document_rows": doc_rows,
                     "base_amount": currency.round(total_base_raw) if currency else round(total_base_raw, 2),
                     "itbis_base_amount": currency.round(itbis_base_raw) if currency else round(itbis_base_raw, 2),
                     "isr_base_amount": currency.round(isr_base_raw) if currency else round(isr_base_raw, 2),
@@ -1426,9 +1728,14 @@ class DgiiEventStreams(models.AbstractModel):
         if annulled_ids:
             candidate_foreign_domain &= Domain("id", "not in", list(annulled_ids))
 
-        def _bill_level_isr_withheld(bill_rec):
+        def _bill_level_isr_withheld(bill_rec, eligible_reversals=None):
             bc = bill_rec.company_id.currency_id
-            docs = bill_rec | bill_rec.reversal_move_ids.filtered(lambda r: r.state == "posted")
+            reversals = (
+                eligible_reversals
+                if eligible_reversals is not None
+                else self._eligible_posted_reversals(bill_rec, wh_issues=wh_issues, seen_unresolved=seen_unresolved_ids)
+            )
+            docs = bill_rec | reversals
             total = 0.0
             for doc in docs:
                 for line in doc.line_ids.filtered("tax_line_id"):
@@ -1443,7 +1750,10 @@ class DgiiEventStreams(models.AbstractModel):
             return max(bc.round(total), 0.0)
 
         for bill in Move.search(candidate_foreign_domain, order="invoice_date, id"):
-            if not self._is_foreign_609_bill(bill):
+            if bill.id in replacement_ecf_ids or not self._is_foreign_609_bill(bill):
+                continue
+            bill_status, bill_reason = bill._l10n_do_dgii_report_eligibility()
+            if bill_status == "exclude" and bill_reason not in _EXCLUDED_WARNING_REASONS:
                 continue
             b_currency = bill.company_id.currency_id
             partials, _exchange = bill._get_reconciled_invoices_partials()
@@ -1463,8 +1773,35 @@ class DgiiEventStreams(models.AbstractModel):
             settled_in_period = b_currency.round(settled_in_period)
             if b_currency.compare_amounts(settled_in_period, 0.0) <= 0:
                 continue
+            if bill_status == "exclude":
+                warn = self._excluded_move_warning(bill)
+                if warn["code"] not in seen_609_issue_codes:
+                    seen_609_issue_codes.add(warn["code"])
+                    unresolved_609_issues.append(warn)
+                if bill.id not in seen_excluded_ids:
+                    seen_excluded_ids.add(bill.id)
+                    wh_issues.append(warn)
+                continue
+            if bill_status == "unresolved":
+                issue = self._unresolved_move_issue(bill)
+                if issue["code"] not in seen_609_issue_codes:
+                    seen_609_issue_codes.add(issue["code"])
+                    unresolved_609_issues.append(issue)
+                if bill.id not in seen_unresolved_ids:
+                    seen_unresolved_ids.add(bill.id)
+                    wh_issues.append(issue)
+                continue
 
-            net_untaxed, net_total = self._net_bill_amounts(bill)
+            rev_issues = []
+            eligible_reversals = self._eligible_posted_reversals(bill, wh_issues=rev_issues)
+            for rev_issue in rev_issues:
+                if rev_issue["code"] not in seen_609_issue_codes:
+                    seen_609_issue_codes.add(rev_issue["code"])
+                    unresolved_609_issues.append(rev_issue)
+                if rev_issue["res_id"] not in seen_unresolved_ids:
+                    seen_unresolved_ids.add(rev_issue["res_id"])
+                    wh_issues.append(rev_issue)
+            net_untaxed, net_total = self._net_bill_amounts(bill, credits=eligible_reversals)
             if b_currency.compare_amounts(net_untaxed, 0.0) <= 0 or b_currency.compare_amounts(net_total, 0.0) <= 0:
                 continue
 
@@ -1478,7 +1815,9 @@ class DgiiEventStreams(models.AbstractModel):
                 for pt in wh_entry.get("per_tax", ())
                 if pt.get("kind") == "isr_withheld" and pt.get("payment_id")
             )
-            bill_level_isr = b_currency.round(_bill_level_isr_withheld(bill) * ratio)
+            bill_level_isr = b_currency.round(
+                _bill_level_isr_withheld(bill, eligible_reversals=eligible_reversals) * ratio
+            )
             total_isr_609 = b_currency.round(pay_time_isr + bill_level_isr)
             is_foreign_contact_under_do = (
                 bill.commercial_partner_id.country_id.code == "DO"
@@ -1537,6 +1876,7 @@ class DgiiEventStreams(models.AbstractModel):
                 k: (currency.round(v) if currency else round(v, 2)) for k, v in it1_section_a.items()
             },
             "issues": wh_issues,
+            "unresolved_609_issues": unresolved_609_issues,
         }
         if cache_key is not None:
             stream_cache[cache_key] = result
@@ -1685,15 +2025,21 @@ class DgiiEventStreams(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
-    def consumer_summary_607(self, unit_companies, date_from, date_to, use_sudo=False, stream_cache=None):
-        """Return the 13-field OFV Consumer Summary covering ALL B02 invoices (< 250k AND >= 250k untaxed)."""
+    def consumer_summary_607(
+        self, unit_companies, date_from, date_to, use_sudo=False, stream_cache=None, exclude_contingency_b=False
+    ):
+        """Return the 13-field OFV Consumer Summary covering B02 invoices (< 250k AND >= 250k untaxed)."""
         cache_key = None
         if stream_cache is not None:
-            cache_key = self._stream_cache_key("csmr", unit_companies, date_from, date_to, use_sudo)
+            cache_key = self._stream_cache_key(
+                "csmr", unit_companies, date_from, date_to, use_sudo, extra=bool(exclude_contingency_b)
+            )
             if cache_key in stream_cache:
                 return stream_cache[cache_key]
         docs = self.document_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
         b02_moves = docs["b02_consumer_moves"]
+        if exclude_contingency_b:
+            b02_moves = b02_moves.filtered(lambda m: not self._is_contingency_b_move(m))
         currency = unit_companies[:1].currency_id
         summary = {
             "count": len(b02_moves),
@@ -1732,6 +2078,125 @@ class DgiiEventStreams(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
+    def _anexo_a_doc_bucket(self, move):
+        """Classify an outgoing sales document into Anexo A rows 1 to 8."""
+        prefix = self._move_prefix(move)
+        if move.move_type == "out_refund":
+            return "ANEXO_A_04" if prefix in ("B04", "E34") else None
+        if move.debit_origin_id or prefix in ("B03", "E33"):
+            return "ANEXO_A_03" if prefix in ("B03", "E33") else None
+        if prefix in ("B01", "E31"):
+            return "ANEXO_A_01"
+        if prefix in ("B02", "E32"):
+            return "ANEXO_A_02"
+        if prefix == "B12":
+            return "ANEXO_A_05"
+        if prefix in ("B14", "E44"):
+            return "ANEXO_A_06"
+        if prefix in ("B15", "E45"):
+            return "ANEXO_A_07"
+        if prefix in ("B16", "E46"):
+            return "ANEXO_A_08"
+        return None
+
+    @api.model
+    def anexo_a_quantities(self, unit_companies, date_from, date_to, use_sudo=False, stream_cache=None):
+        """Return document counts for Anexo A rows 1 through 10."""
+        docs = self.document_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
+        counts = {f"ANEXO_A_{idx:02d}": 0 for idx in range(1, 11)}
+        for move in docs["sales_moves"]:
+            bucket = self._anexo_a_doc_bucket(move)
+            if bucket:
+                counts[bucket] += 1
+        counts["ANEXO_A_09"] = len(docs["art_338_cn_moves"])
+        return counts
+
+    @api.model
+    def card_sales_summary(self, unit_companies, date_from, date_to, use_sudo=False, stream_cache=None):
+        """Return card settlement totals (ex-ITBIS/tip) keyed by payment/settlement date in ``[date_from, date_to]``."""
+        unit_company_ids = set(unit_companies.ids)
+        annulled_ids = self._annulled_move_ids(unit_companies, use_sudo=use_sudo)
+        replacement_ecf_ids = self._contingency_replacement_ecf_ids(
+            unit_companies, annulled_ids=annulled_ids, use_sudo=use_sudo
+        )
+        Payment = self._model("account.payment", use_sudo)
+        MoveLine = self._model("account.move.line", use_sudo)
+        currency = unit_companies[:1].currency_id
+        round_fn = currency.round if currency else (lambda v: round(v, 2))
+
+        card_lines = []
+        payments = Payment.search(
+            [
+                ("company_id", "in", list(unit_company_ids)),
+                ("move_id.state", "=", "posted"),
+                ("date", ">=", date_from),
+                ("date", "<=", date_to),
+            ]
+        )
+        for payment in payments:
+            if resolve_payment_form(payment) != "card":
+                continue
+            for line in payment.move_id.line_ids:
+                if line.account_id.account_type == "asset_receivable":
+                    card_lines.append((line, payment.id))
+
+        direct_lines = MoveLine.search(
+            [
+                ("company_id", "in", list(unit_company_ids)),
+                ("parent_state", "=", "posted"),
+                ("payment_id", "=", False),
+                ("date", ">=", date_from),
+                ("date", "<=", date_to),
+                ("account_id.account_type", "=", "asset_receivable"),
+            ]
+        )
+        for line in direct_lines:
+            if line.move_id.is_invoice(include_receipts=True):
+                continue
+            if self._settlement_payment_form(line) == "card":
+                card_lines.append((line, line.move_id.id))
+
+        seen_partial_ids = set()
+        seen_tx_keys = set()
+        card_gross_total = 0.0
+        card_base_total = 0.0
+        for line, source_key in card_lines:
+            for partial in line.matched_debit_ids | line.matched_credit_ids:
+                if partial.id in seen_partial_ids:
+                    continue
+                seen_partial_ids.add(partial.id)
+                counterpart_line = partial.debit_move_id + partial.credit_move_id - line
+                cmove = counterpart_line.move_id
+                if (
+                    cmove.company_id.id not in unit_company_ids
+                    or cmove.state != "posted"
+                    or cmove.move_type not in ("out_invoice", "out_refund")
+                    or cmove.id in annulled_ids
+                    or cmove.id in replacement_ecf_ids
+                    or cmove._l10n_do_dgii_report_eligibility()[0] != "include"
+                ):
+                    continue
+                amounts = self._sales_tax_amounts(cmove)
+                untaxed = abs(cmove.amount_untaxed_signed)
+                gross_total = untaxed + amounts["itbis"] + amounts["isc"] + amounts["other"] + amounts["tip"]
+                if gross_total <= 0.0:
+                    continue
+                base_share = untaxed * min(1.0, partial.amount / gross_total)
+                sign = -1.0 if partial.debit_move_id == line else 1.0
+                card_gross_total += sign * partial.amount
+                card_base_total += sign * base_share
+                seen_tx_keys.add((source_key, cmove.id))
+
+        card_gross_rounded = max(0.0, round_fn(card_gross_total))
+        card_base_rounded = max(0.0, round_fn(card_base_total))
+        return {
+            "card_gross": card_gross_rounded,
+            "card_base_ex_itbis_tip": card_base_rounded,
+            "tx_count": len(seen_tx_keys),
+            "estimate_amount": round_fn(card_base_rounded * 0.02),
+        }
+
+    @api.model
     def source_fingerprint(
         self,
         unit_companies,
@@ -1742,6 +2207,8 @@ class DgiiEventStreams(models.AbstractModel):
         prior_carryforward_amount=0.0,
         prior_declaration=False,
         stream_cache=None,
+        card_retention_state=None,
+        card_retention_overrides=None,
     ):
         """Return a deterministic SHA-256 hex digest over actual reported outputs for ``declaration_type``."""
         anchor = (unit_companies[:1] or self.env.company)._l10n_do_tax_unit_company()
@@ -1829,7 +2296,11 @@ class DgiiEventStreams(models.AbstractModel):
                     date_to,
                     prior_declaration=prior_det,
                     use_sudo=True,
+                    external_overrides=card_retention_overrides,
                     stream_cache=stream_cache,
+                )
+                docs_det = streams_det.document_stream(
+                    full_unit, date_from, date_to, use_sudo=True, stream_cache=stream_cache
                 )
                 values_by_code = {line["code"]: line["amount"] for line in eval_res["lines"] if line.get("code")}
                 pre_issues = streams_det.it1_preflight_issues(
@@ -1841,6 +2312,23 @@ class DgiiEventStreams(models.AbstractModel):
                     stream_cache=stream_cache,
                 )
                 issues = list(wh.get("issues", [])) + list(pre_issues)
+                card_sum = streams_det.card_sales_summary(
+                    full_unit, date_from, date_to, use_sudo=True, stream_cache=stream_cache
+                )
+                payload["excluded_move_ids"] = sorted(docs_det.get("excluded_move_ids", ()))
+                payload["anexo_quantities"] = sorted(
+                    streams_det.anexo_a_quantities(
+                        full_unit, date_from, date_to, use_sudo=True, stream_cache=stream_cache
+                    ).items()
+                )
+                payload["card_sales_summary"] = [
+                    float_repr(float(card_sum.get("card_gross", 0.0)), 2),
+                    float_repr(float(card_sum.get("card_base_ex_itbis_tip", 0.0)), 2),
+                    int(card_sum.get("tx_count", 0)),
+                    float_repr(float(card_sum.get("estimate_amount", 0.0)), 2),
+                ]
+                if card_retention_state is not None:
+                    payload["card_retention"] = list(card_retention_state)
                 payload["warnings"] = sorted(
                     (str(w.get("code", "")), float_repr(float(w.get("guide_diff", 0.0)), 2))
                     for w in eval_res.get("warnings", [])
@@ -1858,6 +2346,18 @@ class DgiiEventStreams(models.AbstractModel):
                     float_repr(float(s.get("base_amount", 0.0)), 2),
                     float_repr(float(s.get("itbis_withheld", 0.0)), 2),
                     float_repr(float(s.get("isr_withheld", 0.0)), 2),
+                    [
+                        (
+                            r.get("ncf", ""),
+                            r.get("invoice_date", ""),
+                            r.get("payment_date", ""),
+                            r.get("concept", ""),
+                            float_repr(float(r.get("base_amount", 0.0)), 2),
+                            float_repr(float(r.get("itbis_withheld", 0.0)), 2),
+                            float_repr(float(r.get("isr_withheld", 0.0)), 2),
+                        )
+                        for r in (s.get("document_rows") or [])
+                    ],
                 )
                 for s in wh.get("supplier_summaries", [])
             ]
@@ -1882,17 +2382,31 @@ class DgiiEventStreams(models.AbstractModel):
         stream_cache=None,
     ):
         docs = self.document_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
+        expected_bucket = {
+            ("B01", "E31"): "ANEXO_A_01",
+            ("B02", "E32"): "ANEXO_A_02",
+            ("B03", "E33"): "ANEXO_A_03",
+            ("B04", "E34"): "ANEXO_A_04",
+            ("B12",): "ANEXO_A_05",
+            ("B14", "E44"): "ANEXO_A_06",
+            ("B15", "E45"): "ANEXO_A_07",
+            ("B16", "E46"): "ANEXO_A_08",
+        }.get(prefixes)
         total = 0.0
         for move in docs["sales_moves"]:
-            if self._move_prefix(move) not in prefixes:
-                continue
-            if include_credit:
-                if move.move_type != "out_refund":
+            if expected_bucket is not None:
+                if self._anexo_a_doc_bucket(move) != expected_bucket:
                     continue
-            elif move.move_type != "out_invoice":
-                continue
-            if not include_credit and move.debit_origin_id and prefixes != ("B03", "E33"):
-                continue
+            else:
+                if self._move_prefix(move) not in prefixes:
+                    continue
+                if include_credit:
+                    if move.move_type != "out_refund":
+                        continue
+                elif move.move_type != "out_invoice":
+                    continue
+                if not include_credit and move.debit_origin_id and prefixes != ("B03", "E33"):
+                    continue
             total += abs(move.amount_untaxed_signed)
         currency = unit_companies[:1].currency_id
         return currency.round(total) if currency else round(total, 2)
@@ -2378,6 +2892,7 @@ class DgiiEventStreams(models.AbstractModel):
                 else "l10n_do_dgii_reports.report_ir17_2025"
             )
         wh = self.withholding_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
+        docs = self.document_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
         report = self.env.ref(report_xmlid, raise_if_not_found=False)
         if not report:
             return []
@@ -2388,7 +2903,9 @@ class DgiiEventStreams(models.AbstractModel):
             for expr in sec.line_ids.expression_ids:
                 if expr.engine == "custom" and (expr.formula or "").strip() == "ir17_box_amount":
                     valid_boxes.add((expr.subformula or "").strip().zfill(2))
-        issues = []
+        issues = list(self._unresolved_eligibility_issues(docs, scope="purchases")) + list(
+            self._excluded_eligibility_warnings(docs, scope="purchases")
+        )
         for box_code, amount in sorted((wh.get("ir17_boxes") or {}).items()):
             norm_code = str(box_code).strip().zfill(2)
             if amount and norm_code not in valid_boxes:
@@ -2428,9 +2945,11 @@ class DgiiEventStreams(models.AbstractModel):
     def it1_preflight_issues(
         self, unit_companies, date_from, date_to, values_by_code, use_sudo=False, stream_cache=None
     ):
-        """Return blocking IT-1 preflight issues (untaxed sale lines, unmapped taxes, Box 10 mismatch)."""
-        issues = []
+        """Return blocking IT-1 preflight issues across eligibility, purchases, sales, taxes, and Box 10."""
         docs = self.document_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
+        issues = list(self._unresolved_eligibility_issues(docs, scope="all")) + list(
+            self._excluded_eligibility_warnings(docs, scope="all")
+        )
         for move in docs["sales_moves"]:
             currency = move.company_id.currency_id
             if any(
@@ -2466,7 +2985,28 @@ class DgiiEventStreams(models.AbstractModel):
                     }
                 )
         for move in docs["purchase_moves"]:
-            for um_move, um_tax in self._purchase_tax_amounts(move)["unmapped_taxes"]:
+            p_taxes = self._purchase_tax_amounts(move)
+            prefix = self._move_prefix(move)
+            currency = move.company_id.currency_id
+            if (
+                prefix in _CONSUMER_DOCUMENT_PREFIXES
+                and currency.compare_amounts(abs(p_taxes.get("itbis_invoiced") or 0.0), 0.0) > 0
+            ):
+                issues.append(
+                    {
+                        "level": "danger",
+                        "code": f"it1_consumer_purchase_itbis_{move.id}",
+                        "model": "account.move",
+                        "res_id": move.id,
+                        "message": self.env._(
+                            "This is a Factura de Consumo (%(prefix)s) on %(bill)s. "
+                            "Ask your supplier for an invoice with your RNC to claim its ITBIS.",
+                            prefix=prefix,
+                            bill=move.display_name,
+                        ),
+                    }
+                )
+            for um_move, um_tax in p_taxes["unmapped_taxes"]:
                 issues.append(
                     {
                         "level": "danger",

@@ -11,6 +11,7 @@ from odoo import api, fields, models
 from odoo.addons.l10n_do_fiscal.models.account_move import CANCELLATION_TYPES
 from odoo.addons.l10n_do_fiscal.models.ncf_number import MAX_608_ROWS
 from odoo.addons.l10n_do_fiscal.models.res_partner import CONSUMER_IDENTITY_THRESHOLD_DOP
+from odoo.exceptions import ValidationError
 from odoo.tools import date_utils, float_repr
 
 from ..tools.countries_609 import (
@@ -30,6 +31,9 @@ _VALID_CANCELLATION_CODES = frozenset(code for code, _label in CANCELLATION_TYPE
 _NON_DIGITS_RE = re.compile(r"\D+")
 _MULTI_SPACE_RE = re.compile(r"\s+")
 _NCF_PREFIX_RE = re.compile(r"^([BE]\d{2})")
+_LEGACY_NCF_RE = re.compile(r"^[AP]\d{18}$")
+_BARE_B_SEQ_RE = re.compile(r"^\d{8}$")
+_BARE_E_SEQ_RE = re.compile(r"^\d{10}$")
 _REF_609_RE = re.compile(r"^[A-Za-z0-9 ]{1,30}$")
 
 
@@ -86,14 +90,18 @@ def _one_digit_income_type(value):
 
 
 def _full_ncf(move):
-    """Return the normalized NCF string with prefix intact without relying on upstream trimming."""
-    raw = _clean_text(move.l10n_latam_document_number).upper().replace("-", "").replace(" ", "")
-    prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+    """Return the normalized NCF string via ``_l10n_do_get_ncf()`` without corrupting legacy or malformed values."""
+    if not move:
+        return ""
+    raw = _clean_text(move._l10n_do_get_ncf()).upper().replace("-", "").replace(" ", "")
     if not raw:
         return ""
-    if _NCF_PREFIX_RE.match(raw):
+    if _NCF_PREFIX_RE.match(raw) or _LEGACY_NCF_RE.match(raw):
         return raw
-    if prefix:
+    prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+    if prefix.startswith("B") and _BARE_B_SEQ_RE.match(raw):
+        return f"{prefix}{raw}"
+    if prefix.startswith("E") and _BARE_E_SEQ_RE.match(raw):
         return f"{prefix}{raw}"
     return raw
 
@@ -252,12 +260,59 @@ class DgiiReportSerializer(models.AbstractModel):
         row_dicts = []
         issues = {}
         seen_ids = set()
+        seen_supplier_ncfs = {}
+
+        for raw_issue in [
+            *streams._unresolved_eligibility_issues(doc_stream, scope="purchases"),
+            *streams._excluded_eligibility_warnings(doc_stream, scope="purchases"),
+        ]:
+            rec = (
+                self.env[raw_issue["model"]].sudo().browse(raw_issue["res_id"]).exists()
+                if raw_issue.get("res_id")
+                else None
+            )
+            issues[raw_issue["code"]] = _issue_entry(
+                raw_issue["level"],
+                raw_issue["message"],
+                record=rec,
+                action_text=self.env._("Open bill"),
+            )
+
+        for non_doc_bill in doc_stream.get("non_document_purchase_moves") or ():
+            issues[f"606_non_doc_journal_{non_doc_bill.id}"] = _issue_entry(
+                "warning",
+                self.env._(
+                    "Vendor bill %(bill)s is posted in a journal without fiscal documents "
+                    "and will not appear in Format 606.",
+                    bill=non_doc_bill.display_name,
+                ),
+                record=non_doc_bill,
+                action_text=self.env._("Open bill"),
+            )
 
         for move in all_moves:
             if move.id in seen_ids:
                 continue
             seen_ids.add(move.id)
             prefix = _doc_prefix(move)
+            currency = move.company_id.currency_id
+            if prefix in ("B02", "E32"):
+                consumer_taxes = streams._purchase_tax_amounts(move) or {}
+                consumer_itbis = currency.round(abs(consumer_taxes.get("itbis_invoiced") or 0.0))
+                has_itbis = currency.compare_amounts(consumer_itbis, 0.0) > 0
+                key = f"606_consumer_purchase_itbis_{move.id}" if has_itbis else f"606_consumer_purchase_{move.id}"
+                issues[key] = _issue_entry(
+                    "danger" if has_itbis else "warning",
+                    self.env._(
+                        "This is a Factura de Consumo (%(prefix)s) on %(bill)s. "
+                        "Ask your supplier for an invoice with your RNC to claim its ITBIS.",
+                        prefix=prefix,
+                        bill=move.display_name,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open bill"),
+                )
+                continue
             ncf = _full_ncf(move)
             is_foreign = _is_foreign_voucher(move)
             is_minor_expense = move.move_type == "in_invoice" and prefix in MINOR_EXPENSE_PREFIXES
@@ -294,6 +349,35 @@ class DgiiReportSerializer(models.AbstractModel):
                         record=move.partner_id,
                         action_text=self.env._("Open supplier"),
                     )
+                if prefix not in ("B11", "E41", "B13", "E43", "B17", "E47"):
+                    try:
+                        move._l10n_do_fiscal_validate_supplier_ncf_format()
+                    except ValidationError as err:
+                        issues[f"606_invalid_ncf_{move.id}"] = _issue_entry(
+                            "danger",
+                            str(err),
+                            record=move,
+                            action_text=self.env._("Open bill"),
+                        )
+                if not is_resend and tax_id and ncf:
+                    dup_key = (tax_id, ncf)
+                    prev_move = seen_supplier_ncfs.get(dup_key)
+                    if prev_move and prev_move.id != move.id:
+                        issues[f"606_duplicate_ncf_{move.id}"] = _issue_entry(
+                            "danger",
+                            self.env._(
+                                "Duplicate supplier NCF %(ncf)s for RNC/Cédula %(tax_id)s on %(bill)s "
+                                "(already on %(other)s).",
+                                ncf=ncf,
+                                tax_id=tax_id,
+                                bill=move.display_name,
+                                other=prev_move.display_name,
+                            ),
+                            record=move,
+                            action_text=self.env._("Open bill"),
+                        )
+                    else:
+                        seen_supplier_ncfs[dup_key] = move
 
             purchase_type = _zfill_code(move.l10n_do_purchase_type, 2)
             if not purchase_type:
@@ -410,19 +494,23 @@ class DgiiReportSerializer(models.AbstractModel):
                                 action_text=self.env._("Open bill"),
                             )
 
+                has_payment_settlement = bool(payment_date) or any(
+                    not line.move_id.is_invoice(include_receipts=True)
+                    for line, _amt, _direct in streams._settlements(move, date_to)
+                )
                 if (
-                    len(anchor_rnc) == 9
+                    move.move_type == "in_invoice"
+                    and len(anchor_rnc) == 9
                     and id_type == "2"
                     and currency.compare_amounts(service_amt, 0.0) > 0
-                    and payment_date
-                    and currency.compare_amounts(itbis_withheld, 0.0) > 0
+                    and has_payment_settlement
                     and not isr_type
                 ):
                     issues[f"missing_606_isr_type_individual_service_{move.id}"] = _issue_entry(
                         "danger",
                         self.env._(
-                            "Paid service bill %(bill)s from individual %(partner)s has ITBIS withheld "
-                            "but no ISR withholding type.",
+                            "Paid service bill %(bill)s from individual %(partner)s "
+                            "is missing an ISR withholding type.",
                             bill=move.name,
                             partner=move.partner_id.display_name,
                         ),
@@ -432,7 +520,18 @@ class DgiiReportSerializer(models.AbstractModel):
 
             payment_form = _zfill_code(streams.resolve_606_payment_type(move, date_to), 2) or "04"
             modified_ncf = _modified_ncf(move)
-            if prefix in ("B03", "B04") and modified_ncf.startswith("E"):
+            if prefix in ("B03", "B04", "E33", "E34") and not modified_ncf:
+                issues[f"606_missing_origin_{move.id}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Purchase note %(bill)s (%(prefix)s) must reference an original NCF.",
+                        bill=move.name,
+                        prefix=prefix,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open bill"),
+                )
+            elif prefix in ("B03", "B04") and modified_ncf.startswith("E"):
                 note_label = self.env._("Debit Note (B03)") if prefix == "B03" else self.env._("Credit Note (B04)")
                 target_label = self.env._("Debit Note (E33)") if prefix == "B03" else self.env._("Credit Note (E34)")
                 issues[f"606_cross_series_note_{move.id}"] = _issue_entry(
@@ -565,13 +664,31 @@ class DgiiReportSerializer(models.AbstractModel):
             else Move
         )
         all_moves = (current_moves | prior_moves).sorted(key=lambda m: (m.invoice_date or date.min, m.id))
-        # Format 607 TXT carries B-series sales only (never mix e-CFs).
-        b_moves = all_moves.filtered(lambda m: _doc_prefix(m).startswith("B"))
+        # Format 607 TXT carries non-contingency B-series sales only (100% e-CF issuers omit Type B contingency Bs).
+        b_moves = all_moves.filtered(
+            lambda m: _doc_prefix(m).startswith("B") and not (all_e_sales_only and streams._is_contingency_b_move(m))
+        )
 
         rows = []
         row_dicts = []
         issues = {}
         seen_ids = set()
+
+        for raw_issue in [
+            *streams._unresolved_eligibility_issues(doc_stream, scope="sales"),
+            *streams._excluded_eligibility_warnings(doc_stream, scope="sales"),
+        ]:
+            rec = (
+                self.env[raw_issue["model"]].sudo().browse(raw_issue["res_id"]).exists()
+                if raw_issue.get("res_id")
+                else None
+            )
+            issues[raw_issue["code"]] = _issue_entry(
+                raw_issue["level"],
+                raw_issue["message"],
+                record=rec,
+                action_text=self.env._("Open document"),
+            )
 
         for move in b_moves:
             if move.id in seen_ids:
@@ -721,7 +838,12 @@ class DgiiReportSerializer(models.AbstractModel):
 
         consumer_summary = (
             streams.consumer_summary_607(
-                unit_companies, date_from, date_to, use_sudo=has_archived, stream_cache=stream_cache
+                unit_companies,
+                date_from,
+                date_to,
+                use_sudo=has_archived,
+                stream_cache=stream_cache,
+                exclude_contingency_b=all_e_sales_only,
             )
             or {}
         )
@@ -880,6 +1002,19 @@ class DgiiReportSerializer(models.AbstractModel):
         rows = []
         row_dicts = []
         issues = {}
+
+        for raw_issue in wh_stream.get("unresolved_609_issues") or ():
+            rec = (
+                self.env[raw_issue["model"]].sudo().browse(raw_issue["res_id"]).exists()
+                if raw_issue.get("res_id")
+                else None
+            )
+            issues[raw_issue["code"]] = _issue_entry(
+                raw_issue["level"],
+                raw_issue["message"],
+                record=rec,
+                action_text=self.env._("Open bill"),
+            )
 
         for idx, event in enumerate(events, start=1):
             move = Move.browse(event.get("move_id")).exists() if event.get("move_id") else Move
@@ -1132,7 +1267,8 @@ class DgiiReportSerializer(models.AbstractModel):
 
         header = f"609|{rnc_digits}|{period_code}|{len(rows)}"
         txt_bytes = _encode_txt(header, rows)
-        filing_obligation = "not_due" if not rows else "required"
+        has_blocking = any(isinstance(v, dict) and v.get("level") == "danger" for v in issues.values())
+        filing_obligation = "not_due" if (not rows and not has_blocking) else "required"
         return {
             "rows": rows,
             "row_dicts": row_dicts,
@@ -1172,15 +1308,15 @@ class DgiiReportSerializer(models.AbstractModel):
         writer = csv.writer(buffer, lineterminator="\r\n")
         writer.writerow(
             [
-                "Partner Tax ID",
-                "Partner Name",
+                "RNC o Cédula",
+                "Nombre o Razón Social",
                 "NCF",
-                "Payment Date",
-                "Concept",
-                "Box Code",
-                "Base Amount",
-                "Rate",
-                "ISR Withheld",
+                "Fecha de Pago",
+                "Concepto",
+                "Casilla",
+                "Base Imponible",
+                "Tasa",
+                "ISR Retenido",
             ]
         )
         for row in ir6_rows:

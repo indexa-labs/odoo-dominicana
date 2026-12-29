@@ -10,6 +10,8 @@ from odoo.tests import Form
 from odoo.tests.common import TransactionCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
 
+from .common import patch_external_ecf_posting_guards
+
 ANCHOR_RNC = "131793916"
 SUPPLIER_RNC = "133662574"
 
@@ -29,6 +31,7 @@ class TestCertificatesAndSecurity(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        patch_external_ecf_posting_guards(cls)
         cls.env.ref("base.DOP").active = True
         cls.do_country = cls.env.ref("base.do")
         cls.dop = cls.env.ref("base.DOP")
@@ -206,6 +209,11 @@ class TestCertificatesAndSecurity(TransactionCase):
             )[0]
             .decode("utf-8")
         )
+        self.assertIn("Withholding Agent", provisional_html)
+        self.assertNotIn("Withholding Agent (Tax Filing Unit)", provisional_html)
+        self.assertIn("B0100000011", provisional_html)
+        self.assertIn("2026-08-05", provisional_html)
+        self.assertIn("2026-08-10", provisional_html)
         self.assertIn("Constancia Provisional de Retención", provisional_html)
         self.assertIn("PROVISIONAL: DGII Payment Date Not Yet Recorded", provisional_html)
         self.assertIn("Grupo Anchor SRL", provisional_html)
