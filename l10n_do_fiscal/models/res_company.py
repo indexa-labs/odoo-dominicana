@@ -230,9 +230,7 @@ class ResCompany(models.Model):
                 raise ValidationError(self.env._("Each tax regime history entry must be a mapping."))
             regime = entry.get("regime")
             if isinstance(regime, bool) or regime not in VALID_TAX_REGIMES:
-                raise ValidationError(
-                    self.env._("Invalid tax regime in history: %(regime)s.", regime=str(regime))
-                )
+                raise ValidationError(self.env._("Invalid tax regime in history: %(regime)s.", regime=str(regime)))
             start = entry.get("from")
             if start is None or start is False:
                 if baseline is not None:
@@ -240,15 +238,11 @@ class ResCompany(models.Model):
                 baseline = regime
                 continue
             if isinstance(start, bool) or not isinstance(start, str):
-                raise ValidationError(
-                    self.env._("Tax regime history effective dates must be ISO YYYY-MM-DD strings.")
-                )
+                raise ValidationError(self.env._("Tax regime history effective dates must be ISO YYYY-MM-DD strings."))
             try:
                 parsed = date.fromisoformat(start)
             except ValueError as err:
-                raise ValidationError(
-                    self.env._("Invalid tax regime history date: %(value)s.", value=start)
-                ) from err
+                raise ValidationError(self.env._("Invalid tax regime history date: %(value)s.", value=start)) from err
             if parsed.isoformat() != start:
                 raise ValidationError(
                     self.env._("Tax regime history effective dates must use strict YYYY-MM-DD format.")
@@ -398,9 +392,8 @@ class ResCompany(models.Model):
             else:
                 vals["l10n_do_fiscal_tax_regime_history"] = False
 
-        should_track_regime = (
-            not has_explicit_history
-            and ("l10n_do_fiscal_tax_regime" in vals or "l10n_do_fiscal_tax_regime_from" in vals)
+        should_track_regime = not has_explicit_history and (
+            "l10n_do_fiscal_tax_regime" in vals or "l10n_do_fiscal_tax_regime_from" in vals
         )
         prior_regime_state = {}
         if should_track_regime:

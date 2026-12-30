@@ -446,9 +446,7 @@ class DgiiDeclaration(models.Model):
         prior_decl = self._prior_period_declaration() if prior is None else prior
         cf_amount = self._prior_carryforward_amount(prior=prior_decl)
         cr_state = self._card_retention_fingerprint_state() if card_retention_state is None else card_retention_state
-        oc_state = (
-            self._opening_credit_fingerprint_state() if opening_credit_state is None else opening_credit_state
-        )
+        oc_state = self._opening_credit_fingerprint_state() if opening_credit_state is None else opening_credit_state
         return streams.source_fingerprint(
             unit_companies,
             self.declaration_type,
@@ -776,16 +774,20 @@ class DgiiDeclaration(models.Model):
 
     def _period_it1_remitted_on(self):
         self.ensure_one()
-        it1_decl = self.env["l10n_do_dgii_reports.declaration"].sudo().search(
-            [
-                ("company_id", "=", self.company_id.id),
-                ("period_code", "=", self.period_code),
-                ("declaration_type", "=", "it1"),
-                ("state", "in", ("filed", "amended")),
-                ("remitted_on", "!=", False),
-            ],
-            order="revision desc, id desc",
-            limit=1,
+        it1_decl = (
+            self.env["l10n_do_dgii_reports.declaration"]
+            .sudo()
+            .search(
+                [
+                    ("company_id", "=", self.company_id.id),
+                    ("period_code", "=", self.period_code),
+                    ("declaration_type", "=", "it1"),
+                    ("state", "in", ("filed", "amended")),
+                    ("remitted_on", "!=", False),
+                ],
+                order="revision desc, id desc",
+                limit=1,
+            )
         )
         return it1_decl.remitted_on if it1_decl else False
 
@@ -956,8 +958,8 @@ class DgiiDeclaration(models.Model):
                             issues["legacy_box27_external_value"] = {
                                 "level": "warning",
                                 "message": self.env._(
-                                    "A legacy manual Box 27 value (%(amount)s) exists for this period and is not applied. "
-                                    "Confirm the figure using «Confirm Card Retention».",
+                                    "A legacy manual Box 27 value (%(amount)s) exists for this period "
+                                    "and is not applied. Confirm the figure using «Confirm Card Retention».",
                                     amount=self.currency_id.format(legacy_ext.value),
                                 ),
                             }
@@ -1077,10 +1079,9 @@ class DgiiDeclaration(models.Model):
                 issues = dict(result.get("issues") or {})
                 summary = result.get("summary") or {}
                 row_count = summary.get("row_count", len(result["rows"]))
-                is_rst_not_due = (
-                    decl.company_id._l10n_do_tax_unit_tax_regime_for_date(decl.date_to) == "rst"
-                    and decl.declaration_type in ("606", "607", "608")
-                )
+                is_rst_not_due = decl.company_id._l10n_do_tax_unit_tax_regime_for_date(
+                    decl.date_to
+                ) == "rst" and decl.declaration_type in ("606", "607", "608")
                 filing_obligation = "not_due" if is_rst_not_due else summary.get("filing_obligation", "required")
                 if is_rst_not_due:
                     issues["rst_monthly_not_due"] = {
@@ -1414,17 +1415,19 @@ class DgiiDeclaration(models.Model):
             vals["evidence_filename"] = evidence_filename or self.evidence_filename or False
         self.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
         if self.declaration_type == "it1":
-            ir17_summaries = self.env["l10n_do_dgii_reports.withholding_summary"].sudo().search(
-                [
-                    ("company_id", "=", self.company_id.id),
-                    ("declaration_id.period_code", "=", self.period_code),
-                    ("declaration_id.declaration_type", "=", "ir17"),
-                ]
+            ir17_summaries = (
+                self.env["l10n_do_dgii_reports.withholding_summary"]
+                .sudo()
+                .search(
+                    [
+                        ("company_id", "=", self.company_id.id),
+                        ("declaration_id.period_code", "=", self.period_code),
+                        ("declaration_id.declaration_type", "=", "ir17"),
+                    ]
+                )
             )
             if ir17_summaries:
-                ir17_summaries.with_context(l10n_do_dgii_internal_write=True).write(
-                    {"itbis_remitted_on": remit_date}
-                )
+                ir17_summaries.with_context(l10n_do_dgii_internal_write=True).write({"itbis_remitted_on": remit_date})
         return True
 
     def action_create_amendment(self):

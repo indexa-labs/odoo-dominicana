@@ -118,9 +118,7 @@ class ComplianceGuardsTests(TransactionCase):
         if move.l10n_do_contingency_origin_move_id:
             move.write({"l10n_latam_document_number": e_ncf})
             self.env.cr.execute("UPDATE account_move SET state = 'posted' WHERE id = %s", (move.id,))
-            self.env.cr.execute(
-                "UPDATE account_move_line SET parent_state = 'posted' WHERE move_id = %s", (move.id,)
-            )
+            self.env.cr.execute("UPDATE account_move_line SET parent_state = 'posted' WHERE move_id = %s", (move.id,))
             move.invalidate_recordset(["state"])
             move.line_ids.invalidate_recordset(["parent_state"])
         else:
@@ -1049,9 +1047,7 @@ class ComplianceGuardsTests(TransactionCase):
             ):
                 draft_e31_c = self._sale(self.e31, date(2026, 10, 14))
                 with self.assertRaisesRegex(ValidationError, "in progress"):
-                    orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(
-                        draft_e31_c
-                    )
+                    orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31_c)
                 annul_wiz = (
                     self.env["l10n_do_fiscal.ncf.annulment"]
                     .with_user(self.manager)
@@ -1227,11 +1223,13 @@ class ComplianceGuardsTests(TransactionCase):
             tax_account_ids = set(orig.line_ids.filtered("tax_line_id").account_id.ids)
 
             def _balances(moves):
-                lines = moves.line_ids.filtered(lambda l: l.display_type not in ("line_section", "line_note"))
-                rec = sum(l.balance for l in lines if l.account_id.account_type == "asset_receivable")
-                rec_cur = sum(l.amount_currency for l in lines if l.account_id.account_type == "asset_receivable")
-                rev = sum(l.balance for l in lines if l.account_id.account_type == "income")
-                tax = sum(l.balance for l in lines if l.account_id.id in tax_account_ids)
+                lines = moves.line_ids.filtered(lambda line: line.display_type not in ("line_section", "line_note"))
+                rec = sum(line.balance for line in lines if line.account_id.account_type == "asset_receivable")
+                rec_cur = sum(
+                    line.amount_currency for line in lines if line.account_id.account_type == "asset_receivable"
+                )
+                rev = sum(line.balance for line in lines if line.account_id.account_type == "income")
+                tax = sum(line.balance for line in lines if line.account_id.id in tax_account_ids)
                 return round(rec, 2), round(rec_cur, 2), round(rev, 2), round(tax, 2)
 
             expected = _balances(orig)
@@ -1288,9 +1286,7 @@ class ComplianceGuardsTests(TransactionCase):
             self.assertEqual(repl.state, "draft")
             self.assertEqual(_balances((orig | repl).filtered(lambda m: m.state == "posted")), expected)
             self.assertFalse(repl.l10n_do_contingency_offset_move_id)
-            with patch.object(
-                type(repl), "_l10n_do_fiscal_e_document_types", lambda rec: self.e31
-            ):
+            with patch.object(type(repl), "_l10n_do_fiscal_e_document_types", lambda rec: self.e31):
                 repl.write({"l10n_latam_document_number": "E310000000077"})
                 repl.action_post()
 
@@ -1347,9 +1343,9 @@ class ComplianceGuardsTests(TransactionCase):
             with self.assertRaises(UserError):
                 offset.with_user(self.manager).line_ids[:1].unlink()
             with self.assertRaises(UserError):
-                offset.with_user(self.manager).with_context(
-                    l10n_do_fiscal_contingency_offset_internal=True
-                ).line_ids[:1].unlink()
+                offset.with_user(self.manager).with_context(l10n_do_fiscal_contingency_offset_internal=True).line_ids[
+                    :1
+                ].unlink()
             self.assertEqual(_balances(orig | repl | offset), expected)
             self.assertEqual(repl.amount_residual, 0.0)
 
@@ -1419,7 +1415,9 @@ class ComplianceGuardsTests(TransactionCase):
                 retired_mgr.line_ids[:1].write({"account_id": expense_account.id})
             with self.assertRaisesRegex(UserError, "contingency replacement"):
                 retired_mgr.unlink()
-            self.assertEqual(_balances((orig | repl | offset | repl_2 | offset_2).filtered(lambda m: m.state == "posted")), expected)
+            self.assertEqual(
+                _balances((orig | repl | offset | repl_2 | offset_2).filtered(lambda m: m.state == "posted")), expected
+            )
 
             # Already-posted direct link creates offset (1x GL, 0 residual) and refuses payments/lock dates.
             orig_2 = self._sale(self.b01, date(2026, 10, 12))
@@ -1511,13 +1509,9 @@ class ComplianceGuardsTests(TransactionCase):
             with self.assertRaisesRegex(UserError, "document actions"):
                 posted_direct.write({"state": "cancel"})
             with self.assertRaisesRegex(UserError, "Cannot reset or cancel"):
-                posted_direct.with_context(_l10n_do_fiscal_contingency_state_transition=True).write(
-                    {"state": "draft"}
-                )
+                posted_direct.with_context(_l10n_do_fiscal_contingency_state_transition=True).write({"state": "draft"})
             with self.assertRaisesRegex(UserError, "Cannot reset or cancel"):
-                posted_direct.with_context(_l10n_do_fiscal_contingency_state_transition=True).write(
-                    {"state": "cancel"}
-                )
+                posted_direct.with_context(_l10n_do_fiscal_contingency_state_transition=True).write({"state": "cancel"})
 
     def test_post_guards_rst_b11_e41_zero_total_and_origin_prefixes(self):
         chart = self.env["account.chart.template"].with_company(self.anchor)
@@ -1537,18 +1531,22 @@ class ComplianceGuardsTests(TransactionCase):
         )
 
         # F8: Zero-total bills and invoices are refused at posting.
-        zero_bill = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": self.vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": self.b01.id,
-                "l10n_latam_document_number": "B0100008001",
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [Command.create({"name": "Zero", "price_unit": 0.0, "tax_ids": []})],
-            }
+        zero_bill = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": self.vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": self.b01.id,
+                    "l10n_latam_document_number": "B0100008001",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [Command.create({"name": "Zero", "price_unit": 0.0, "tax_ids": []})],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "zero total"):
             zero_bill.action_post()
@@ -1584,28 +1582,36 @@ class ComplianceGuardsTests(TransactionCase):
                     "invoice_line_ids": [Command.create({"name": "Note", "price_unit": 100.0, "tax_ids": []})],
                 }
             )
-        sale_cn = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "out_refund",
-                "company_id": self.anchor.id,
-                "partner_id": self.buyer.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": e34.id,
-                "l10n_do_external_origin_ncf": "E320000000001",
-                "invoice_line_ids": [Command.create({"name": "Refund", "price_unit": 100.0, "tax_ids": []})],
-            }
+        sale_cn = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "out_refund",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": e34.id,
+                    "l10n_do_external_origin_ncf": "E320000000001",
+                    "invoice_line_ids": [Command.create({"name": "Refund", "price_unit": 100.0, "tax_ids": []})],
+                }
+            )
         )
         self.assertEqual(sale_cn.l10n_do_external_origin_ncf, "E320000000001")
-        sale_b04 = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "out_refund",
-                "company_id": self.anchor.id,
-                "partner_id": self.buyer.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": self.b04.id,
-                "l10n_do_external_origin_ncf": "B0200000001",
-                "invoice_line_ids": [Command.create({"name": "Refund", "price_unit": 100.0, "tax_ids": []})],
-            }
+        sale_b04 = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "out_refund",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": self.b04.id,
+                    "l10n_do_external_origin_ncf": "B0200000001",
+                    "invoice_line_ids": [Command.create({"name": "Refund", "price_unit": 100.0, "tax_ids": []})],
+                }
+            )
         )
         self.assertEqual(sale_b04.l10n_do_external_origin_ncf, "B0200000001")
         self.assertTrue(b02)
@@ -1620,57 +1626,83 @@ class ComplianceGuardsTests(TransactionCase):
                 "l10n_do_fiscal_tax_regime": "rst",
             }
         )
-        rst_30 = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": rst_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": self.b01.id,
-                "l10n_latam_document_number": "B0100008011",
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [
-                    Command.create({"name": "Svc", "price_unit": 1000.0, "tax_ids": [Command.set((tax_18_serv | ret_30).ids)]})
-                ],
-            }
+        rst_30 = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": rst_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": self.b01.id,
+                    "l10n_latam_document_number": "B0100008011",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "Svc", "price_unit": 1000.0, "tax_ids": [Command.set((tax_18_serv | ret_30).ids)]}
+                        )
+                    ],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "100% ITBIS withholding"):
             rst_30.action_post()
 
-        rst_partial_lines = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": rst_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": self.b01.id,
-                "l10n_latam_document_number": "B0100008012",
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [
-                    Command.create({"name": "Line 1", "price_unit": 500.0, "tax_ids": [Command.set((tax_18 | ret_nonformal).ids)]}),
-                    Command.create({"name": "Line 2", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]}),
-                ],
-            }
+        rst_partial_lines = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": rst_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": self.b01.id,
+                    "l10n_latam_document_number": "B0100008012",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Line 1",
+                                "price_unit": 500.0,
+                                "tax_ids": [Command.set((tax_18 | ret_nonformal).ids)],
+                            }
+                        ),
+                        Command.create({"name": "Line 2", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]}),
+                    ],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "100% ITBIS withholding"):
             rst_partial_lines.action_post()
 
-        rst_ok = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": rst_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": self.b01.id,
-                "l10n_latam_document_number": "B0100008013",
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [
-                    Command.create({"name": "Line 1", "price_unit": 500.0, "tax_ids": [Command.set((tax_18 | ret_nonformal).ids)]})
-                ],
-            }
+        rst_ok = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": rst_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": self.b01.id,
+                    "l10n_latam_document_number": "B0100008013",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Line 1",
+                                "price_unit": 500.0,
+                                "tax_ids": [Command.set((tax_18 | ret_nonformal).ids)],
+                            }
+                        )
+                    ],
+                }
+            )
         )
         rst_ok.action_post()
         self.assertEqual(rst_ok.state, "posted")
@@ -1684,66 +1716,88 @@ class ComplianceGuardsTests(TransactionCase):
                 "vat": "00112345673",
             }
         )
-        b11_no_wh = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": informal_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": b11.id,
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [Command.create({"name": "Item", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]})],
-            }
+        b11_no_wh = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": informal_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": b11.id,
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create({"name": "Item", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]})
+                    ],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "100% ITBIS withholding"):
             b11_no_wh.action_post()
 
-        b11_exempt = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": informal_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": b11.id,
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [Command.create({"name": "Exempt", "price_unit": 500.0, "tax_ids": []})],
-            }
+        b11_exempt = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": informal_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": b11.id,
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [Command.create({"name": "Exempt", "price_unit": 500.0, "tax_ids": []})],
+                }
+            )
         )
         b11_exempt.action_post()
         self.assertEqual(b11_exempt.state, "posted")
 
-        e41_no_wh = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": self.vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": e41.id,
-                "l10n_latam_document_number": "E410000008022",
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [Command.create({"name": "Item", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]})],
-            }
+        e41_no_wh = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": self.vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": e41.id,
+                    "l10n_latam_document_number": "E410000008022",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create({"name": "Item", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]})
+                    ],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "100% ITBIS withholding"):
             e41_no_wh.action_post()
 
         # RST buyer is exempt from the RST-supplier ITBIS withholding posting guard.
         self.anchor.partner_id.l10n_do_fiscal_tax_regime = "rst"
-        rst_buyer_bill = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": rst_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": self.b01.id,
-                "l10n_latam_document_number": "B0100008025",
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [Command.create({"name": "Goods", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]})],
-            }
+        rst_buyer_bill = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": rst_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": self.b01.id,
+                    "l10n_latam_document_number": "B0100008025",
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create({"name": "Goods", "price_unit": 500.0, "tax_ids": [Command.set(tax_18.ids)]})
+                    ],
+                }
+            )
         )
         rst_buyer_bill.action_post()
         self.assertEqual(rst_buyer_bill.state, "posted")
@@ -1763,86 +1817,110 @@ class ComplianceGuardsTests(TransactionCase):
             }
         )
         # 16% billed ITBIS with -18% withholding MUST be rejected (over-withholding).
-        over_wh_bill = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": informal_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": b11.id,
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [
-                    Command.create({"name": "16%", "price_unit": 1000.0, "tax_ids": [Command.set((tax_16 | ret_18).ids)]})
-                ],
-            }
+        over_wh_bill = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": informal_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": b11.id,
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "16%", "price_unit": 1000.0, "tax_ids": [Command.set((tax_16 | ret_18).ids)]}
+                        )
+                    ],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "100% ITBIS withholding"):
             over_wh_bill.action_post()
 
         # Mixed 18% (withheld) + 16% (unwithheld) MUST be rejected.
-        mixed_bad = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": informal_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": b11.id,
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [
-                    Command.create({"name": "18%", "price_unit": 500.0, "tax_ids": [Command.set((tax_18 | ret_18).ids)]}),
-                    Command.create({"name": "16%", "price_unit": 500.0, "tax_ids": [Command.set(tax_16.ids)]}),
-                ],
-            }
+        mixed_bad = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": informal_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": b11.id,
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "18%", "price_unit": 500.0, "tax_ids": [Command.set((tax_18 | ret_18).ids)]}
+                        ),
+                        Command.create({"name": "16%", "price_unit": 500.0, "tax_ids": [Command.set(tax_16.ids)]}),
+                    ],
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "100% ITBIS withholding"):
             mixed_bad.action_post()
 
         # Mixed 18% + 16% with exact matching -18% and -16% withholdings posts cleanly.
         tag_wh_100 = self.env.ref("l10n_do_fiscal.tag_tax_wh_itbis_informal_16")
-        ret_16 = self.env["account.tax"].with_company(self.anchor).create(
-            {
-                "name": "Ret 100% ITBIS 16% Test",
-                "amount": -16.0,
-                "amount_type": "percent",
-                "type_tax_use": "purchase",
-                "is_withholding_tax": True,
-                "tax_group_id": chart.ref("tax_group_ret").id,
-                "repartition_line_ids": [
-                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "invoice",
-                            "tag_ids": [Command.set([tag_wh_100.id])],
-                        }
-                    ),
-                    Command.create({"repartition_type": "base", "document_type": "refund"}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "refund",
-                            "tag_ids": [Command.set([tag_wh_100.id])],
-                        }
-                    ),
-                ],
-            }
+        ret_16 = (
+            self.env["account.tax"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "name": "Ret 100% ITBIS 16% Test",
+                    "amount": -16.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": True,
+                    "tax_group_id": chart.ref("tax_group_ret").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "tag_ids": [Command.set([tag_wh_100.id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "tag_ids": [Command.set([tag_wh_100.id])],
+                            }
+                        ),
+                    ],
+                }
+            )
         )
-        mixed_ok = self.env["account.move"].with_company(self.anchor).create(
-            {
-                "move_type": "in_invoice",
-                "company_id": self.anchor.id,
-                "journal_id": self.anchor_purchase_journal.id,
-                "partner_id": informal_vendor.id,
-                "invoice_date": date(2026, 10, 15),
-                "l10n_latam_document_type_id": b11.id,
-                "l10n_do_purchase_type": "2",
-                "invoice_line_ids": [
-                    Command.create({"name": "18%", "price_unit": 500.0, "tax_ids": [Command.set((tax_18 | ret_18).ids)]}),
-                    Command.create({"name": "16%", "price_unit": 500.0, "tax_ids": [Command.set((tax_16 | ret_16).ids)]}),
-                ],
-            }
+        mixed_ok = (
+            self.env["account.move"]
+            .with_company(self.anchor)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "company_id": self.anchor.id,
+                    "journal_id": self.anchor_purchase_journal.id,
+                    "partner_id": informal_vendor.id,
+                    "invoice_date": date(2026, 10, 15),
+                    "l10n_latam_document_type_id": b11.id,
+                    "l10n_do_purchase_type": "2",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "18%", "price_unit": 500.0, "tax_ids": [Command.set((tax_18 | ret_18).ids)]}
+                        ),
+                        Command.create(
+                            {"name": "16%", "price_unit": 500.0, "tax_ids": [Command.set((tax_16 | ret_16).ids)]}
+                        ),
+                    ],
+                }
+            )
         )
         mixed_ok.action_post()
         self.assertEqual(mixed_ok.state, "posted")
@@ -1865,58 +1943,66 @@ class ComplianceGuardsTests(TransactionCase):
         )
 
         def _make_fixed_wh(name, amount):
-            return self.env["account.tax"].with_company(self.anchor).create(
-                {
-                    "name": name,
-                    "amount": amount,
-                    "amount_type": "fixed",
-                    "type_tax_use": "purchase",
-                    "is_withholding_tax": True,
-                    "tax_group_id": chart.ref("tax_group_ret").id,
-                    "repartition_line_ids": [
-                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
-                        Command.create(
-                            {
-                                "repartition_type": "tax",
-                                "document_type": "invoice",
-                                "account_id": ret_account.id,
-                                "tag_ids": [Command.set(ret_tags.ids)],
-                            }
-                        ),
-                        Command.create({"repartition_type": "base", "document_type": "refund"}),
-                        Command.create(
-                            {
-                                "repartition_type": "tax",
-                                "document_type": "refund",
-                                "account_id": ret_account.id,
-                                "tag_ids": [Command.set(ret_tags.ids)],
-                            }
-                        ),
-                    ],
-                }
+            return (
+                self.env["account.tax"]
+                .with_company(self.anchor)
+                .create(
+                    {
+                        "name": name,
+                        "amount": amount,
+                        "amount_type": "fixed",
+                        "type_tax_use": "purchase",
+                        "is_withholding_tax": True,
+                        "tax_group_id": chart.ref("tax_group_ret").id,
+                        "repartition_line_ids": [
+                            Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                            Command.create(
+                                {
+                                    "repartition_type": "tax",
+                                    "document_type": "invoice",
+                                    "account_id": ret_account.id,
+                                    "tag_ids": [Command.set(ret_tags.ids)],
+                                }
+                            ),
+                            Command.create({"repartition_type": "base", "document_type": "refund"}),
+                            Command.create(
+                                {
+                                    "repartition_type": "tax",
+                                    "document_type": "refund",
+                                    "account_id": ret_account.id,
+                                    "tag_ids": [Command.set(ret_tags.ids)],
+                                }
+                            ),
+                        ],
+                    }
+                )
             )
 
         def _make_bill(ncf, wh_tax):
-            return self.env["account.move"].with_company(self.anchor).create(
-                {
-                    "move_type": "in_invoice",
-                    "company_id": self.anchor.id,
-                    "journal_id": self.anchor_purchase_journal.id,
-                    "partner_id": rst_vendor.id,
-                    "invoice_date": date(2026, 10, 15),
-                    "l10n_latam_document_type_id": self.b01.id,
-                    "l10n_latam_document_number": ncf,
-                    "l10n_do_purchase_type": "2",
-                    "invoice_line_ids": [
-                        Command.create(
-                            {
-                                "name": "Fixed WH Item",
-                                "price_unit": 1000.0,
-                                "tax_ids": [Command.set((tax_18 | wh_tax).ids)],
-                            }
-                        )
-                    ],
-                }
+            return (
+                self.env["account.move"]
+                .with_company(self.anchor)
+                .create(
+                    {
+                        "move_type": "in_invoice",
+                        "company_id": self.anchor.id,
+                        "journal_id": self.anchor_purchase_journal.id,
+                        "partner_id": rst_vendor.id,
+                        "invoice_date": date(2026, 10, 15),
+                        "l10n_latam_document_type_id": self.b01.id,
+                        "l10n_latam_document_number": ncf,
+                        "l10n_do_purchase_type": "2",
+                        "invoice_line_ids": [
+                            Command.create(
+                                {
+                                    "name": "Fixed WH Item",
+                                    "price_unit": 1000.0,
+                                    "tax_ids": [Command.set((tax_18 | wh_tax).ids)],
+                                }
+                            )
+                        ],
+                    }
+                )
             )
 
         wh_exact = _make_fixed_wh("Ret Fixed 180", -180.0)

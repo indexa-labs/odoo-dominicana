@@ -701,9 +701,7 @@ class BSeriesPosTourTests(BSeriesPosCommon):
         session = config.current_session_id
         company = config.company_id
         has_pos_stock = bool(
-            self.env["ir.module.module"]
-            .sudo()
-            .search_count([("name", "=", "pos_stock"), ("state", "=", "installed")])
+            self.env["ir.module.module"].sudo().search_count([("name", "=", "pos_stock"), ("state", "=", "installed")])
         )
         now = fields.Datetime.to_string(fields.Datetime.now())
         uuid = "b-zero-total-extra-lines"
@@ -784,10 +782,10 @@ class BSeriesPosTourTests(BSeriesPosCommon):
             self.assertTrue(closing_moves, "Expected posted closing entry for real-time stock valuation")
             lines = closing_moves.line_ids
             self.assertAlmostEqual(
-                sum(lines.filtered(lambda l: l.account_id == expense_account).mapped("debit")), 45.0, places=2
+                sum(lines.filtered(lambda line: line.account_id == expense_account).mapped("debit")), 45.0, places=2
             )
             self.assertAlmostEqual(
-                sum(lines.filtered(lambda l: l.account_id == stock_account).mapped("credit")), 45.0, places=2
+                sum(lines.filtered(lambda line: line.account_id == stock_account).mapped("credit")), 45.0, places=2
             )
         else:
             product = self.env["product.product"].search([("name", "=", "B-series good")], limit=1)

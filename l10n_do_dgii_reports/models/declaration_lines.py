@@ -355,7 +355,7 @@ class DgiiDeclarationWithholdingSummary(models.Model):
     itbis_remitted_on = fields.Date(string="ITBIS Paid to DGII On")
     pooled_ir17_total = fields.Monetary(string="Pooled IR-17 Remittance", currency_field="currency_id")
     pooled_itbis_total = fields.Monetary(string="Pooled IT-1 Withholding Remittance", currency_field="currency_id")
-    provisional_reasons = fields.Char(string="Provisional Reasons", compute="_compute_is_provisional")
+    provisional_reasons = fields.Char(compute="_compute_is_provisional")
     is_provisional = fields.Boolean(string="Provisional", compute="_compute_is_provisional")
     certificate_state = fields.Selection(
         [("provisional", "Provisional"), ("official", "Official")],
@@ -389,8 +389,16 @@ class DgiiDeclarationWithholdingSummary(models.Model):
     def _compute_is_provisional(self):
         for summary in self:
             currency = summary.currency_id or summary.company_id.currency_id
-            has_isr = bool(currency.compare_amounts(summary.isr_withheld or 0.0, 0.0) > 0) if currency else bool(summary.isr_withheld)
-            has_itbis = bool(currency.compare_amounts(summary.itbis_withheld or 0.0, 0.0) > 0) if currency else bool(summary.itbis_withheld)
+            has_isr = (
+                bool(currency.compare_amounts(summary.isr_withheld or 0.0, 0.0) > 0)
+                if currency
+                else bool(summary.isr_withheld)
+            )
+            has_itbis = (
+                bool(currency.compare_amounts(summary.itbis_withheld or 0.0, 0.0) > 0)
+                if currency
+                else bool(summary.itbis_withheld)
+            )
             reasons = []
             if not summary.has_partner_address:
                 reasons.append(self.env._("Missing supplier legal domicile"))
@@ -407,10 +415,7 @@ class DgiiDeclarationWithholdingSummary(models.Model):
 
     def _has_recorded_paid_amounts(self):
         self.ensure_one()
-        return any(
-            "paid_amount" in row and row.get("paid_amount") is not None
-            for row in (self.document_rows or ())
-        )
+        return any("paid_amount" in row and row.get("paid_amount") is not None for row in (self.document_rows or ()))
 
     def _get_certificate_document_rows(self):
         self.ensure_one()

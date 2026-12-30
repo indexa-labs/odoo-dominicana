@@ -69,7 +69,9 @@ def _translate_csv_error(env, err):
     code = err.code
     params = err.params or {}
     if code == "file_too_large":
-        return env._("CSV file exceeds the maximum allowed size of %(limit)s bytes.", limit=params.get("limit", MAX_CSV_BYTES))
+        return env._(
+            "CSV file exceeds the maximum allowed size of %(limit)s bytes.", limit=params.get("limit", MAX_CSV_BYTES)
+        )
     if code == "empty_file":
         return env._("CSV file is empty.")
     if code == "no_header":
@@ -159,7 +161,9 @@ def format_csv_preview(env, parsed, period):
     warning_items = parsed.get("warning_items")
     if warning_items:
         for item in warning_items:
-            lines.append(env._("Warning: %(message)s", message=sanitize_csv_text(_translate_csv_warning(env, item), 300)))
+            lines.append(
+                env._("Warning: %(message)s", message=sanitize_csv_text(_translate_csv_warning(env, item), 300))
+            )
     else:
         for warning in parsed["warnings"]:
             lines.append(env._("Warning: %(message)s", message=sanitize_csv_text(warning, 300)))
@@ -218,7 +222,6 @@ class DgiiCardDepositWizard(models.TransientModel):
         ),
     )
     commission_amount = fields.Monetary(
-        string="Commission Amount",
         currency_field="currency_id",
         default=0.0,
     )
@@ -260,9 +263,13 @@ class DgiiCardDepositWizard(models.TransientModel):
                 if journal:
                     vals["journal_id"] = journal.id
             if "retention_account_id" in fields_list and not vals.get("retention_account_id"):
-                retention_acct = self.env["account.account"].with_company(company).search(
-                    [("company_ids", "in", company.id), ("code", "=", _CARD_RETENTION_ACCOUNT_CODE)],
-                    limit=1,
+                retention_acct = (
+                    self.env["account.account"]
+                    .with_company(company)
+                    .search(
+                        [("company_ids", "in", company.id), ("code", "=", _CARD_RETENTION_ACCOUNT_CODE)],
+                        limit=1,
+                    )
                 )
                 if retention_acct:
                     vals["retention_account_id"] = retention_acct.id
@@ -280,7 +287,9 @@ class DgiiCardDepositWizard(models.TransientModel):
             raise AccessError(self.env._("Only accounting managers can record acquirer card deposits."))
         if not self.env.su and self.company_id.id not in self.env.companies.ids:
             raise AccessError(
-                self.env._("Switch to company %(company)s before recording this card deposit.", company=self.company_id.name)
+                self.env._(
+                    "Switch to company %(company)s before recording this card deposit.", company=self.company_id.name
+                )
             )
 
     def _reload_wizard(self):
@@ -328,7 +337,9 @@ class DgiiCardDepositWizard(models.TransientModel):
         bank_account = self.journal_id.default_account_id
         if not bank_account:
             raise UserError(
-                self.env._("Configure a default account on bank journal %(journal)s first.", journal=self.journal_id.name)
+                self.env._(
+                    "Configure a default account on bank journal %(journal)s first.", journal=self.journal_id.name
+                )
             )
         if company not in bank_account.company_ids:
             raise ValidationError(
@@ -339,9 +350,7 @@ class DgiiCardDepositWizard(models.TransientModel):
         if not self.retention_account_id:
             raise ValidationError(self.env._("Select the card retention account (11080301)."))
         if company not in self.clearing_account_id.company_ids:
-            raise ValidationError(
-                self.env._("The clearing account must belong to %(company)s.", company=company.name)
-            )
+            raise ValidationError(self.env._("The clearing account must belong to %(company)s.", company=company.name))
         if company not in self.retention_account_id.company_ids:
             raise ValidationError(
                 self.env._("The card retention account must belong to %(company)s.", company=company.name)

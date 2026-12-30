@@ -6116,12 +6116,6 @@ msgstr "Solo e-CF desde"
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/models/contingency.py:0
-msgid "id"
-msgstr "id"
-
-#. module: l10n_do_fiscal
-#. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "none"
 msgstr "ninguno"

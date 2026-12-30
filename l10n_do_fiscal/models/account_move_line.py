@@ -74,10 +74,9 @@ class AccountMoveLine(models.Model):
     def write(self, vals):
         if _FISCAL_SOURCE_FIELDS.intersection(vals) and self.move_id._l10n_do_fiscal_with_ncf():
             raise UserError(self.env._("Fiscal invoice lines cannot be changed after an NCF has been assigned."))
-        if (
-            not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
-            and _OFFSET_PROTECTED_FIELDS.intersection(vals)
-        ):
+        if not (
+            self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal")
+        ) and _OFFSET_PROTECTED_FIELDS.intersection(vals):
             target_moves = self.move_id
             if vals.get("move_id"):
                 target_moves |= self.env["account.move"].browse(vals["move_id"])

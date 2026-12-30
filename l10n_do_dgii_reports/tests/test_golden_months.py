@@ -1132,27 +1132,31 @@ class TestGoldenMonths(TransactionCase):
             ),
         ):
             orig_b01 = self._create_sale(self.customer_rnc, self.doc_b01, False, "2028-06-05", 5000.0, tax=tax_18_sale)
-            repl_e31 = self.env["account.move"].with_company(self.company).create(
-                {
-                    "move_type": "out_invoice",
-                    "partner_id": self.customer_rnc.id,
-                    "company_id": self.company.id,
-                    "invoice_date": "2028-07-02",
-                    "date": "2028-07-02",
-                    "l10n_latam_document_type_id": self.doc_e31.id,
-                    "l10n_latam_document_number": "E310000095001",
-                    "l10n_do_fiscal_income_type": "01",
-                    "invoice_line_ids": [
-                        Command.create(
-                            {
-                                "name": "Golden sale",
-                                "account_id": self.income_account.id,
-                                "price_unit": 5000.0,
-                                "tax_ids": [Command.set(tax_18_sale.ids)],
-                            }
-                        )
-                    ],
-                }
+            repl_e31 = (
+                self.env["account.move"]
+                .with_company(self.company)
+                .create(
+                    {
+                        "move_type": "out_invoice",
+                        "partner_id": self.customer_rnc.id,
+                        "company_id": self.company.id,
+                        "invoice_date": "2028-07-02",
+                        "date": "2028-07-02",
+                        "l10n_latam_document_type_id": self.doc_e31.id,
+                        "l10n_latam_document_number": "E310000095001",
+                        "l10n_do_fiscal_income_type": "01",
+                        "invoice_line_ids": [
+                            Command.create(
+                                {
+                                    "name": "Golden sale",
+                                    "account_id": self.income_account.id,
+                                    "price_unit": 5000.0,
+                                    "tax_ids": [Command.set(tax_18_sale.ids)],
+                                }
+                            )
+                        ],
+                    }
+                )
             )
             self.assertEqual(orig_b01.l10n_do_contingency_id, cont)
             orig_b01._l10n_do_fiscal_register_pending_contingency_replacement(repl_e31)
@@ -1164,17 +1168,19 @@ class TestGoldenMonths(TransactionCase):
 
         # Verify GL Receivable, Revenue, and ITBIS account balances stay at exact 1x across orig + repl + offset.
         gl_lines = (orig_b01 | repl_e31 | offset).line_ids.filtered(
-            lambda l: l.display_type not in ("line_section", "line_note")
+            lambda line: line.display_type not in ("line_section", "line_note")
         )
         tax_account_ids = set(orig_b01.line_ids.filtered("tax_line_id").account_id.ids)
         self.assertAlmostEqual(
-            sum(l.balance for l in gl_lines if l.account_id.account_type == "asset_receivable"), 5900.0, places=2
+            sum(line.balance for line in gl_lines if line.account_id.account_type == "asset_receivable"),
+            5900.0,
+            places=2,
         )
         self.assertAlmostEqual(
-            sum(l.balance for l in gl_lines if l.account_id.account_type == "income"), -5000.0, places=2
+            sum(line.balance for line in gl_lines if line.account_id.account_type == "income"), -5000.0, places=2
         )
         self.assertAlmostEqual(
-            sum(l.balance for l in gl_lines if l.account_id.id in tax_account_ids), -900.0, places=2
+            sum(line.balance for line in gl_lines if line.account_id.id in tax_account_ids), -900.0, places=2
         )
 
         streams = self.env["l10n_do_dgii_reports.event.streams"]

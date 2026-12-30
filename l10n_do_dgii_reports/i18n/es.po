@@ -5786,8 +5786,8 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_confirmed_amount
 msgid ""
 "Total reported under «Consultas» › «Retenciones Compañías Adquirencia» in "
-"the DGII Oficina Virtual. Currently governed by Norma General 06-2023 (2% of"
-" card sales excluding ITBIS and legal tip)."
+"the DGII Oficina Virtual. Currently governed by Norma General 06-2023 (2% of "
+"card sales excluding ITBIS and legal tip)."
 msgstr ""
 "Total reportado en «Consultas» › «Retenciones Compañías Adquirencia» en la "
 "Oficina Virtual de la DGII. Actualmente regulado por la Norma General "
@@ -6065,27 +6065,3 @@ msgstr "Año"
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__it1_filing_obligation__zero
 msgid "Zero Filing"
 msgstr "Declaración en cero"
-
-#. module: l10n_do_dgii_reports
-#. odoo-python
-#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
-msgid "l10n_do_dgii_reports.line_607"
-msgstr "l10n_do_dgii_reports.line_607"
-
-#. module: l10n_do_dgii_reports
-#. odoo-python
-#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
-msgid "l10n_do_dgii_reports.line_608"
-msgstr "l10n_do_dgii_reports.line_608"
-
-#. module: l10n_do_dgii_reports
-#. odoo-python
-#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
-msgid "l10n_do_dgii_reports.line_609"
-msgstr "l10n_do_dgii_reports.line_609"
-
-#. module: l10n_do_dgii_reports
-#. odoo-python
-#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
-msgid "l10n_do_dgii_reports.return_line"
-msgstr "l10n_do_dgii_reports.return_line"

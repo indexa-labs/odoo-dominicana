@@ -966,8 +966,7 @@ class DgiiEventStreams(models.AbstractModel):
             )
         gross_itbis = abs((self._purchase_tax_amounts(bill) or {}).get("itbis_invoiced") or 0.0)
         credit_itbis = sum(
-            abs((self._purchase_tax_amounts(credit) or {}).get("itbis_invoiced") or 0.0)
-            for credit in credits
+            abs((self._purchase_tax_amounts(credit) or {}).get("itbis_invoiced") or 0.0) for credit in credits
         )
         return max(0.0, currency.round(gross_itbis - credit_itbis))
 
@@ -1020,9 +1019,7 @@ class DgiiEventStreams(models.AbstractModel):
         """Return total of ``bill`` net of eligible credits up to ``date_to`` in ``bill.currency_id``."""
         if not bill.currency_id or bill.currency_id == bill.company_id.currency_id:
             return abs(
-                self._net_bill_amounts(
-                    bill, wh_issues=wh_issues, seen_unresolved=seen_unresolved, date_to=date_to
-                )[1]
+                self._net_bill_amounts(bill, wh_issues=wh_issues, seen_unresolved=seen_unresolved, date_to=date_to)[1]
             )
         target_currency = bill.currency_id
         if credits is None:
@@ -1074,9 +1071,7 @@ class DgiiEventStreams(models.AbstractModel):
             return 0.0
         currency = bill.company_id.currency_id
         target_currency = (
-            bill.currency_id
-            if (in_bill_currency and bill.currency_id and bill.currency_id != currency)
-            else currency
+            bill.currency_id if (in_bill_currency and bill.currency_id and bill.currency_id != currency) else currency
         )
         use_bill_curr = target_currency != currency
         total = 0.0
@@ -1126,9 +1121,7 @@ class DgiiEventStreams(models.AbstractModel):
                 annulled_ids,
                 replacement_ecf_ids=replacement_ecf_ids,
             )
-            eligible_bills = p_bills.filtered(
-                lambda b: self._is_net_positive_foreign_voucher(b)
-            )
+            eligible_bills = p_bills.filtered(lambda b: self._is_net_positive_foreign_voucher(b))
             ordered_bill_ids = [b.id for b in eligible_bills]
             bill_by_id = {b.id: b for b in eligible_bills}
             dropped_by_id = {dmove.id: (dmove, damt) for dmove, _ds, _dr, damt in dropped_moves}
@@ -1231,9 +1224,7 @@ class DgiiEventStreams(models.AbstractModel):
                 if vals["tax_id"] != tax.id:
                     continue
                 src_curr = (
-                    Currency.browse(vals["source_currency_id"])
-                    if vals.get("source_currency_id")
-                    else doc.currency_id
+                    Currency.browse(vals["source_currency_id"]) if vals.get("source_currency_id") else doc.currency_id
                 )
                 src_tax = vals.get("source_tax_amount_currency")
                 src_base = vals.get("source_base_amount_currency")
@@ -1599,9 +1590,7 @@ class DgiiEventStreams(models.AbstractModel):
                 pay_rec = Payment.browse(payment_id).exists() if payment_id else Payment
                 payment_ref = (pay_rec.memo or pay_rec.name or "") if pay_rec else (bill.ref or bill.name or "")
                 row_data = {
-                    "partner_tax_id": comm_partner._l10n_do_valid_domestic_tax_id()
-                    or comm_partner.vat
-                    or "",
+                    "partner_tax_id": comm_partner._l10n_do_valid_domestic_tax_id() or comm_partner.vat or "",
                     "partner_name": comm_partner.name or "",
                     "partner_address": partner_addr,
                     "ncf": bill._l10n_do_get_ncf() or bill.l10n_latam_document_number or bill.ref or "",
@@ -3259,16 +3248,18 @@ class DgiiEventStreams(models.AbstractModel):
         gross_itbis = currency.round(abs((self._purchase_tax_amounts(move) or {}).get("itbis_invoiced") or 0.0))
         return currency.compare_amounts(gross_itbis, 0.0) > 0
 
-    def _rst_deductible_purchase_moves(self, unit_companies, docs, date_from, date_to, use_sudo=False, stream_cache=None):
+    def _rst_deductible_purchase_moves(
+        self, unit_companies, docs, date_from, date_to, use_sudo=False, stream_cache=None
+    ):
         """Tie RST-supplier ITBIS deductibility to the period in which net 100% ITBIS withholding occurred."""
         purchase_moves = docs["purchase_moves"]
         wh = self.withholding_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
         bill_wh = wh.get("bill_withholdings", {})
         Move = self._model("account.move", use_sudo)
         prior_moves = (
-            Move.browse(sorted(wh.get("prior_month_606_bill_ids", ()))).exists().filtered(
-                lambda m: m.company_id in unit_companies
-            )
+            Move.browse(sorted(wh.get("prior_month_606_bill_ids", ())))
+            .exists()
+            .filtered(lambda m: m.company_id in unit_companies)
         )
         prev_day = date_from - timedelta(days=1)
         eligible = Move

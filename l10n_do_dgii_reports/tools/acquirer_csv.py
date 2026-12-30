@@ -47,11 +47,10 @@ _WARNING_TEMPLATES = {
     "no_data_rows": "CSV file contains no data rows.",
     "outside_period_rows": (
         "%(count)s row(s) fall outside %(period)s (%(min_date)s to %(max_date)s, "
-        "often Fri-Thu straddling settlement weeks). Excluded retained total outside %(period)s: %(outside_retained_total)s."
+        "often Fri-Thu straddling settlement weeks). "
+        "Excluded retained total outside %(period)s: %(outside_retained_total)s."
     ),
-    "refund_rows_included": (
-        "%(count)s refund or negative adjustment row(s) were included and reduced the totals."
-    ),
+    "refund_rows_included": ("%(count)s refund or negative adjustment row(s) were included and reduced the totals."),
     "reference_formula_sanitized": (
         "Formula-like characters were sanitized in %(count)s reference value(s) "
         "(first at row %(first_row)s: '%(sample)s')."

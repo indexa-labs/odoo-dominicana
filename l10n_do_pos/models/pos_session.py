@@ -64,9 +64,7 @@ class PosSession(models.Model):
                 and all(order.currency_id.is_zero(payment.amount) for payment in order.payment_ids)
                 for order in orders
             )
-            and not self._prepare_session_closing_extra_line_commands(
-                orders, orders[0].is_refund_or_negative(), []
-            )
+            and not self._prepare_session_closing_extra_line_commands(orders, orders[0].is_refund_or_negative(), [])
         ):
             return self.env["account.move"]
         return super()._create_session_account_move(orders)

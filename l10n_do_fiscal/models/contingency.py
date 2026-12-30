@@ -283,9 +283,7 @@ class L10nDoFiscalContingency(models.Model):
                 and record.date_end
                 and (record.date_end - record.date_start).days >= 3
             ):
-                raise ValidationError(
-                    self.env._("A 72-hour offline e-CF contingency cannot exceed 3 calendar days.")
-                )
+                raise ValidationError(self.env._("A 72-hour offline e-CF contingency cannot exceed 3 calendar days."))
 
     def _l10n_do_fiscal_last_issued_date(self):
         self.ensure_one()

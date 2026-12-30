@@ -2614,7 +2614,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertEqual(row_by_ncf["B0100009101"][21], "12.52")
         self.assertEqual(row_by_ncf["B0100009102"][21], "12.53")
 
-        from odoo.addons.l10n_do_dgii_reports.models.serializers import _dotnet_round_2
+        from ..models.serializers import _dotnet_round_2
 
         expected_bovine = {
             102.50: 1.02,
@@ -2854,7 +2854,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             )
         )
         self.supplier_person.street = "Av. Libertad 42"
-        direct_bill = self._create_bill(
+        self._create_bill(
             self.supplier_person,
             self.doc_b01,
             "B0100009401",
@@ -2950,55 +2950,116 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             return tagged + untagged
 
         # Case 1: Same-month partial B04 (100 + 18) paid with 162 withheld -> +162 deductible, no 606 danger.
-        b1 = self._create_bill(rst_supplier, self.doc_b01, "B0100008101", date(2026, 1, 5), 1000.0, tax=tax_18_good | ret_nonformal)
-        self._create_bill(rst_supplier, self.doc_b04, "B0400008101", date(2026, 1, 10), 100.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b1)
+        b1 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008101", date(2026, 1, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
+        self._create_bill(
+            rst_supplier,
+            self.doc_b04,
+            "B0400008101",
+            date(2026, 1, 10),
+            100.0,
+            tax=tax_18_good,
+            move_type="in_refund",
+            reversed_entry=b1,
+        )
         _pay(b1, date(2026, 1, 15))
         self.assertAlmostEqual(_ded(date(2026, 1, 1), date(2026, 1, 31)), 162.0, places=2)
         jan_606 = self.serializer.build_606(self.company, date(2026, 1, 1), date(2026, 1, 31))
         self.assertNotIn(f"606_rst_supplier_missing_itbis_wh_{b1.id}", jan_606["issues"])
 
         # Case 2: Same-month full reversal -> 0 deductible.
-        b2 = self._create_bill(rst_supplier, self.doc_b01, "B0100008102", date(2026, 2, 5), 1000.0, tax=tax_18_good | ret_nonformal)
-        self._create_bill(rst_supplier, self.doc_b04, "B0400008102", date(2026, 2, 10), 1000.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b2)
+        b2 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008102", date(2026, 2, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
+        self._create_bill(
+            rst_supplier,
+            self.doc_b04,
+            "B0400008102",
+            date(2026, 2, 10),
+            1000.0,
+            tax=tax_18_good,
+            move_type="in_refund",
+            reversed_entry=b2,
+        )
         self.assertAlmostEqual(_ded(date(2026, 2, 1), date(2026, 2, 28)), 0.0, places=2)
 
         # Case 3: March unpaid bill reversed in April -> 0 in March and 0 in April.
-        b3 = self._create_bill(rst_supplier, self.doc_b01, "B0100008103", date(2026, 3, 5), 1000.0, tax=tax_18_good | ret_nonformal)
-        self._create_bill(rst_supplier, self.doc_b04, "B0400008103", date(2026, 4, 5), 1000.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b3)
+        b3 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008103", date(2026, 3, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
+        self._create_bill(
+            rst_supplier,
+            self.doc_b04,
+            "B0400008103",
+            date(2026, 4, 5),
+            1000.0,
+            tax=tax_18_good,
+            move_type="in_refund",
+            reversed_entry=b3,
+        )
         self.assertAlmostEqual(_ded(date(2026, 3, 1), date(2026, 3, 31)), 0.0, places=2)
         self.assertAlmostEqual(_ded(date(2026, 4, 1), date(2026, 4, 30)), 0.0, places=2)
 
         # Case 4: May paid bill (180 wh), June partial B04 (100 + 18) -> +180 in May, -18 in June.
-        b4 = self._create_bill(rst_supplier, self.doc_b01, "B0100008104", date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        b4 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008104", date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
         _pay(b4, date(2026, 5, 10))
-        self._create_bill(rst_supplier, self.doc_b04, "B0400008104", date(2026, 6, 5), 100.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b4)
+        self._create_bill(
+            rst_supplier,
+            self.doc_b04,
+            "B0400008104",
+            date(2026, 6, 5),
+            100.0,
+            tax=tax_18_good,
+            move_type="in_refund",
+            reversed_entry=b4,
+        )
         self.assertAlmostEqual(_ded(date(2026, 5, 1), date(2026, 5, 31)), 180.0, places=2)
         self.assertAlmostEqual(_ded(date(2026, 6, 1), date(2026, 6, 30)), -18.0, places=2)
 
         # Case 5: July bill + July B04 unpaid in July, settled in August -> 0 in July, +162 in August.
-        b5 = self._create_bill(rst_supplier, self.doc_b01, "B0100008105", date(2026, 7, 5), 1000.0, tax=tax_18_good | ret_nonformal)
-        self._create_bill(rst_supplier, self.doc_b04, "B0400008105", date(2026, 7, 10), 100.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b5)
+        b5 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008105", date(2026, 7, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
+        self._create_bill(
+            rst_supplier,
+            self.doc_b04,
+            "B0400008105",
+            date(2026, 7, 10),
+            100.0,
+            tax=tax_18_good,
+            move_type="in_refund",
+            reversed_entry=b5,
+        )
         self.assertAlmostEqual(_ded(date(2026, 7, 1), date(2026, 7, 31)), 0.0, places=2)
         _pay(b5, date(2026, 8, 5))
         self.assertAlmostEqual(_ded(date(2026, 8, 1), date(2026, 8, 31)), 162.0, places=2)
 
         # Case 6: Untagged ITBIS 18% on unpaid RST bill is also excluded from IT-1 fallback.
-        untagged_18 = self.env["account.tax"].with_company(self.company).create(
-            {
-                "name": "Untagged 18% RST Test",
-                "amount": 18.0,
-                "amount_type": "percent",
-                "type_tax_use": "purchase",
-                "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
-                "repartition_line_ids": [
-                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
-                    Command.create({"repartition_type": "tax", "document_type": "invoice"}),
-                    Command.create({"repartition_type": "base", "document_type": "refund"}),
-                    Command.create({"repartition_type": "tax", "document_type": "refund"}),
-                ],
-            }
+        untagged_18 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Untagged 18% RST Test",
+                    "amount": 18.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "purchase",
+                    "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create({"repartition_type": "tax", "document_type": "invoice"}),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create({"repartition_type": "tax", "document_type": "refund"}),
+                    ],
+                }
+            )
         )
-        self._create_bill(rst_supplier, self.doc_b01, "B0100008106", date(2026, 9, 5), 1000.0, tax=untagged_18 | ret_nonformal)
+        self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008106", date(2026, 9, 5), 1000.0, tax=untagged_18 | ret_nonformal
+        )
         self.assertAlmostEqual(
             sum(streams._untagged_purchase_itbis_totals(self.company, date(2026, 9, 1), date(2026, 9, 30)).values()),
             0.0,
@@ -3035,18 +3096,33 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
                 wiz.withhold = "withhold_pay"
             return wiz._create_payments()
 
-        rst_bill = self._create_bill(rst_supplier, self.doc_b01, "B0100008201", date(2026, 3, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        rst_bill = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008201", date(2026, 3, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
         _pay(rst_bill, date(2026, 3, 20), 500.0)
-        e41_bill = self._create_bill(self.supplier_person, doc_e41, "E410000008202", date(2026, 3, 6), 1000.0, tax=tax_18_good | ret_nonformal)
+        e41_bill = self._create_bill(
+            self.supplier_person, doc_e41, "E410000008202", date(2026, 3, 6), 1000.0, tax=tax_18_good | ret_nonformal
+        )
         _pay(e41_bill, date(2026, 3, 20), 500.0)
         res_mar = self.serializer.build_606(self.company, date(2026, 3, 1), date(2026, 3, 31))
         self.assertEqual(res_mar["issues"][f"606_rst_supplier_missing_itbis_wh_{rst_bill.id}"]["level"], "warning")
         self.assertEqual(res_mar["issues"][f"606_informal_missing_itbis_wh_{e41_bill.id}"]["level"], "warning")
 
         # Partial individual service bill in August + later credit note in September keeps August as warning.
-        ind_bill = self._create_bill(self.supplier_person, self.doc_b01, "B0100008203", date(2026, 8, 5), 1000.0, tax=prof_group)
+        ind_bill = self._create_bill(
+            self.supplier_person, self.doc_b01, "B0100008203", date(2026, 8, 5), 1000.0, tax=prof_group
+        )
         _pay(ind_bill, date(2026, 8, 10), 500.0)
-        self._create_bill(self.supplier_person, self.doc_b04, "B0400008203", date(2026, 9, 5), 600.0, tax=False, move_type="in_refund", reversed_entry=ind_bill)
+        self._create_bill(
+            self.supplier_person,
+            self.doc_b04,
+            "B0400008203",
+            date(2026, 9, 5),
+            600.0,
+            tax=False,
+            move_type="in_refund",
+            reversed_entry=ind_bill,
+        )
         res_aug = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
         self.assertEqual(
             res_aug["issues"][f"missing_606_isr_type_individual_service_{ind_bill.id}"]["level"],
@@ -3072,7 +3148,9 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             }
         )
         auth_b11.action_activate()
-        b11 = self._create_bill(self.supplier_person, self.doc_b11, False, date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        b11 = self._create_bill(
+            self.supplier_person, self.doc_b11, False, date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
         wiz = (
             self.env["account.payment.register"]
             .with_company(self.company)
@@ -3089,38 +3167,53 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
 
         # Direct bill-level withholding with same-date credit note subtracts cleanly in summary and IR-6.
         tag_tax = self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_fees")
-        direct_isr = self.env["account.tax"].with_company(self.company).create(
-            {
-                "name": "Direct ISR 10% CN Test",
-                "amount_type": "percent",
-                "amount": -10.0,
-                "type_tax_use": "purchase",
-                "is_withholding_tax": False,
-                "tax_group_id": self.chart.ref("tax_group_isr").id,
-                "repartition_line_ids": [
-                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "invoice",
-                            "account_id": self.chart.ref("l10n_do_21030307").id,
-                            "tag_ids": [Command.set([tag_tax.id])],
-                        }
-                    ),
-                    Command.create({"repartition_type": "base", "document_type": "refund"}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "refund",
-                            "account_id": self.chart.ref("l10n_do_21030307").id,
-                            "tag_ids": [Command.set([tag_tax.id])],
-                        }
-                    ),
-                ],
-            }
+        direct_isr = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct ISR 10% CN Test",
+                    "amount_type": "percent",
+                    "amount": -10.0,
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([tag_tax.id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([tag_tax.id])],
+                            }
+                        ),
+                    ],
+                }
+            )
         )
-        direct_b = self._create_bill(self.supplier_rnc, self.doc_b01, "B0100008301", date(2026, 6, 8), 1000.0, tax=direct_isr)
-        self._create_bill(self.supplier_rnc, self.doc_b04, "B0400008301", date(2026, 6, 8), 200.0, tax=direct_isr, move_type="in_refund", reversed_entry=direct_b)
+        direct_b = self._create_bill(
+            self.supplier_rnc, self.doc_b01, "B0100008301", date(2026, 6, 8), 1000.0, tax=direct_isr
+        )
+        self._create_bill(
+            self.supplier_rnc,
+            self.doc_b04,
+            "B0400008301",
+            date(2026, 6, 8),
+            200.0,
+            tax=direct_isr,
+            move_type="in_refund",
+            reversed_entry=direct_b,
+        )
         wh_jun = streams.withholding_stream(self.company, date(2026, 6, 1), date(2026, 6, 30))
         jun_sum = [s for s in wh_jun["supplier_summaries"] if s["partner_id"] == self.supplier_rnc.id]
         self.assertEqual(len(jun_sum), 1)
@@ -3167,9 +3260,7 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             ded = streams._direct_deductible_purchase_itbis(self.company, date(2026, 5, 1), date(2026, 5, 31))
             b1_wh = wh["bill_withholdings"][b1.id]["itbis_withheld"]
             b2_wh = wh["bill_withholdings"][b2.id]["itbis_withheld"]
-            missing = [
-                k for k in res["issues"] if k.startswith("606_rst_supplier_missing_itbis_wh_")
-            ]
+            missing = [k for k in res["issues"] if k.startswith("606_rst_supplier_missing_itbis_wh_")]
             return b1_wh, b2_wh, sum(ded.values()), missing
 
         before = _may_snapshot()
@@ -3209,14 +3300,18 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
                 {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 3, 1), "rate": 1.0 / 62.0},
             ]
         )
-        usd_bank = self.env["account.journal"].with_company(self.company).create(
-            {
-                "name": "USD Bank RST Test",
-                "code": "UBRST",
-                "type": "bank",
-                "currency_id": usd.id,
-                "company_id": self.company.id,
-            }
+        usd_bank = (
+            self.env["account.journal"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "USD Bank RST Test",
+                    "code": "UBRST",
+                    "type": "bank",
+                    "currency_id": usd.id,
+                    "company_id": self.company.id,
+                }
+            )
         )
         tax_18_good = self.chart.ref("tax_18_purch")
         ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
@@ -3308,14 +3403,18 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
                 {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 3, 1), "rate": 1.0 / 62.0},
             ]
         )
-        usd_bank = self.env["account.journal"].with_company(self.company).create(
-            {
-                "name": "USD Bank Grouped RST Test",
-                "code": "UBGRP",
-                "type": "bank",
-                "currency_id": usd.id,
-                "company_id": self.company.id,
-            }
+        usd_bank = (
+            self.env["account.journal"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "USD Bank Grouped RST Test",
+                    "code": "UBGRP",
+                    "type": "bank",
+                    "currency_id": usd.id,
+                    "company_id": self.company.id,
+                }
+            )
         )
         tax_18_good = self.chart.ref("tax_18_purch")
         ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(

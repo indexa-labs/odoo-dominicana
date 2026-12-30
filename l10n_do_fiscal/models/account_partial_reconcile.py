@@ -22,6 +22,4 @@ class AccountPartialReconcile(models.Model):
             not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
             and moves._l10n_do_fiscal_is_contingency_offset()
         ):
-            raise UserError(
-                self.env._("Cannot unreconcile the offsetting entry of a contingency replacement e-CF.")
-            )
+            raise UserError(self.env._("Cannot unreconcile the offsetting entry of a contingency replacement e-CF."))

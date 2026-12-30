@@ -6,7 +6,7 @@ import io
 import re
 import unicodedata
 from datetime import date
-from decimal import Decimal, ROUND_DOWN
+from decimal import ROUND_DOWN, Decimal
 
 from odoo import api, fields, models
 from odoo.addons.l10n_do_fiscal.models.account_move import CANCELLATION_TYPES
@@ -297,7 +297,8 @@ class DgiiReportSerializer(models.AbstractModel):
         seen_ids = set()
         seen_supplier_ncfs = {}
 
-        # Pre-index E41/E43 originals in this period so same-period E34 notes net into them (PreValidado rejects E34 -> E41/E43).
+        # Pre-index E41/E43 originals in this period so same-period E34 notes net into them
+        # (PreValidado rejects E34 -> E41/E43).
         self_issued_e_by_id = {}
         self_issued_e_by_ncf = {}
         for candidate in current_moves:
@@ -313,19 +314,12 @@ class DgiiReportSerializer(models.AbstractModel):
                 continue
             c_prefix = _doc_prefix(candidate)
             c_mod_ncf = _modified_ncf(candidate)
-            orig_move = (
-                self_issued_e_by_id.get(candidate.reversed_entry_id.id)
-                if candidate.reversed_entry_id
-                else None
-            )
+            orig_move = self_issued_e_by_id.get(candidate.reversed_entry_id.id) if candidate.reversed_entry_id else None
             if orig_move is None and c_mod_ncf in self_issued_e_by_ncf:
                 orig_move = self_issued_e_by_ncf[c_mod_ncf]
             is_e41_e43_target = (
                 orig_move is not None
-                or (
-                    candidate.reversed_entry_id
-                    and _doc_prefix(candidate.reversed_entry_id) in ("E41", "E43")
-                )
+                or (candidate.reversed_entry_id and _doc_prefix(candidate.reversed_entry_id) in ("E41", "E43"))
                 or c_mod_ncf.startswith(("E41", "E43"))
             )
             if not (c_prefix == "E34" and is_e41_e43_target):
@@ -338,9 +332,7 @@ class DgiiReportSerializer(models.AbstractModel):
                 c_ded = c_curr.round(abs(c_taxes.get("itbis_deductible") or 0.0))
                 c_cost = c_curr.round(abs(c_taxes.get("itbis_cost") or 0.0))
                 c_prop = c_curr.round(abs(c_taxes.get("itbis_prop") or 0.0))
-                c_inv = c_curr.round(abs(c_taxes.get("itbis_invoiced") or 0.0)) or c_curr.round(
-                    c_ded + c_cost + c_prop
-                )
+                c_inv = c_curr.round(abs(c_taxes.get("itbis_invoiced") or 0.0)) or c_curr.round(c_ded + c_cost + c_prop)
                 adj = netted_e41_e43_adjustments.setdefault(
                     orig_move.id,
                     {
@@ -715,8 +707,7 @@ class DgiiReportSerializer(models.AbstractModel):
                 )
                 line_flat_taxes = move.invoice_line_ids.tax_ids.flatten_taxes_hierarchy()
                 has_itbis_wh_tax = any(
-                    tax._l10n_do_fiscal_withholding_kind() == "itbis_withholding"
-                    for tax in line_flat_taxes
+                    tax._l10n_do_fiscal_withholding_kind() == "itbis_withholding" for tax in line_flat_taxes
                 )
                 doc_date = move.invoice_date or move.date
                 buyer_is_rst = move.company_id._l10n_do_tax_unit_tax_regime_for_date(doc_date) == "rst"
@@ -806,8 +797,7 @@ class DgiiReportSerializer(models.AbstractModel):
                     and not isr_type
                 ):
                     has_isr_wh_tax = any(
-                        tax._l10n_do_fiscal_withholding_kind() == "isr_withholding"
-                        for tax in line_flat_taxes
+                        tax._l10n_do_fiscal_withholding_kind() == "isr_withholding" for tax in line_flat_taxes
                     )
                     is_partial_with_wh = is_partial_settlement and has_isr_wh_tax
                     if is_partial_with_wh:

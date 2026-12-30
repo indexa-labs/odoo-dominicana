@@ -85,18 +85,12 @@ class TestAcquirerCsvParser(TransactionCase):
         self.assertEqual(result["outside_period_retained_total"], "10.00")
 
     def test_generic_and_explicit_column_map(self):
-        generic_csv = (
-            "date,gross,retained,commission,reference\n"
-            "2026-06-10,5000.00,100.00,150.00,REF-1\n"
-        )
+        generic_csv = "date,gross,retained,commission,reference\n2026-06-10,5000.00,100.00,150.00,REF-1\n"
         res_generic = parse_acquirer_retention_csv(generic_csv, "2026-06")
         self.assertEqual(res_generic["acquirer_detected"], "generic")
         self.assertEqual(res_generic["in_period_retained_total"], "100.00")
 
-        custom_csv = (
-            "settlement_day,gross_col,itbis_col,fee_col,txn_id\n"
-            "2026-06-20,3000.00,60.00,90.00,TXN-9\n"
-        )
+        custom_csv = "settlement_day,gross_col,itbis_col,fee_col,txn_id\n2026-06-20,3000.00,60.00,90.00,TXN-9\n"
         res_mapped = parse_acquirer_retention_csv(
             custom_csv,
             "2026-06",
@@ -285,9 +279,13 @@ class TestCardDepositAndRstCoverage(TransactionCase):
                 "l10n_do_payment_form": "card",
             }
         )
-        cls.other_bank_journal = cls.env["account.journal"].with_company(cls.other_company).search(
-            [("company_id", "=", cls.other_company.id), ("type", "=", "bank")],
-            limit=1,
+        cls.other_bank_journal = (
+            cls.env["account.journal"]
+            .with_company(cls.other_company)
+            .search(
+                [("company_id", "=", cls.other_company.id), ("type", "=", "bank")],
+                limit=1,
+            )
         )
         cls.clearing_account = cls.env["account.account"].create(
             {
@@ -297,9 +295,13 @@ class TestCardDepositAndRstCoverage(TransactionCase):
                 "company_ids": [Command.set([cls.company.id])],
             }
         )
-        cls.retention_account = cls.env["account.account"].with_company(cls.company).search(
-            [("company_ids", "in", cls.company.id), ("code", "=", "11080301")],
-            limit=1,
+        cls.retention_account = (
+            cls.env["account.account"]
+            .with_company(cls.company)
+            .search(
+                [("company_ids", "in", cls.company.id), ("code", "=", "11080301")],
+                limit=1,
+            )
         )
         cls.income_account = cls.env["account.account"].search(
             [("company_ids", "in", cls.company.id), ("account_type", "=", "income")],
@@ -389,53 +391,61 @@ class TestCardDepositAndRstCoverage(TransactionCase):
 
     def _create_sale_cn(self, ncf, inv_date, amount, tax=None):
         doc_e34 = self._doc_type("E34")
-        move = self.env["account.move"].with_company(self.company).create(
-            {
-                "move_type": "out_refund",
-                "partner_id": self.customer.id,
-                "company_id": self.company.id,
-                "invoice_date": inv_date,
-                "date": inv_date,
-                "l10n_latam_document_type_id": doc_e34.id,
-                "l10n_latam_document_number": ncf,
-                "l10n_do_fiscal_income_type": "01",
-                "invoice_line_ids": [
-                    Command.create(
-                        {
-                            "name": "Refund",
-                            "account_id": self.income_account.id,
-                            "price_unit": amount,
-                            "tax_ids": [Command.set(tax.ids)] if tax else [],
-                        }
-                    )
-                ],
-            }
+        move = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "out_refund",
+                    "partner_id": self.customer.id,
+                    "company_id": self.company.id,
+                    "invoice_date": inv_date,
+                    "date": inv_date,
+                    "l10n_latam_document_type_id": doc_e34.id,
+                    "l10n_latam_document_number": ncf,
+                    "l10n_do_fiscal_income_type": "01",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Refund",
+                                "account_id": self.income_account.id,
+                                "price_unit": amount,
+                                "tax_ids": [Command.set(tax.ids)] if tax else [],
+                            }
+                        )
+                    ],
+                }
+            )
         )
         move.action_post()
         return move
 
     def _create_bill(self, partner, doc_type, ncf, inv_date, amount, tax=None, item_kind="service"):
-        move = self.env["account.move"].with_company(self.company).create(
-            {
-                "move_type": "in_invoice",
-                "partner_id": partner.id,
-                "company_id": self.company.id,
-                "invoice_date": inv_date,
-                "date": inv_date,
-                "l10n_latam_document_type_id": doc_type.id,
-                "l10n_latam_document_number": ncf,
-                "invoice_line_ids": [
-                    Command.create(
-                        {
-                            "name": "Purchase",
-                            "account_id": self.expense_account.id,
-                            "price_unit": amount,
-                            "l10n_do_item_kind": item_kind,
-                            "tax_ids": [Command.set(tax.ids)] if tax else [],
-                        }
-                    )
-                ],
-            }
+        move = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": partner.id,
+                    "company_id": self.company.id,
+                    "invoice_date": inv_date,
+                    "date": inv_date,
+                    "l10n_latam_document_type_id": doc_type.id,
+                    "l10n_latam_document_number": ncf,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Purchase",
+                                "account_id": self.expense_account.id,
+                                "price_unit": amount,
+                                "l10n_do_item_kind": item_kind,
+                                "tax_ids": [Command.set(tax.ids)] if tax else [],
+                            }
+                        )
+                    ],
+                }
+            )
         )
         move.action_post()
         return move
@@ -470,18 +480,22 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.assertTrue(self.retention_account)
 
         # Deposit without commission (default book_commission=False).
-        wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 6, 15),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "gross_amount": 10000.0,
-                "retained_amount": 200.0,
-                "commission_amount": 350.0,
-                "reference": "AZUL-0615",
-            }
+        wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 6, 15),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "gross_amount": 10000.0,
+                    "retained_amount": 200.0,
+                    "commission_amount": 350.0,
+                    "reference": "AZUL-0615",
+                }
+            )
         )
         self.assertAlmostEqual(wiz.net_amount, 9800.0, places=2)
         res = wiz.action_post_deposit()
@@ -497,20 +511,24 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.assertEqual(len(move.line_ids), 3)
 
         # Deposit WITH book_commission=True.
-        wiz_comm = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 6, 20),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "gross_amount": 5000.0,
-                "retained_amount": 100.0,
-                "book_commission": True,
-                "commission_amount": 175.0,
-                "commission_account_id": self.expense_account.id,
-                "reference": "AZUL-0620",
-            }
+        wiz_comm = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 6, 20),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "gross_amount": 5000.0,
+                    "retained_amount": 100.0,
+                    "book_commission": True,
+                    "commission_amount": 175.0,
+                    "commission_account_id": self.expense_account.id,
+                    "reference": "AZUL-0620",
+                }
+            )
         )
         self.assertIn("vendor bill", wiz_comm._fields["book_commission"].help.lower())
         self.assertAlmostEqual(wiz_comm.net_amount, 4725.0, places=2)
@@ -521,78 +539,92 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.assertAlmostEqual(exp_line.debit, 175.0, places=2)
 
         # Verify ledger helper totals both deposits (200 + 100 = 300) before any other tagged entry.
-        ledger_total = self.streams.card_retention_ledger_total(
-            self.company, date(2026, 6, 1), date(2026, 6, 30)
-        )
+        ledger_total = self.streams.card_retention_ledger_total(self.company, date(2026, 6, 1), date(2026, 6, 30))
         self.assertAlmostEqual(ledger_total, 300.0, places=2)
 
         # Box 29 isolation: create a normal Norma 02-05 customer withholding (tax.wh.itbis.sale = 540).
         tax_18_sale = self.chart.ref("tax_18_sale")
         sale_wh_tag = self.env["account.account.tag"].search([("name", "=", "tax.wh.itbis.sale")], limit=1)
-        tax_wh_n0205 = self.env["account.tax"].with_company(self.company).create(
-            {
-                "name": "Ret. ITBIS 30% Clientes N02-05",
-                "amount": -5.4,
-                "amount_type": "percent",
-                "type_tax_use": "sale",
-                "company_id": self.company.id,
-                "repartition_line_ids": [
-                    Command.create({"repartition_type": "base", "document_type": "invoice", "factor_percent": 100.0}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "invoice",
-                            "factor_percent": 100.0,
-                            "account_id": self.retention_account.id,
-                            "tag_ids": [Command.set([sale_wh_tag.id])] if sale_wh_tag else [],
-                        }
-                    ),
-                    Command.create({"repartition_type": "base", "document_type": "refund", "factor_percent": 100.0}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "refund",
-                            "factor_percent": 100.0,
-                            "account_id": self.retention_account.id,
-                            "tag_ids": [Command.set([sale_wh_tag.id])] if sale_wh_tag else [],
-                        }
-                    ),
-                ],
-            }
+        tax_wh_n0205 = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Ret. ITBIS 30% Clientes N02-05",
+                    "amount": -5.4,
+                    "amount_type": "percent",
+                    "type_tax_use": "sale",
+                    "company_id": self.company.id,
+                    "repartition_line_ids": [
+                        Command.create(
+                            {"repartition_type": "base", "document_type": "invoice", "factor_percent": 100.0}
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "factor_percent": 100.0,
+                                "account_id": self.retention_account.id,
+                                "tag_ids": [Command.set([sale_wh_tag.id])] if sale_wh_tag else [],
+                            }
+                        ),
+                        Command.create(
+                            {"repartition_type": "base", "document_type": "refund", "factor_percent": 100.0}
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "factor_percent": 100.0,
+                                "account_id": self.retention_account.id,
+                                "tag_ids": [Command.set([sale_wh_tag.id])] if sale_wh_tag else [],
+                            }
+                        ),
+                    ],
+                }
+            )
         )
         inv = self._create_sale("E310000000101", "2026-06-10", 10000.0, tax=tax_18_sale | tax_wh_n0205)
         self._pay(inv, "2026-06-12", self.bank_journal)
         # Also create an invoice carrying a bogus tax tagged tax.wh.itbis.card.n0623 and ensure Box 29 excludes it.
-        tax_bogus_card = self.env["account.tax"].with_company(self.company).create(
-            {
-                "name": "Card Tag Leak Test",
-                "amount": -2.0,
-                "amount_type": "percent",
-                "type_tax_use": "sale",
-                "company_id": self.company.id,
-                "repartition_line_ids": [
-                    Command.create({"repartition_type": "base", "document_type": "invoice", "factor_percent": 100.0}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "invoice",
-                            "factor_percent": 100.0,
-                            "account_id": self.retention_account.id,
-                            "tag_ids": [Command.set([self.card_tag.id])],
-                        }
-                    ),
-                    Command.create({"repartition_type": "base", "document_type": "refund", "factor_percent": 100.0}),
-                    Command.create(
-                        {
-                            "repartition_type": "tax",
-                            "document_type": "refund",
-                            "factor_percent": 100.0,
-                            "account_id": self.retention_account.id,
-                            "tag_ids": [Command.set([self.card_tag.id])],
-                        }
-                    ),
-                ],
-            }
+        tax_bogus_card = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Card Tag Leak Test",
+                    "amount": -2.0,
+                    "amount_type": "percent",
+                    "type_tax_use": "sale",
+                    "company_id": self.company.id,
+                    "repartition_line_ids": [
+                        Command.create(
+                            {"repartition_type": "base", "document_type": "invoice", "factor_percent": 100.0}
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "factor_percent": 100.0,
+                                "account_id": self.retention_account.id,
+                                "tag_ids": [Command.set([self.card_tag.id])],
+                            }
+                        ),
+                        Command.create(
+                            {"repartition_type": "base", "document_type": "refund", "factor_percent": 100.0}
+                        ),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "factor_percent": 100.0,
+                                "account_id": self.retention_account.id,
+                                "tag_ids": [Command.set([self.card_tag.id])],
+                            }
+                        ),
+                    ],
+                }
+            )
         )
         inv_bogus = self._create_sale("E310000000102", "2026-06-11", 5000.0, tax=tax_18_sale | tax_bogus_card)
         self._pay(inv_bogus, "2026-06-13", self.bank_journal)
@@ -602,12 +634,11 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         )
         self._pay(inv_mixed, "2026-06-14", self.bank_journal)
 
-        box29 = self.streams._custom_anexo_a_itbis_withheld_others(
-            self.company, date(2026, 6, 1), date(2026, 6, 30)
-        )
+        box29 = self.streams._custom_anexo_a_itbis_withheld_others(self.company, date(2026, 6, 1), date(2026, 6, 30))
         self.assertAlmostEqual(box29, 1080.0, places=2)
 
-        # IT-1 reflects ledger_amount=600 (deposits 200+100 plus card-tagged lines 100+200) and warns when Box 27 differs.
+        # IT-1 reflects ledger_amount=600 (deposits 200+100 plus card-tagged lines 100+200)
+        # and warns when Box 27 differs.
         it1 = self._make_decl(2026, 6, "it1")
         self.assertAlmostEqual(it1.card_retention_ledger_amount, 600.0, places=2)
         it1.action_confirm_card_retention(250.0, "ofv", note="OFV differs from ledger")
@@ -617,9 +648,13 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.assertNotIn("card_retention_ledger_mismatch", it1.actionable_errors or {})
 
         # Non-11080301 retention account rejected server-side when retained > 0.
-        wrong_ret_acct = self.env["account.account"].with_company(self.company).search(
-            [("company_ids", "in", self.company.id), ("code", "=", "11020200")],
-            limit=1,
+        wrong_ret_acct = (
+            self.env["account.account"]
+            .with_company(self.company)
+            .search(
+                [("company_ids", "in", self.company.id), ("code", "=", "11020200")],
+                limit=1,
+            )
         )
         if not wrong_ret_acct:
             wrong_ret_acct = self.env["account.account"].create(
@@ -630,49 +665,61 @@ class TestCardDepositAndRstCoverage(TransactionCase):
                     "company_ids": [Command.set([self.company.id])],
                 }
             )
-        wrong_ret_wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 6, 22),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": wrong_ret_acct.id,
-                "gross_amount": 1000.0,
-                "retained_amount": 20.0,
-            }
+        wrong_ret_wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 6, 22),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": wrong_ret_acct.id,
+                    "gross_amount": 1000.0,
+                    "retained_amount": 20.0,
+                }
+            )
         )
         with self.assertRaisesRegex(ValidationError, "11080301"):
             wrong_ret_wiz.action_post_deposit()
 
         # Duplicate accounts rejected across bank, retention, clearing, and commission.
-        dup_comm_wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 6, 23),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "gross_amount": 1000.0,
-                "retained_amount": 20.0,
-                "book_commission": True,
-                "commission_amount": 30.0,
-                "commission_account_id": self.clearing_account.id,
-            }
+        dup_comm_wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 6, 23),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "gross_amount": 1000.0,
+                    "retained_amount": 20.0,
+                    "book_commission": True,
+                    "commission_amount": 30.0,
+                    "commission_account_id": self.clearing_account.id,
+                }
+            )
         )
         with self.assertRaisesRegex(ValidationError, "distinct"):
             dup_comm_wiz.action_post_deposit()
 
         # Company isolation refusal.
-        bad_wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 6, 25),
-                "journal_id": self.other_bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "gross_amount": 1000.0,
-                "retained_amount": 20.0,
-            }
+        bad_wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 6, 25),
+                    "journal_id": self.other_bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "gross_amount": 1000.0,
+                    "retained_amount": 20.0,
+                }
+            )
         )
         with self.assertRaises(ValidationError):
             bad_wiz.action_post_deposit()
@@ -692,16 +739,20 @@ class TestCardDepositAndRstCoverage(TransactionCase):
 
         # Lock date refusal.
         self.company.sudo().tax_lock_date = date(2026, 6, 30)
-        locked_wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 6, 25),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "gross_amount": 1000.0,
-                "retained_amount": 20.0,
-            }
+        locked_wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 6, 25),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "gross_amount": 1000.0,
+                    "retained_amount": 20.0,
+                }
+            )
         )
         with self.assertRaisesRegex(UserError, "locked"):
             locked_wiz.action_post_deposit()
@@ -709,22 +760,26 @@ class TestCardDepositAndRstCoverage(TransactionCase):
     def test_csv_preview_on_both_wizards_never_auto_confirms(self):
         csv_bin = BinaryBytes(
             (
-                "Fecha Lote,Numero Lote,Monto Bruto,Retencion ITBIS,Comision Azul\n"
-                "2026-07-10,B1,10000.00,200.00,350.00\n"
-                "2026-06-30,B0,1500.00,30.00,50.00\n"
-            ).encode("utf-8"),
+                b"Fecha Lote,Numero Lote,Monto Bruto,Retencion ITBIS,Comision Azul\n"
+                b"2026-07-10,B1,10000.00,200.00,350.00\n"
+                b"2026-06-30,B0,1500.00,30.00,50.00\n"
+            ),
             filename="azul_jul.csv",
         )
-        dep_wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 7, 15),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "csv_file": csv_bin,
-                "csv_filename": "azul_jul.csv",
-            }
+        dep_wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 7, 15),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "csv_file": csv_bin,
+                    "csv_filename": "azul_jul.csv",
+                }
+            )
         )
         dep_wiz.action_preview_csv()
         self.assertEqual(dep_wiz.csv_acquirer_detected, "azul")
@@ -735,14 +790,18 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.assertAlmostEqual(dep_wiz.csv_outside_period_retained, 30.0, places=2)
 
         it1 = self._make_decl(2026, 7, "it1")
-        ret_wiz = self.env["l10n_do_dgii_reports.card.retention.wizard"].with_company(self.company).create(
-            {
-                "declaration_id": it1.id,
-                "company_id": self.company.id,
-                "amount": 0.0,
-                "csv_file": csv_bin,
-                "csv_filename": "azul_jul.csv",
-            }
+        ret_wiz = (
+            self.env["l10n_do_dgii_reports.card.retention.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "declaration_id": it1.id,
+                    "company_id": self.company.id,
+                    "amount": 0.0,
+                    "csv_file": csv_bin,
+                    "csv_filename": "azul_jul.csv",
+                }
+            )
         )
         ret_wiz.action_preview_csv()
         self.assertAlmostEqual(ret_wiz.amount, 200.0, places=2)
@@ -774,7 +833,10 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.company.partner_id.l10n_do_fiscal_tax_regime = False
         self.assertEqual(
             self.streams.source_fingerprint(
-                self.company, "it1", date(2026, 8, 1), date(2026, 8, 31),
+                self.company,
+                "it1",
+                date(2026, 8, 1),
+                date(2026, 8, 31),
                 card_retention_state=it1._card_retention_fingerprint_state(),
                 external_overrides=it1._external_overrides(),
             ),
@@ -783,16 +845,20 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
 
         # Posting a non-zero card retention deposit in 2026-08 drifts the filed IT-1 fingerprint.
-        wiz = self.env["l10n_do_dgii_reports.card.deposit.wizard"].with_company(self.company).create(
-            {
-                "company_id": self.company.id,
-                "date": date(2026, 8, 15),
-                "journal_id": self.bank_journal.id,
-                "clearing_account_id": self.clearing_account.id,
-                "retention_account_id": self.retention_account.id,
-                "gross_amount": 10000.0,
-                "retained_amount": 200.0,
-            }
+        wiz = (
+            self.env["l10n_do_dgii_reports.card.deposit.wizard"]
+            .with_company(self.company)
+            .create(
+                {
+                    "company_id": self.company.id,
+                    "date": date(2026, 8, 15),
+                    "journal_id": self.bank_journal.id,
+                    "clearing_account_id": self.clearing_account.id,
+                    "retention_account_id": self.retention_account.id,
+                    "gross_amount": 10000.0,
+                    "retained_amount": 200.0,
+                }
+            )
         )
         wiz.action_post_deposit()
         it1.invalidate_recordset(["source_drifted"])
@@ -809,7 +875,13 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self._pay(inv_card, "2027-03-06", self.card_journal)
 
         b_wh = self._create_bill(
-            self.supplier_person, self.doc_e41, "E410000000301", "2027-03-07", 20000.0, tax=bovine_tax, item_kind="goods"
+            self.supplier_person,
+            self.doc_e41,
+            "E410000000301",
+            "2027-03-07",
+            20000.0,
+            tax=bovine_tax,
+            item_kind="goods",
         )
         self._pay(b_wh, "2027-03-10", self.bank_journal, withhold="withhold_pay")
 
@@ -845,8 +917,10 @@ class TestCardDepositAndRstCoverage(TransactionCase):
             it1.action_open_file_wizard()
 
         # Monthly close cockpit mirrors RST obligations.
-        cockpit = self.env["l10n_do_dgii_reports.monthly.close"].with_company(self.company).create(
-            {"company_id": self.company.id, "period_year": 2027, "period_month": "3"}
+        cockpit = (
+            self.env["l10n_do_dgii_reports.monthly.close"]
+            .with_company(self.company)
+            .create({"company_id": self.company.id, "period_year": 2027, "period_month": "3"})
         )
         self.assertEqual(cockpit.tax_regime, "rst")
         self.assertEqual(cockpit.d606_filing_obligation, "not_due")
@@ -933,14 +1007,18 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.assertEqual(dec_it1.filing_obligation, "not_due")
         self.assertIn("rst_monthly_not_due", dec_it1.actionable_errors)
 
-        cockpit_nov = self.env["l10n_do_dgii_reports.monthly.close"].with_company(self.company).create(
-            {"company_id": self.company.id, "period_year": 2026, "period_month": "11"}
+        cockpit_nov = (
+            self.env["l10n_do_dgii_reports.monthly.close"]
+            .with_company(self.company)
+            .create({"company_id": self.company.id, "period_year": 2026, "period_month": "11"})
         )
         self.assertEqual(cockpit_nov.tax_regime, "ordinary")
         self.assertEqual(cockpit_nov.it1_filing_obligation, "required")
 
-        cockpit_dec = self.env["l10n_do_dgii_reports.monthly.close"].with_company(self.company).create(
-            {"company_id": self.company.id, "period_year": 2026, "period_month": "12"}
+        cockpit_dec = (
+            self.env["l10n_do_dgii_reports.monthly.close"]
+            .with_company(self.company)
+            .create({"company_id": self.company.id, "period_year": 2026, "period_month": "12"})
         )
         self.assertEqual(cockpit_dec.tax_regime, "rst")
         self.assertEqual(cockpit_dec.it1_filing_obligation, "not_due")
@@ -952,9 +1030,7 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self._create_sale("E310000000501", "2026-06-05", 10000.0, tax=tax_18_sale)
         self._create_sale("E310000000502", "2026-07-05", 10000.0, tax=tax_18_sale)
 
-        self.company.write(
-            {"l10n_do_fiscal_tax_regime": "rst", "l10n_do_fiscal_tax_regime_from": date(2026, 3, 1)}
-        )
+        self.company.write({"l10n_do_fiscal_tax_regime": "rst", "l10n_do_fiscal_tax_regime_from": date(2026, 3, 1)})
         self.assertEqual(self.company._l10n_do_tax_unit_tax_regime_for_date(date(2026, 2, 28)), "ordinary")
         self.assertEqual(self.company._l10n_do_tax_unit_tax_regime_for_date(date(2026, 3, 1)), "rst")
         self.assertEqual(self.company._l10n_do_tax_unit_tax_regime_for_date(date(2026, 6, 30)), "rst")
@@ -1014,9 +1090,7 @@ class TestCardDepositAndRstCoverage(TransactionCase):
         self.company.write(
             {"l10n_do_fiscal_tax_regime": "ordinary", "l10n_do_fiscal_tax_regime_from": date(2026, 12, 1)}
         )
-        self.company.write(
-            {"l10n_do_fiscal_tax_regime": "rst", "l10n_do_fiscal_tax_regime_from": date(2026, 12, 1)}
-        )
+        self.company.write({"l10n_do_fiscal_tax_regime": "rst", "l10n_do_fiscal_tax_regime_from": date(2026, 12, 1)})
         self.assertEqual(self.company.l10n_do_fiscal_tax_regime_history, [{"from": None, "regime": "rst"}])
         self.assertEqual(self.company._l10n_do_tax_unit_tax_regime_for_date(date(2026, 10, 31)), "rst")
         self.assertEqual(self.company._l10n_do_tax_unit_tax_regime_for_date(date(2026, 11, 30)), "rst")
