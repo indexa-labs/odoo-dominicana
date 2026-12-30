@@ -125,10 +125,6 @@ class ComplianceGuardsTests(TransactionCase):
             move.line_ids.invalidate_recordset(["parent_state"])
         else:
             move.write({"l10n_latam_document_number": e_ncf, "state": "posted"})
-        if "timbro_fiscal_number" in move._fields:
-            move.sudo().with_context(l10n_do_timbro_internal_projection=True).write(
-                {"timbro_fiscal_number": e_ncf, "timbro_invoice_status": status}
-            )
 
     def _sale(self, doc_type, invoice_date, company=None):
         company = company or self.anchor
@@ -1295,12 +1291,7 @@ class ComplianceGuardsTests(TransactionCase):
             with patch.object(
                 type(repl), "_l10n_do_fiscal_e_document_types", lambda rec: self.e31
             ):
-                if "timbro_invoice_status" in repl._fields:
-                    repl.sudo().with_context(l10n_do_timbro_internal_projection=True).write(
-                        {"timbro_invoice_status": "imported", "timbro_fiscal_number": "E310000000077"}
-                    )
-                else:
-                    repl.write({"l10n_latam_document_number": "E310000000077"})
+                repl.write({"l10n_latam_document_number": "E310000000077"})
                 repl.action_post()
 
             offset = repl.l10n_do_contingency_offset_move_id
