@@ -1662,6 +1662,16 @@ msgstr ""
 "todas las sucursales activas: %(branches)s."
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Cannot set an opening credit carry-forward when a filed prior-period %(fmt)s "
+"declaration exists."
+msgstr ""
+"No puedes establecer un saldo a favor inicial cuando existe una declaración "
+"%(fmt)s presentada en el período anterior."
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__csmr_card
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__card_amount
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
@@ -2530,6 +2540,13 @@ msgid "Enter a valid non-negative card retention amount."
 msgstr ""
 "Escribe un monto válido de retención por ventas con tarjeta igual o mayor "
 "que cero."
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Enter a valid non-negative opening carry-forward amount."
+msgstr ""
+"Escribe un monto válido de saldo a favor inicial igual o mayor que cero."
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
@@ -3923,6 +3940,40 @@ msgstr "Abrir registro"
 #: code:addons/l10n_do_dgii_reports/models/serializers.py:0
 msgid "Open supplier"
 msgstr "Abrir proveedor"
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_note
+msgid "Opening Carry-Forward Note"
+msgstr "Nota de saldo a favor inicial"
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_carryforward
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid "Opening Credit Carry-Forward"
+msgstr "Saldo a favor inicial"
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_set_by
+msgid "Opening Credit Set By"
+msgstr "Saldo a favor inicial registrado por"
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_set_on
+msgid "Opening Credit Set On"
+msgstr "Fecha de registro del saldo a favor inicial"
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Opening carry-forward amount must be zero or positive."
+msgstr "El saldo a favor inicial debe ser cero o positivo."
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Opening credit carry-forward applies only to IT-1 and IR-17 declarations."
+msgstr "El saldo a favor inicial solo aplica a las declaraciones IT-1 e IR-17."
 
 #. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form

@@ -117,7 +117,9 @@ def _doc_prefix(move):
 def _modified_ncf(move):
     """Return the origin NCF for credit notes and debit notes."""
     origin = move.reversed_entry_id or move.debit_origin_id
-    return _full_ncf(origin) if origin else ""
+    if origin:
+        return _full_ncf(origin)
+    return re.sub(r"[\s-]+", "", (move.l10n_do_external_origin_ncf or "")).upper()
 
 
 def _domestic_id_and_type(partner):

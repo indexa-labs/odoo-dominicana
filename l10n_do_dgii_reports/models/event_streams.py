@@ -2209,8 +2209,12 @@ class DgiiEventStreams(models.AbstractModel):
         stream_cache=None,
         card_retention_state=None,
         card_retention_overrides=None,
+        external_overrides=None,
+        opening_credit_state=None,
     ):
         """Return a deterministic SHA-256 hex digest over actual reported outputs for ``declaration_type``."""
+        if external_overrides is None:
+            external_overrides = card_retention_overrides
         anchor = (unit_companies[:1] or self.env.company)._l10n_do_tax_unit_company()
         active_ids, _archived = anchor._l10n_do_tax_unit_company_groups()
         if not active_ids:
@@ -2266,6 +2270,7 @@ class DgiiEventStreams(models.AbstractModel):
                     date_to,
                     prior_declaration=prior_det,
                     use_sudo=True,
+                    external_overrides=external_overrides,
                     stream_cache=stream_cache,
                 )
                 pre_issues = streams_det.ir17_preflight_issues(
@@ -2296,7 +2301,7 @@ class DgiiEventStreams(models.AbstractModel):
                     date_to,
                     prior_declaration=prior_det,
                     use_sudo=True,
-                    external_overrides=card_retention_overrides,
+                    external_overrides=external_overrides,
                     stream_cache=stream_cache,
                 )
                 docs_det = streams_det.document_stream(
@@ -2362,6 +2367,8 @@ class DgiiEventStreams(models.AbstractModel):
                 for s in wh.get("supplier_summaries", [])
             ]
             payload["carry_forward"] = float_repr(float(prior_carryforward_amount or 0.0), 2)
+            if opening_credit_state is not None:
+                payload["opening_credit"] = list(opening_credit_state)
             payload["issues"] = sorted((str(i.get("code", "")), str(i.get("level", ""))) for i in issues)
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()

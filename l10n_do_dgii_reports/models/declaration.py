@@ -78,6 +78,10 @@ PROTECTED_LIFECYCLE_FIELDS = frozenset(
         "card_retention_confirmed_by",
         "card_retention_confirmed_on",
         "card_retention_note",
+        "opening_credit_carryforward",
+        "opening_credit_note",
+        "opening_credit_set_by",
+        "opening_credit_set_on",
     }
 )
 
@@ -212,6 +216,26 @@ class DgiiDeclaration(models.Model):
         copy=False,
     )
     card_retention_note = fields.Text(
+        copy=False,
+    )
+    opening_credit_carryforward = fields.Monetary(
+        string="Opening Credit Carry-Forward",
+        currency_field="currency_id",
+        copy=False,
+        tracking=True,
+    )
+    opening_credit_note = fields.Text(
+        string="Opening Carry-Forward Note",
+        copy=False,
+    )
+    opening_credit_set_by = fields.Many2one(
+        "res.users",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+    )
+    opening_credit_set_on = fields.Date(
+        readonly=True,
         copy=False,
     )
 
@@ -355,21 +379,65 @@ class DgiiDeclaration(models.Model):
             float_repr(self.card_retention_confirmed_amount or 0.0, 2),
         )
 
-    def _external_overrides(self):
+    def _opening_credit_fingerprint_state(self):
         self.ensure_one()
-        if self.declaration_type != "it1":
-            return {}
-        if self.card_retention_status in ("confirmed", "zero_confirmed"):
-            return {"ANEXO_A_27": float(self.card_retention_confirmed_amount or 0.0)}
-        return {"ANEXO_A_27": 0.0}
+        if self.declaration_type not in ("it1", "ir17"):
+            return None
+        if (
+            not self.opening_credit_set_on
+            and not self.opening_credit_set_by
+            and not self.opening_credit_note
+            and self.currency_id.is_zero(self.opening_credit_carryforward)
+        ):
+            return None
+        return (
+            float_repr(self.opening_credit_carryforward or 0.0, 2),
+            self.opening_credit_note or "",
+            self.opening_credit_set_by.id or 0,
+            str(self.opening_credit_set_on or ""),
+        )
+
+    def _external_overrides(self, prior=None):
+        self.ensure_one()
+        overrides = {}
+        if self.declaration_type == "it1":
+            if self.card_retention_status in ("confirmed", "zero_confirmed"):
+                overrides["ANEXO_A_27"] = float(self.card_retention_confirmed_amount or 0.0)
+            else:
+                overrides["ANEXO_A_27"] = 0.0
+        if self.declaration_type in ("it1", "ir17"):
+            prior_decl = self._prior_period_declaration() if prior is None else prior
+            has_opening_override = bool(
+                self.opening_credit_set_on
+                or self.opening_credit_set_by
+                or not self.currency_id.is_zero(self.opening_credit_carryforward)
+            )
+            if not prior_decl and has_opening_override:
+                amount = float(self.opening_credit_carryforward or 0.0)
+                if self.declaration_type == "it1":
+                    overrides["IT1_29"] = amount
+                else:
+                    overrides["IR17_32"] = amount
+                    overrides["IR17_25_29"] = amount
+        return overrides
 
     def _safe_source_fingerprint(
-        self, streams, unit_companies, prior=None, use_sudo=True, stream_cache=None, card_retention_state=None
+        self,
+        streams,
+        unit_companies,
+        prior=None,
+        use_sudo=True,
+        stream_cache=None,
+        card_retention_state=None,
+        opening_credit_state=None,
     ):
         self.ensure_one()
         prior_decl = self._prior_period_declaration() if prior is None else prior
         cf_amount = self._prior_carryforward_amount(prior=prior_decl)
         cr_state = self._card_retention_fingerprint_state() if card_retention_state is None else card_retention_state
+        oc_state = (
+            self._opening_credit_fingerprint_state() if opening_credit_state is None else opening_credit_state
+        )
         return streams.source_fingerprint(
             unit_companies,
             self.declaration_type,
@@ -380,7 +448,8 @@ class DgiiDeclaration(models.Model):
             prior_carryforward_amount=cf_amount,
             stream_cache=stream_cache,
             card_retention_state=cr_state,
-            card_retention_overrides=self._external_overrides(),
+            external_overrides=self._external_overrides(prior=prior_decl),
+            opening_credit_state=oc_state,
         )
 
     def _compute_source_drifted(self):
@@ -451,6 +520,10 @@ class DgiiDeclaration(models.Model):
                 "card_retention_confirmed_by",
                 "card_retention_confirmed_on",
                 "card_retention_note",
+                "opening_credit_carryforward",
+                "opening_credit_note",
+                "opening_credit_set_by",
+                "opening_credit_set_on",
             ):
                 if rec[field_name]:
                     forbidden.append(field_name)
@@ -490,6 +563,10 @@ class DgiiDeclaration(models.Model):
                     "card_retention_confirmed_by",
                     "card_retention_confirmed_on",
                     "card_retention_note",
+                    "opening_credit_carryforward",
+                    "opening_credit_note",
+                    "opening_credit_set_by",
+                    "opening_credit_set_on",
                 ):
                     if vals.get(field_name):
                         forbidden.append(field_name)
@@ -749,7 +826,7 @@ class DgiiDeclaration(models.Model):
             self.date_to,
             prior_declaration=prior,
             use_sudo=has_archived,
-            external_overrides=self._external_overrides(),
+            external_overrides=self._external_overrides(prior=prior),
             stream_cache=cache,
         )
         lines = report_result.get("lines") or []
@@ -968,10 +1045,11 @@ class DgiiDeclaration(models.Model):
             or not (self.company_id and self.date_from and self.date_to)
         ):
             return
+        prior = self._prior_period_declaration() if self._origin.id else self.browse()
         overrides = {
             line.code: float(line.amount or 0.0) for line in self.return_line_ids if line.is_editable and line.code
         }
-        overrides.update(self._external_overrides())
+        overrides.update(self._external_overrides(prior=prior))
         if not overrides:
             return
         evaluator = self.env["l10n_do_dgii_reports.report.evaluator"]
@@ -987,7 +1065,6 @@ class DgiiDeclaration(models.Model):
                     "message": str(err),
                 }
             }
-        prior = self._prior_period_declaration() if self._origin.id else self.browse()
         report_result = evaluator.evaluate_report(
             self._report_xmlid(),
             self.company_id,
@@ -1057,6 +1134,40 @@ class DgiiDeclaration(models.Model):
                 "card_retention_confirmed_by": self.env.user.id,
                 "card_retention_confirmed_on": fields.Date.context_today(self),
                 "card_retention_note": note or False,
+            }
+        )
+        return self._refresh_return_evaluation()
+
+    def action_set_opening_carryforward(self, amount, note=None):
+        """Record an opening credit carry-forward when no prior filed return exists and re-evaluate."""
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.declaration_type not in ("it1", "ir17"):
+            raise UserError(self.env._("Opening credit carry-forward applies only to IT-1 and IR-17 declarations."))
+        if self.state in ("filed", "amended"):
+            raise UserError(self.env._("Filed or amended declarations cannot be modified."))
+        if self._prior_period_declaration():
+            raise UserError(
+                self.env._(
+                    "Cannot set an opening credit carry-forward when a filed prior-period %(fmt)s declaration exists.",
+                    fmt=self.declaration_type.upper(),
+                )
+            )
+        if isinstance(amount, bool):
+            raise ValidationError(self.env._("Enter a valid non-negative opening carry-forward amount."))
+        try:
+            numeric_amount = float(amount)
+        except (TypeError, ValueError) as err:
+            raise ValidationError(self.env._("Enter a valid non-negative opening carry-forward amount.")) from err
+        if not math.isfinite(numeric_amount) or numeric_amount < 0.0:
+            raise ValidationError(self.env._("Opening carry-forward amount must be zero or positive."))
+        rounded_amount = self.currency_id.round(numeric_amount)
+        self.sudo().with_context(l10n_do_dgii_internal_write=True).write(
+            {
+                "opening_credit_carryforward": rounded_amount,
+                "opening_credit_note": note or False,
+                "opening_credit_set_by": self.env.user.id,
+                "opening_credit_set_on": fields.Date.context_today(self),
             }
         )
         return self._refresh_return_evaluation()
@@ -1235,6 +1346,20 @@ class DgiiDeclaration(models.Model):
                     "card_retention_confirmed_by": self.card_retention_confirmed_by.id,
                     "card_retention_confirmed_on": self.card_retention_confirmed_on,
                     "card_retention_note": self.card_retention_note,
+                }
+            )
+        if self.declaration_type in ("it1", "ir17") and (
+            not self.currency_id.is_zero(self.opening_credit_carryforward)
+            or self.opening_credit_note
+            or self.opening_credit_set_by
+            or self.opening_credit_set_on
+        ):
+            create_vals.update(
+                {
+                    "opening_credit_carryforward": self.opening_credit_carryforward,
+                    "opening_credit_note": self.opening_credit_note,
+                    "opening_credit_set_by": self.opening_credit_set_by.id,
+                    "opening_credit_set_on": self.opening_credit_set_on,
                 }
             )
         new_decl = self.sudo().with_context(l10n_do_dgii_internal_write=True).create(create_vals)

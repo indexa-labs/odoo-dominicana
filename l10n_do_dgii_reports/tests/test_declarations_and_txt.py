@@ -7,7 +7,7 @@ from unittest.mock import patch
 from odoo import Command
 from odoo.addons.l10n_do_fiscal.models.ncf_number import MAX_608_ROWS
 from odoo.addons.l10n_do_fiscal.tests.common import record_ecf_only_date
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests.common import TransactionCase, new_test_user, tagged
 from odoo.tools import BinaryBytes
 from psycopg2 import IntegrityError
@@ -2255,3 +2255,266 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertEqual(by_ncf["E340000096001"][7], "900.00")
         self.assertEqual(by_ncf["E340000096001"][8], "0.00")
         self.assertEqual(by_ncf["E340000096001"][9], "900.00")
+
+    def test_external_modified_ncf_606_precedence_and_fingerprint(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        orig_bill = self._create_bill(
+            self.supplier_rnc,
+            self.doc_b01,
+            "B0100000970",
+            "2027-05-02",
+            price_unit=1000.0,
+            tax=self.chart.ref("tax_18_purch_serv"),
+        )
+
+        # Unlinked posted B04 with external original NCF drives 606 col 5 and fingerprint.
+        ext_cn = self._create_bill(
+            self.supplier_rnc,
+            self.doc_b04,
+            "B0400000971",
+            "2027-05-10",
+            price_unit=200.0,
+            tax=self.chart.ref("tax_18_purch_serv"),
+            move_type="in_refund",
+        )
+        res_missing = self.serializer.build_606(self.company, date(2027, 5, 1), date(2027, 5, 31))
+        self.assertIn(f"606_missing_origin_{ext_cn.id}", res_missing["issues"])
+        fp_missing = streams.source_fingerprint(self.company, "606", date(2027, 5, 1), date(2027, 5, 31))
+
+        ext_cn.write({"l10n_do_external_origin_ncf": "b01-0000-0010"})
+        res_ext = self.serializer.build_606(self.company, date(2027, 5, 1), date(2027, 5, 31))
+        by_ncf = {row[3]: row for row in res_ext["rows"]}
+        self.assertNotIn(f"606_missing_origin_{ext_cn.id}", res_ext["issues"])
+        self.assertEqual(by_ncf["B0400000971"][4], "B0100000010")
+        fp_ext = streams.source_fingerprint(self.company, "606", date(2027, 5, 1), date(2027, 5, 31))
+        self.assertNotEqual(fp_missing, fp_ext)
+
+        ext_cn.write({"l10n_do_external_origin_ncf": "B0100000011"})
+        res_ext_2 = self.serializer.build_606(self.company, date(2027, 5, 1), date(2027, 5, 31))
+        self.assertEqual({row[3]: row for row in res_ext_2["rows"]}["B0400000971"][4], "B0100000011")
+        fp_ext_2 = streams.source_fingerprint(self.company, "606", date(2027, 5, 1), date(2027, 5, 31))
+        self.assertNotEqual(fp_ext, fp_ext_2)
+
+        # Linked reversed_entry_id ALWAYS takes precedence over l10n_do_external_origin_ncf.
+        linked_cn = self._create_bill(
+            self.supplier_rnc,
+            self.doc_b04,
+            "B0400000972",
+            "2027-05-11",
+            price_unit=100.0,
+            tax=self.chart.ref("tax_18_purch_serv"),
+            move_type="in_refund",
+            reversed_entry=orig_bill,
+            post=False,
+        )
+        linked_cn.write({"l10n_do_external_origin_ncf": "B0100000999"})
+        linked_cn.action_post()
+
+        # Linked debit_origin_id ALWAYS takes precedence over l10n_do_external_origin_ncf.
+        linked_dn = self._create_bill(
+            self.supplier_rnc,
+            self.doc_e33,
+            "E330000000973",
+            "2027-05-12",
+            price_unit=50.0,
+            tax=self.chart.ref("tax_18_purch_serv"),
+            debit_origin=orig_bill,
+            post=False,
+        )
+        linked_dn.write({"l10n_do_external_origin_ncf": "B0100000888"})
+        linked_dn.action_post()
+
+        res_prec = self.serializer.build_606(self.company, date(2027, 5, 1), date(2027, 5, 31))
+        by_ncf_prec = {row[3]: row for row in res_prec["rows"]}
+        self.assertEqual(by_ncf_prec["B0400000972"][4], "B0100000970")
+        self.assertEqual(by_ncf_prec["E330000000973"][4], "B0100000970")
+
+    def test_opening_credit_carryforward_it1_ir17_guards_and_amendment(self):
+        # Direct create and write of opening_credit_* fields are blocked.
+        with self.assertRaisesRegex(UserError, "opening_credit_carryforward"):
+            self.Declaration.create(
+                {
+                    "company_id": self.company.id,
+                    "period_year": 2026,
+                    "period_month": "3",
+                    "declaration_type": "it1",
+                    "opening_credit_carryforward": 100.0,
+                }
+            )
+        with self.assertRaisesRegex(UserError, "opening_credit_note"):
+            self.Declaration.create(
+                {
+                    "company_id": self.company.id,
+                    "period_year": 2026,
+                    "period_month": "3",
+                    "declaration_type": "it1",
+                    "opening_credit_note": "Bypass attempt",
+                }
+            )
+
+        # Non-return declarations reject action_set_opening_carryforward.
+        d606 = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "3", "declaration_type": "606"}
+        )
+        with self.assertRaisesRegex(UserError, "IT-1 and IR-17"):
+            d606.action_set_opening_carryforward(50.0)
+
+        # IT-1 opening carry-forward sets IT1_29, updates source_fingerprint, and persists across amendment.
+        it1_mar = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "3", "declaration_type": "it1"}
+        )
+        it1_mar.action_generate()
+        fp_it1_0 = it1_mar.source_fingerprint
+        for field_vals in (
+            {"opening_credit_carryforward": 250.0},
+            {"opening_credit_note": "Bypass"},
+            {"opening_credit_set_by": self.env.user.id},
+            {"opening_credit_set_on": date(2026, 3, 15)},
+        ):
+            with self.assertRaisesRegex(UserError, "cannot be edited directly"):
+                it1_mar.write(field_vals)
+        for bad_amount in (-1.0, True, float("nan"), float("inf")):
+            with self.assertRaises(ValidationError):
+                it1_mar.action_set_opening_carryforward(bad_amount)
+
+        it1_mar.action_set_opening_carryforward(350.0, note="Pre-Odoo IT-1 balance")
+        self.assertAlmostEqual(it1_mar.opening_credit_carryforward, 350.0, places=2)
+        self.assertEqual(it1_mar.opening_credit_note, "Pre-Odoo IT-1 balance")
+        self.assertEqual(it1_mar.opening_credit_set_by, self.env.user)
+        self.assertTrue(it1_mar.opening_credit_set_on)
+        it1_boxes = {ln.code: ln.amount for ln in it1_mar.return_line_ids}
+        self.assertAlmostEqual(it1_boxes["IT1_29"], 350.0, places=2)
+        self.assertAlmostEqual(it1_boxes["IT1_34"], 350.0, places=2)
+        self.assertNotEqual(it1_mar.source_fingerprint, fp_it1_0)
+        self.assertFalse(it1_mar.source_drifted)
+
+        it1_mar._finalize_filing("OFV-IT1-202603", date(2026, 4, 20))
+        with self.assertRaisesRegex(UserError, "Filed or amended"):
+            it1_mar.action_set_opening_carryforward(400.0)
+        amend_it1 = self.Declaration.browse(it1_mar.action_create_amendment()["res_id"])
+        self.assertAlmostEqual(amend_it1.opening_credit_carryforward, 350.0, places=2)
+        self.assertEqual(amend_it1.opening_credit_note, "Pre-Odoo IT-1 balance")
+        self.assertEqual(amend_it1.opening_credit_set_by, self.env.user)
+        self.assertEqual(amend_it1.opening_credit_set_on, it1_mar.opening_credit_set_on)
+
+        # Prior filed IT-1 blocks opening carry-forward in the next period.
+        it1_apr = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "4", "declaration_type": "it1"}
+        )
+        it1_apr.action_generate()
+        with self.assertRaisesRegex(UserError, "filed prior-period IT1"):
+            it1_apr.action_set_opening_carryforward(99.0)
+
+        # IR-17 (2026: IR17_32) opening carry-forward updates box and source_fingerprint and survives amendment.
+        ir17_aug = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "8", "declaration_type": "ir17"}
+        )
+        ir17_aug.action_generate()
+        fp_ir17_0 = ir17_aug.source_fingerprint
+        ir17_aug.action_set_opening_carryforward(500.0, note="Pre-Odoo IR-17 balance")
+        ir17_boxes = {ln.code: ln.amount for ln in ir17_aug.return_line_ids}
+        self.assertAlmostEqual(ir17_boxes["IR17_32"], 500.0, places=2)
+        self.assertNotEqual(ir17_aug.source_fingerprint, fp_ir17_0)
+        self.assertFalse(ir17_aug.source_drifted)
+
+        ir17_aug._finalize_filing("OFV-IR17-202608", date(2026, 9, 10))
+        amend_ir17 = self.Declaration.browse(ir17_aug.action_create_amendment()["res_id"])
+        self.assertAlmostEqual(amend_ir17.opening_credit_carryforward, 500.0, places=2)
+        self.assertEqual(amend_ir17.opening_credit_note, "Pre-Odoo IR-17 balance")
+        self.assertEqual(amend_ir17.opening_credit_set_by, self.env.user)
+        self.assertEqual(amend_ir17.opening_credit_set_on, ir17_aug.opening_credit_set_on)
+
+        # Prior filed IR-17 blocks opening carry-forward in September 2026.
+        ir17_sep = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "9", "declaration_type": "ir17"}
+        )
+        ir17_sep.action_generate()
+        with self.assertRaisesRegex(UserError, "filed prior-period IR17"):
+            ir17_sep.action_set_opening_carryforward(10.0)
+
+        # IR-17 (2025: IR17_25_29) also receives opening carry-forward and updates source_fingerprint.
+        ir17_2025 = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2025, "period_month": "11", "declaration_type": "ir17"}
+        )
+        ir17_2025.action_generate()
+        fp_2025_0 = ir17_2025.source_fingerprint
+        ir17_2025.action_set_opening_carryforward(220.0, note="Pre-Odoo 2025 IR-17")
+        boxes_2025 = {ln.code: ln.amount for ln in ir17_2025.return_line_ids}
+        self.assertAlmostEqual(boxes_2025["IR17_25_29"], 220.0, places=2)
+        self.assertNotEqual(ir17_2025.source_fingerprint, fp_2025_0)
+
+    def test_opening_credit_unset_fingerprint_compat_and_explicit_zero_override(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+
+        # Unset opening credit omits "opening_credit" so pre-upgrade filed returns do not drift.
+        for decl_type, year, month, overrides in (
+            ("it1", 2026, "1", {"ANEXO_A_27": 0.0}),
+            ("ir17", 2026, "7", None),
+        ):
+            decl = self.Declaration.create(
+                {
+                    "company_id": self.company.id,
+                    "period_year": year,
+                    "period_month": month,
+                    "declaration_type": decl_type,
+                }
+            )
+            decl.action_generate()
+            self.assertIsNone(decl._opening_credit_fingerprint_state())
+            legacy_fp = streams.source_fingerprint(
+                self.company,
+                decl_type,
+                decl.date_from,
+                decl.date_to,
+                use_sudo=True,
+                card_retention_state=decl._card_retention_fingerprint_state(),
+                card_retention_overrides=overrides,
+            )
+            with_key_fp = streams.source_fingerprint(
+                self.company,
+                decl_type,
+                decl.date_from,
+                decl.date_to,
+                use_sudo=True,
+                card_retention_state=decl._card_retention_fingerprint_state(),
+                external_overrides=overrides,
+                opening_credit_state=("0.00", "", 0, ""),
+            )
+            self.assertEqual(decl.source_fingerprint, legacy_fp)
+            self.assertNotEqual(decl.source_fingerprint, with_key_fp)
+            decl._finalize_filing(f"OFV-COMPAT-{decl_type.upper()}-{year}{int(month):02d}", date(year, int(month), 25))
+            decl.invalidate_recordset(["source_drifted"])
+            self.assertFalse(decl.source_drifted)
+
+        # Explicit 0.00 overrides legacy 450.00 account.report.external.value on IT-1, 2026 IR-17, and 2025 IR-17.
+        for decl_type, year, month, box_code in (
+            ("it1", 2025, "11", "IT1_29"),
+            ("ir17", 2026, "10", "IR17_32"),
+            ("ir17", 2025, "10", "IR17_25_29"),
+        ):
+            decl = self.Declaration.create(
+                {
+                    "company_id": self.company.id,
+                    "period_year": year,
+                    "period_month": month,
+                    "declaration_type": decl_type,
+                }
+            )
+            decl.action_generate()
+            box_line = decl.return_line_ids.filtered(lambda ln, code=box_code: ln.code == code)
+            self.assertTrue(box_line, f"Missing {box_code} on {decl_type} {year}-{month}")
+            box_line.write({"amount": 450.0})
+            self.assertAlmostEqual(
+                decl.return_line_ids.filtered(lambda ln, code=box_code: ln.code == code).amount,
+                450.0,
+                places=2,
+            )
+            decl.action_set_opening_carryforward(0.0)
+            self.assertAlmostEqual(
+                decl.return_line_ids.filtered(lambda ln, code=box_code: ln.code == code).amount,
+                0.0,
+                places=2,
+            )
+            self.assertEqual(decl.opening_credit_set_by, self.env.user)
+            self.assertTrue(decl.opening_credit_set_on)
+            self.assertFalse(decl.source_drifted)

@@ -346,6 +346,18 @@
                         </group>
                     </group>
 
+                    <group string="Opening Credit Carry-Forward"
+                           invisible="declaration_type not in ('it1', 'ir17')">
+                        <group>
+                            <field name="opening_credit_carryforward" readonly="1"/>
+                            <field name="opening_credit_note" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="opening_credit_set_by" readonly="1"/>
+                            <field name="opening_credit_set_on" readonly="1"/>
+                        </group>
+                    </group>
+
                     <group string="OFV Consumer Summary (All Facturas de Consumo)"
                            invisible="declaration_type != '607' or state == 'draft'">
                         <group>

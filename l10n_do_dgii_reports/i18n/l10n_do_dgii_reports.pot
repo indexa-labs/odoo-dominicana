@@ -1570,6 +1570,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Cannot set an opening credit carry-forward when a filed prior-period %(fmt)s"
+" declaration exists."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__csmr_card
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__card_amount
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
@@ -2401,6 +2409,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Enter a valid non-negative card retention amount."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Enter a valid non-negative opening carry-forward amount."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3718,6 +3732,40 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/serializers.py:0
 msgid "Open supplier"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_note
+msgid "Opening Carry-Forward Note"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_carryforward
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
+msgid "Opening Credit Carry-Forward"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_set_by
+msgid "Opening Credit Set By"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__opening_credit_set_on
+msgid "Opening Credit Set On"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid "Opening carry-forward amount must be zero or positive."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Opening credit carry-forward applies only to IT-1 and IR-17 declarations."
 msgstr ""
 
 #. module: l10n_do_dgii_reports

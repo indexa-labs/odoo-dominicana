@@ -798,6 +798,13 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "A %(note)s cannot reference an electronic document (%(origin)s)."
+msgstr ""
+"Una %(note)s no puede referenciar un documento electrónico (%(origin)s)."
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/contingency.py:0
 msgid "A B-series contingency cannot exceed 15 calendar days (Decreto 587-24)."
 msgstr ""
@@ -916,6 +923,13 @@ msgid ""
 msgstr ""
 "La Nota de Crédito (B04) debe revertir una Factura de Crédito Fiscal (B01) o "
 "una Factura de Consumo (B02)."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "A credit or debit note cannot reference its own NCF (%(ncf)s)."
+msgstr ""
+"Una nota de crédito o de débito no puede referenciar su propio NCF (%(ncf)s)."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1190,6 +1204,14 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "An external original NCF can only be set on a credit or debit note."
+msgstr ""
+"Un NCF original externo solo puede establecerse en una nota de crédito o de "
+"débito."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
 "An invoice with an assigned NCF cannot be changed or reset to draft. To "
 "correct it, issue a credit note."
@@ -1397,6 +1419,11 @@ msgid "B01 Expiry Alert Days"
 msgstr "Días de aviso antes del vencimiento de la B01"
 
 #. module: l10n_do_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_income_type
+msgid "B0100000001"
+msgstr "B0100000001"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__barter
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__barter
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__barter
@@ -1455,6 +1482,16 @@ msgid ""
 msgstr ""
 "No puedes cambiar la categoría de compra DGII en %(bill)s porque el período "
 "está bloqueado hasta el %(lock_date)s."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot change the external original NCF on %(doc)s because the period is "
+"locked through %(lock_date)s."
+msgstr ""
+"No puedes cambiar el NCF original externo en %(doc)s porque el período está "
+"bloqueado hasta el %(lock_date)s."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -1574,6 +1611,16 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "Cannot link a replacement e-CF to a voided fiscal number."
 msgstr "No puedes vincular un e-CF de reemplazo a un número fiscal anulado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot set an external original NCF on %(doc)s because it is already linked "
+"to an original document in Odoo."
+msgstr ""
+"No puedes establecer un NCF original externo en %(doc)s porque ya está "
+"vinculado a un documento original en Odoo."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -2436,6 +2483,12 @@ msgstr ""
 "DGII, artículos 6 y 7(c))."
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_external_origin_ncf
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_external_origin_ncf
+msgid "External Original NCF"
+msgstr "NCF original externo"
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__03
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__03
 msgid "Extraordinary income"
@@ -2850,6 +2903,18 @@ msgstr "Ingresos por venta de activos depreciables"
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
+"Invalid external original NCF %(ncf)s. Enter a full 11-character B-series "
+"NCF, a 13-character e-CF, or a 19-character legacy NCF dated before May 1, "
+"2018."
+msgstr ""
+"NCF original externo inválido: %(ncf)s. Escribe un NCF serie B completo de "
+"11 caracteres, un e-CF de 13 caracteres o un NCF anterior de 19 caracteres "
+"con fecha previa al 1 de mayo de 2018."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
 "Invalid supplier NCF %(ncf)s. Enter a full 11-character B-series NCF, a 13-"
 "character e-CF, or a 19-character legacy NCF dated before May 1, 2018."
 msgstr ""
@@ -2986,6 +3051,16 @@ msgid ""
 msgstr ""
 "El NCF anterior de 19 caracteres %(ncf)s solo es válido para documentos con "
 "fecha previa al 1 de mayo de 2018."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Legacy 19-character original NCF %(ncf)s is only valid for documents dated "
+"before May 1, 2018."
+msgstr ""
+"El NCF original anterior de 19 caracteres %(ncf)s solo es válido para "
+"documentos con fecha previa al 1 de mayo de 2018."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3572,6 +3647,16 @@ msgid "Ordinary regime"
 msgstr "Régimen ordinario"
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_external_origin_ncf
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_external_origin_ncf
+msgid ""
+"Original NCF referenced by a credit or debit note when the original document "
+"was never recorded in Odoo."
+msgstr ""
+"NCF original al que hace referencia una nota de crédito o de débito cuando "
+"el documento original nunca se registró en Odoo."
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_journal__l10n_do_payment_form__other
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment__l10n_do_payment_form__other
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_payment_method_line__l10n_do_payment_form__other
@@ -4136,6 +4221,12 @@ msgid ""
 msgstr ""
 "Para configurar la empresa necesitas los permisos de Ajustes y de "
 "Administrador de Contabilidad."
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_fiscal_show_external_origin_ncf
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_fiscal_show_external_origin_ncf
+msgid "Show External Original NCF"
+msgstr "Mostrar NCF original externo"
 
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_effective_tax_regime__rst

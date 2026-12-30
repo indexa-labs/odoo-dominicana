@@ -18,6 +18,15 @@ _SUPPLIER_NCF_B_RE = re.compile(r"^B\d{10}$")
 _SUPPLIER_NCF_E_RE = re.compile(r"^E\d{12}$")
 _LEGACY_NCF_19_RE = re.compile(r"^[AP]\d{18}$")
 _LEGACY_NCF_CUTOFF_DATE = date(2018, 5, 1)
+_NOTE_PREFIXES = frozenset({"B03", "B04", "E33", "E34"})
+_BARE_B_SEQ_RE = re.compile(r"^\d{8}$")
+_BARE_E_SEQ_RE = re.compile(r"^\d{10}$")
+
+
+def _normalize_ncf(value):
+    return re.sub(r"[\s-]+", "", (value or "")).upper()
+
+
 _CONTINGENCY_REPLACEMENT_TWINS = {
     "B01": "E31",
     "B02": "E32",
@@ -157,6 +166,15 @@ class AccountMove(models.Model):
         readonly=True,
         copy=False,
     )
+    l10n_do_external_origin_ncf = fields.Char(
+        string="External Original NCF",
+        copy=False,
+        help="Original NCF referenced by a credit or debit note when the original document was never recorded in Odoo.",
+    )
+    l10n_do_fiscal_show_external_origin_ncf = fields.Boolean(
+        string="Show External Original NCF",
+        compute="_compute_l10n_do_fiscal_show_external_origin_ncf",
+    )
 
     def init(self):
         result = super().init()
@@ -179,6 +197,14 @@ class AccountMove(models.Model):
                 move.l10n_do_ncf_placeholder = f"{prefix}00000001"
             else:
                 move.l10n_do_ncf_placeholder = "B0100000001"
+
+    @api.depends("country_code", "move_type", "l10n_latam_document_type_id", "reversed_entry_id", "debit_origin_id")
+    def _compute_l10n_do_fiscal_show_external_origin_ncf(self):
+        for move in self:
+            prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+            is_note = prefix in _NOTE_PREFIXES or move.move_type in ("in_refund", "out_refund")
+            has_origin = bool(move.reversed_entry_id or move.debit_origin_id)
+            move.l10n_do_fiscal_show_external_origin_ncf = move.country_code == "DO" and is_note and not has_origin
 
     @api.onchange("l10n_latam_document_type_id", "l10n_latam_document_number", "partner_id")
     def _inverse_l10n_latam_document_number(self):
@@ -941,6 +967,12 @@ class AccountMove(models.Model):
                     )
         if not internal_key and any(vals.get("l10n_do_supplier_ncf_key") for vals in vals_list):
             raise AccessError(self.env._("Odoo manages the supplier NCF uniqueness key automatically."))
+        normalized_vals_list = []
+        for vals in vals_list:
+            if "l10n_do_external_origin_ncf" in vals and vals.get("l10n_do_external_origin_ncf"):
+                vals = {**vals, "l10n_do_external_origin_ncf": _normalize_ncf(vals["l10n_do_external_origin_ncf"]) or False}
+            normalized_vals_list.append(vals)
+        vals_list = normalized_vals_list
         moves = super().create(vals_list)
         if not internal_cont and any(
             move.l10n_do_contingency_id
@@ -958,6 +990,20 @@ class AccountMove(models.Model):
                 move._l10n_do_fiscal_validate_contingency_assignment(move.l10n_do_contingency_id)
         return moves
 
+    def _l10n_do_fiscal_effective_lock_date(self):
+        self.ensure_one()
+        lock_dates = [
+            lock
+            for lock in (
+                self.company_id._get_user_fiscal_lock_date(self.journal_id),
+                self.company_id.user_fiscalyear_lock_date,
+                self.company_id.user_tax_lock_date,
+                self.company_id.user_hard_lock_date,
+            )
+            if lock and lock > date.min
+        ]
+        return max(lock_dates, default=False)
+
     def write(self, vals):
         internal_cont = self.env.su and self.env.context.get("l10n_do_fiscal_contingency_internal")
         internal_key = self.env.su and self.env.context.get("l10n_do_fiscal_supplier_key_internal")
@@ -965,6 +1011,36 @@ class AccountMove(models.Model):
             raise AccessError(self.env._("Use the contingency replacement workflow to record replacement e-CF links."))
         if "l10n_do_supplier_ncf_key" in vals and not internal_key:
             raise AccessError(self.env._("Odoo manages the supplier NCF uniqueness key automatically."))
+        if "l10n_do_external_origin_ncf" in vals:
+            raw_ext = vals.get("l10n_do_external_origin_ncf")
+            normalized_ext = _normalize_ncf(raw_ext) or False if raw_ext else False
+            vals = {**vals, "l10n_do_external_origin_ncf": normalized_ext}
+            for move in self:
+                old_ext = _normalize_ncf(move.l10n_do_external_origin_ncf) or False
+                if old_ext == normalized_ext:
+                    continue
+                if move.country_code == "DO" and move.state == "posted":
+                    has_origin = bool(
+                        vals["reversed_entry_id"] if "reversed_entry_id" in vals else move.reversed_entry_id
+                    ) or bool(vals["debit_origin_id"] if "debit_origin_id" in vals else move.debit_origin_id)
+                    if has_origin:
+                        raise UserError(
+                            self.env._(
+                                "Cannot set an external original NCF on %(doc)s because it is already linked to an "
+                                "original document in Odoo.",
+                                doc=move.display_name,
+                            )
+                        )
+                    effective_lock = move._l10n_do_fiscal_effective_lock_date()
+                    if effective_lock and move.date and move.date <= effective_lock:
+                        raise UserError(
+                            self.env._(
+                                "Cannot change the external original NCF on %(doc)s because the period is locked "
+                                "through %(lock_date)s.",
+                                doc=move.display_name,
+                                lock_date=format_date(self.env, effective_lock),
+                            )
+                        )
         if internal_cont and vals.get("l10n_do_contingency_id"):
             contingency = self.env["l10n_do_fiscal.contingency"].sudo().browse(vals["l10n_do_contingency_id"])
             for move in self:
@@ -977,17 +1053,7 @@ class AccountMove(models.Model):
                     and move.state == "posted"
                     and move.l10n_do_purchase_type != vals["l10n_do_purchase_type"]
                 ):
-                    lock_dates = [
-                        lock
-                        for lock in (
-                            move.company_id._get_user_fiscal_lock_date(move.journal_id),
-                            move.company_id.user_fiscalyear_lock_date,
-                            move.company_id.user_tax_lock_date,
-                            move.company_id.user_hard_lock_date,
-                        )
-                        if lock and lock > date.min
-                    ]
-                    effective_lock = max(lock_dates, default=False)
+                    effective_lock = move._l10n_do_fiscal_effective_lock_date()
                     if effective_lock and move.date and move.date <= effective_lock:
                         raise UserError(
                             self.env._(
@@ -1265,6 +1331,59 @@ class AccountMove(models.Model):
                 raise ValidationError(
                     self.env._(
                         "A posted vendor document with NCF %(ncf)s already exists for this supplier in this tax filing unit.",
+                        ncf=normalized,
+                    )
+                )
+
+    @api.constrains("l10n_do_external_origin_ncf", "l10n_latam_document_type_id", "name", "move_type", "invoice_date", "date")
+    def _check_l10n_do_external_origin_ncf(self):
+        for move in self:
+            normalized = _normalize_ncf(move.l10n_do_external_origin_ncf)
+            if not normalized:
+                continue
+            doc_prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+            if doc_prefix not in _NOTE_PREFIXES and move.move_type not in ("in_refund", "out_refund"):
+                raise ValidationError(
+                    self.env._("An external original NCF can only be set on a credit or debit note.")
+                )
+            is_valid_b = bool(_SUPPLIER_NCF_B_RE.fullmatch(normalized) and normalized[:3] in _SUPPLIER_B_PREFIXES)
+            is_valid_e = bool(_SUPPLIER_NCF_E_RE.fullmatch(normalized) and normalized[:3] in _SUPPLIER_E_PREFIXES)
+            if not (is_valid_b or is_valid_e):
+                if _LEGACY_NCF_19_RE.fullmatch(normalized):
+                    doc_date = move.invoice_date or move.date
+                    if not (doc_date and doc_date < _LEGACY_NCF_CUTOFF_DATE):
+                        raise ValidationError(
+                            self.env._(
+                                "Legacy 19-character original NCF %(ncf)s is only valid for documents dated before "
+                                "May 1, 2018.",
+                                ncf=normalized,
+                            )
+                        )
+                else:
+                    raise ValidationError(
+                        self.env._(
+                            "Invalid external original NCF %(ncf)s. Enter a full 11-character B-series NCF, a "
+                            "13-character e-CF, or a 19-character legacy NCF dated before May 1, 2018.",
+                            ncf=normalized,
+                        )
+                    )
+            if doc_prefix in ("B03", "B04") and normalized.startswith("E"):
+                raise ValidationError(
+                    self.env._(
+                        "A %(note)s cannot reference an electronic document (%(origin)s).",
+                        note=doc_prefix,
+                        origin=normalized,
+                    )
+                )
+            own_ncf = _normalize_ncf(move._l10n_do_get_ncf() or move.l10n_latam_document_number)
+            if doc_prefix.startswith("B") and _BARE_B_SEQ_RE.fullmatch(own_ncf):
+                own_ncf = f"{doc_prefix}{own_ncf}"
+            elif doc_prefix.startswith("E") and _BARE_E_SEQ_RE.fullmatch(own_ncf):
+                own_ncf = f"{doc_prefix}{own_ncf}"
+            if own_ncf and normalized == own_ncf:
+                raise ValidationError(
+                    self.env._(
+                        "A credit or debit note cannot reference its own NCF (%(ncf)s).",
                         ncf=normalized,
                     )
                 )

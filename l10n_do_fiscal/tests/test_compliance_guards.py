@@ -847,3 +847,75 @@ class ComplianceGuardsTests(TransactionCase):
             self.assertEqual(contingency.company_id, self.anchor)
             self.assertEqual(contingency.contingency_type, "b_series_15d")
             self.assertEqual(contingency.pending_replacement_count, 1)
+
+    def test_external_origin_ncf_validation_normalization_and_lock_guard(self):
+        e34 = self.env.ref("l10n_do.ecf_34")
+        # Valid B-series normalized on create.
+        cn_b = self._bill("B0400000101", doc_type=self.b04, move_type="in_refund")
+        self.assertTrue(cn_b.l10n_do_fiscal_show_external_origin_ncf)
+        cn_b.write({"l10n_do_external_origin_ncf": "b01-0000-0010"})
+        self.assertEqual(cn_b.l10n_do_external_origin_ncf, "B0100000010")
+
+        # Valid E-series normalized on E34 credit note, and E34 may reference historical B-series.
+        cn_e = self._bill("E340000000101", doc_type=e34, move_type="in_refund")
+        cn_e.write({"l10n_do_external_origin_ncf": "e31 0000000001"})
+        self.assertEqual(cn_e.l10n_do_external_origin_ncf, "E310000000001")
+        cn_e.write({"l10n_do_external_origin_ncf": "b01-0000-0099"})
+        self.assertEqual(cn_e.l10n_do_external_origin_ncf, "B0100000099")
+
+        # Legacy 19-char NCF allowed before 2018-05-01 and rejected on/after 2018-05-01.
+        cn_legacy = self._bill(
+            "B0400000102",
+            doc_type=self.b04,
+            move_type="in_refund",
+            invoice_date=date(2018, 4, 30),
+        )
+        cn_legacy.write({"l10n_do_external_origin_ncf": "A010010010100000001"})
+        self.assertEqual(cn_legacy.l10n_do_external_origin_ncf, "A010010010100000001")
+        with self.assertRaisesRegex(ValidationError, "before May 1, 2018"):
+            self._bill(
+                "B0400000103",
+                doc_type=self.b04,
+                move_type="in_refund",
+                invoice_date=date(2018, 5, 1),
+            ).write({"l10n_do_external_origin_ncf": "A010010010100000001"})
+
+        # Cross-series B04 -> E31 rejected.
+        with self.assertRaisesRegex(ValidationError, "cannot reference an electronic document"):
+            cn_b.write({"l10n_do_external_origin_ncf": "E310000000001"})
+
+        # Self-reference rejected (also when changed via l10n_latam_document_number).
+        with self.assertRaisesRegex(ValidationError, "own NCF"):
+            cn_b.write({"l10n_do_external_origin_ncf": "B0400000101"})
+
+        # Invalid format rejected.
+        with self.assertRaisesRegex(ValidationError, "Invalid external original NCF"):
+            cn_b.write({"l10n_do_external_origin_ncf": "BAD123"})
+
+        # Non-note bill rejected and view helper stays False.
+        bill = self._bill("B0100000101")
+        self.assertFalse(bill.l10n_do_fiscal_show_external_origin_ncf)
+        with self.assertRaisesRegex(ValidationError, "credit or debit note"):
+            bill.write({"l10n_do_external_origin_ncf": "B0100000009"})
+
+        # Posted unlinked note allows setting external NCF while unlocked, blocks under tax_lock_date.
+        cn_b.write({"l10n_do_external_origin_ncf": False})
+        cn_b.action_post()
+        cn_b.write({"l10n_do_external_origin_ncf": "b01 00000022"})
+        self.assertEqual(cn_b.l10n_do_external_origin_ncf, "B0100000022")
+
+        self.anchor.tax_lock_date = date(2026, 10, 31)
+        try:
+            with self.assertRaisesRegex(UserError, "period is locked"):
+                cn_b.write({"l10n_do_external_origin_ncf": "B0100000023"})
+        finally:
+            self.anchor.tax_lock_date = False
+
+        # Posted linked note forbids setting external NCF.
+        bill.action_post()
+        cn_linked = self._bill("B0400000104", doc_type=self.b04, move_type="in_refund")
+        cn_linked.write({"reversed_entry_id": bill.id})
+        self.assertFalse(cn_linked.l10n_do_fiscal_show_external_origin_ncf)
+        cn_linked.action_post()
+        with self.assertRaisesRegex(UserError, "already linked"):
+            cn_linked.write({"l10n_do_external_origin_ncf": "B0100000099"})
