@@ -18,6 +18,8 @@ INCOME_TYPES = [
     ("06", "Other income"),
 ]
 
+VALID_TAX_REGIMES = ("ordinary", "rst", "other")
+
 
 class ResCompany(models.Model):
     _inherit = "res.company"
@@ -82,6 +84,16 @@ class ResCompany(models.Model):
     l10n_do_dgii_checked_on = fields.Date(related="partner_id.l10n_do_dgii_checked_on")
     l10n_do_dgii_payment_regime = fields.Char(related="partner_id.l10n_do_dgii_payment_regime")
     l10n_do_fiscal_tax_regime = fields.Selection(related="partner_id.l10n_do_fiscal_tax_regime", readonly=False)
+    l10n_do_fiscal_tax_regime_from = fields.Date(
+        string="Tax Regime Effective From",
+        copy=False,
+        help="First date on which the selected tax regime applies to monthly obligations and declarations.",
+    )
+    l10n_do_fiscal_tax_regime_history = fields.Json(
+        string="Tax Regime History",
+        copy=False,
+        help="Effective-dated history of Dominican tax regime transitions for this tax unit.",
+    )
     l10n_do_dgii_payment_regime_differs = fields.Boolean(related="partner_id.l10n_do_dgii_payment_regime_differs")
     l10n_do_dgii_issued_exception = fields.Boolean(related="partner_id.l10n_do_dgii_issued_exception")
     l10n_do_dgii_electronic_issuer = fields.Boolean(related="partner_id.l10n_do_dgii_electronic_issuer")
@@ -115,6 +127,8 @@ class ResCompany(models.Model):
         "partner_id.vat",
         "l10n_do_fiscal_ecf_only_from",
         "partner_id.l10n_do_fiscal_tax_regime",
+        "l10n_do_fiscal_tax_regime_from",
+        "l10n_do_fiscal_tax_regime_history",
     )
     def _compute_l10n_do_effective_tax_unit_policy(self):
         for company in self:
@@ -204,6 +218,88 @@ class ResCompany(models.Model):
         anchor = self.env["res.company"].sudo().browse(self._l10n_do_tax_unit_anchor_id())
         return anchor.partner_id.l10n_do_fiscal_tax_regime or False
 
+    @api.model
+    def _l10n_do_normalize_tax_regime_history(self, raw_history):
+        """Validate and canonicalize effective-dated tax regime history entries."""
+        if not isinstance(raw_history, list):
+            raise ValidationError(self.env._("Tax regime history must be a list of effective-dated entries."))
+        baseline = None
+        dated = {}
+        for entry in raw_history:
+            if not isinstance(entry, dict):
+                raise ValidationError(self.env._("Each tax regime history entry must be a mapping."))
+            regime = entry.get("regime")
+            if isinstance(regime, bool) or regime not in VALID_TAX_REGIMES:
+                raise ValidationError(
+                    self.env._("Invalid tax regime in history: %(regime)s.", regime=str(regime))
+                )
+            start = entry.get("from")
+            if start is None or start is False:
+                if baseline is not None:
+                    raise ValidationError(self.env._("Tax regime history can contain at most one baseline entry."))
+                baseline = regime
+                continue
+            if isinstance(start, bool) or not isinstance(start, str):
+                raise ValidationError(
+                    self.env._("Tax regime history effective dates must be ISO YYYY-MM-DD strings.")
+                )
+            try:
+                parsed = date.fromisoformat(start)
+            except ValueError as err:
+                raise ValidationError(
+                    self.env._("Invalid tax regime history date: %(value)s.", value=start)
+                ) from err
+            if parsed.isoformat() != start:
+                raise ValidationError(
+                    self.env._("Tax regime history effective dates must use strict YYYY-MM-DD format.")
+                )
+            dated[start] = regime
+
+        result = []
+        if baseline is not None:
+            result.append({"from": None, "regime": baseline})
+        for iso_date in sorted(dated):
+            regime = dated[iso_date]
+            if not result and regime == "ordinary":
+                continue
+            if result and result[-1]["regime"] == regime:
+                continue
+            result.append({"from": iso_date, "regime": regime})
+        return result
+
+    def _l10n_do_effective_tax_regime_history(self):
+        """Return the normalized effective-dated tax regime history for this company's Tax Unit."""
+        self.ensure_one()
+        anchor = self.env["res.company"].sudo().browse(self._l10n_do_tax_unit_anchor_id())
+        if anchor.l10n_do_fiscal_tax_regime_history:
+            return self._l10n_do_normalize_tax_regime_history(anchor.l10n_do_fiscal_tax_regime_history)
+        current = anchor.partner_id.l10n_do_fiscal_tax_regime or "ordinary"
+        effective_from = anchor.l10n_do_fiscal_tax_regime_from
+        if effective_from:
+            return self._l10n_do_normalize_tax_regime_history(
+                [
+                    {"from": None, "regime": "ordinary"},
+                    {"from": effective_from.isoformat(), "regime": current},
+                ]
+            )
+        return [{"from": None, "regime": current}]
+
+    def _l10n_do_tax_unit_tax_regime_for_date(self, target_date):
+        """Return the effective tax regime on ``target_date`` using effective-dated regime history."""
+        self.ensure_one()
+        history = self._l10n_do_effective_tax_regime_history()
+        if not target_date:
+            return history[-1]["regime"] if history else (self._l10n_do_tax_unit_tax_regime() or "ordinary")
+        target_iso = fields.Date.to_date(target_date).isoformat()
+        resolved = "ordinary"
+        for entry in history:
+            start = entry.get("from")
+            if start is None or start <= target_iso:
+                resolved = entry["regime"]
+            else:
+                break
+        return resolved
+
     def _l10n_do_check_rnc_immutability(self, new_vat):
         """Block changing a Tax-Unit Anchor's RNC once active or used B-series NCF authorizations exist."""
         Authorization = self.env["l10n_do_fiscal.ncf.authorization"].sudo()
@@ -271,9 +367,19 @@ class ResCompany(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        vals_list = [dict(vals) for vals in vals_list]
-        lookups = [self._l10n_do_pop_lookup(vals) for vals in vals_list]
-        companies = super().create(vals_list)
+        cleaned_list = []
+        for vals in vals_list:
+            vals = dict(vals)
+            if "l10n_do_fiscal_tax_regime_history" in vals:
+                raw_history = vals["l10n_do_fiscal_tax_regime_history"]
+                if raw_history:
+                    normalized = self._l10n_do_normalize_tax_regime_history(raw_history)
+                    vals["l10n_do_fiscal_tax_regime_history"] = normalized or False
+                else:
+                    vals["l10n_do_fiscal_tax_regime_history"] = False
+            cleaned_list.append(vals)
+        lookups = [self._l10n_do_pop_lookup(vals) for vals in cleaned_list]
+        companies = super().create(cleaned_list)
         for company, lookup in zip(companies, lookups, strict=True):
             if lookup:
                 company.partner_id.write(lookup)
@@ -283,10 +389,38 @@ class ResCompany(models.Model):
         vals = dict(vals)
         if "vat" in vals:
             self._l10n_do_check_rnc_immutability(vals["vat"])
+        has_explicit_history = "l10n_do_fiscal_tax_regime_history" in vals
+        if has_explicit_history:
+            raw_history = vals["l10n_do_fiscal_tax_regime_history"]
+            if raw_history:
+                normalized = self._l10n_do_normalize_tax_regime_history(raw_history)
+                vals["l10n_do_fiscal_tax_regime_history"] = normalized or False
+            else:
+                vals["l10n_do_fiscal_tax_regime_history"] = False
+
+        should_track_regime = (
+            not has_explicit_history
+            and ("l10n_do_fiscal_tax_regime" in vals or "l10n_do_fiscal_tax_regime_from" in vals)
+        )
+        prior_regime_state = {}
+        if should_track_regime:
+            for company in self:
+                prior_regime_state[company.id] = (
+                    company.partner_id.l10n_do_fiscal_tax_regime or "ordinary",
+                    company.l10n_do_fiscal_tax_regime_from or False,
+                    company._l10n_do_effective_tax_regime_history(),
+                    bool(company.l10n_do_fiscal_tax_regime_history),
+                )
+
         if lookup := self._l10n_do_pop_lookup(vals):
             self.partner_id.write(lookup)
         result = super().write(vals)
-        if {"l10n_do_fiscal_ecf_only_from", "l10n_do_fiscal_tax_regime"}.intersection(vals):
+        if {
+            "l10n_do_fiscal_ecf_only_from",
+            "l10n_do_fiscal_tax_regime",
+            "l10n_do_fiscal_tax_regime_from",
+            "l10n_do_fiscal_tax_regime_history",
+        }.intersection(vals):
             for company in self.filtered(lambda record: record.account_fiscal_country_id.code == "DO"):
                 if company._l10n_do_tax_unit_anchor_id() != company.id:
                     raise UserError(
@@ -297,6 +431,39 @@ class ResCompany(models.Model):
                             anchor=company._l10n_do_tax_unit_anchor_name(),
                         )
                     )
+
+        if should_track_regime:
+            for company in self:
+                old_regime, old_from, old_history, had_stored_history = prior_regime_state[company.id]
+                new_regime = company.partner_id.l10n_do_fiscal_tax_regime or "ordinary"
+                new_from = company.l10n_do_fiscal_tax_regime_from or False
+                if not new_from:
+                    updated = False
+                else:
+                    new_from_iso = new_from.isoformat()
+                    if (
+                        "l10n_do_fiscal_tax_regime" not in vals
+                        and "l10n_do_fiscal_tax_regime_from" in vals
+                        and not had_stored_history
+                        and not old_from
+                    ):
+                        entries = [{"from": None, "regime": "ordinary"}, {"from": new_from_iso, "regime": new_regime}]
+                    else:
+                        entries = [dict(e) for e in old_history]
+                        if (
+                            new_regime == old_regime
+                            and old_from
+                            and new_from != old_from
+                            and entries
+                            and entries[-1]["from"] == old_from.isoformat()
+                            and entries[-1]["regime"] == old_regime
+                        ):
+                            entries.pop()
+                        entries = [e for e in entries if e["from"] is None or e["from"] < new_from_iso]
+                        entries.append({"from": new_from_iso, "regime": new_regime})
+                    normalized = self._l10n_do_normalize_tax_regime_history(entries)
+                    updated = normalized if normalized != [{"from": None, "regime": "ordinary"}] else False
+                super(ResCompany, company).write({"l10n_do_fiscal_tax_regime_history": updated})
         return result
 
     @api.model

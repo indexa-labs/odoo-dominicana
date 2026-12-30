@@ -71,6 +71,23 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"%(count)s refund or negative adjustment row(s) were included and reduced the"
+" totals."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"%(count)s row(s) fall outside %(period)s (%(min_date)s to %(max_date)s, "
+"often Fri-Thu straddling settlement weeks). Excluded retained total outside "
+"%(period)s: %(outside_retained_total)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
 msgid "%(ncf)s: choose a void reason."
 msgstr ""
@@ -1235,6 +1252,48 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"<span class=\"badge text-bg-secondary\" invisible=\"d606_filing_obligation "
+"!= 'not_due'\">Not Due</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"<span class=\"badge text-bg-secondary\" invisible=\"d607_filing_obligation "
+"!= 'not_due'\">Not Due</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"<span class=\"badge text-bg-secondary\" invisible=\"d608_filing_obligation "
+"!= 'not_due'\">Not Due</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"<span class=\"badge text-bg-secondary\" invisible=\"d609_filing_obligation "
+"!= 'not_due'\">Not Due</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"<span class=\"badge text-bg-secondary\" invisible=\"ir17_filing_obligation "
+"!= 'not_due'\">Not Due</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"<span class=\"badge text-bg-secondary\" invisible=\"it1_filing_obligation !="
+" 'not_due'\">Not Due</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
 msgid "<span class=\"fw-bold\">Foreign Payments (609)</span>"
 msgstr ""
 
@@ -1283,9 +1342,33 @@ msgid "A. ITBIS Retenido / ITBIS Percibido"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__csv_file
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__csv_file
+msgid "Acquirer CSV"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_card_retention_wizard__source__acquirer_statement
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__card_retention_source__acquirer_statement
 msgid "Acquirer Statement"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Acquirer card commission"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Acquirer card deposit"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Acquirer: %(acquirer)s | Period: %(period)s"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1349,6 +1432,11 @@ msgid "Amount"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+msgid "Amounts"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:account.report,name:l10n_do_dgii_reports.report_anexo_a
 msgid "Anexo A - Declaración Jurada de ITBIS"
 msgstr ""
@@ -1404,6 +1492,11 @@ msgid "Balance"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__journal_id
+msgid "Bank Journal"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__csmr_bank
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__bank_amount
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
@@ -1427,6 +1520,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/serializers.py:0
 msgid "Bill %(bill)s is missing its 606 purchase category."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__book_commission
+msgid "Book Acquirer Commission"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1455,6 +1553,66 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__buyer_id
 msgid "Buyer ID"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__csv_filename
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__csv_filename
+msgid "CSV File Name"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__csv_preview_summary
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__csv_preview_summary
+msgid "CSV Preview"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV contains ambiguous duplicate header '%(header)s'."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV file contains no data rows."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV file exceeds the maximum allowed row count of %(limit)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV file exceeds the maximum allowed size of %(limit)s bytes."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV file has no header row."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV file is empty."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV is missing a required ITBIS retention column."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "CSV is missing required columns: %(columns)s."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1548,6 +1706,7 @@ msgid "Canadá"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_declaration_file_wizard_form
 msgid "Cancel"
@@ -1571,6 +1730,14 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Cannot post this card deposit on %(date)s because the period is locked "
+"(%(locks)s)."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid ""
 "Cannot set an opening credit carry-forward when a filed prior-period %(fmt)s"
@@ -1582,6 +1749,22 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_607__card_amount
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Card"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__clearing_account_id
+msgid "Card Clearing Account"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Card ITBIS retention (NG 06-2023)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__retention_account_id
+msgid "Card Retention Account (11080301)"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1610,6 +1793,11 @@ msgid "Card Retention Status"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_ledger_amount
+msgid "Card Retention in Ledger (11080301)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Card Retentions (Norma No. 08-04)"
 msgstr ""
@@ -1630,6 +1818,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Card retention must be 0.00 when the source is no card sales."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Card retention must be posted to account 11080301 (got %(code)s)."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1699,6 +1893,29 @@ msgid "Circular dependency in report formula for %s."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Columns '%(first)s' and '%(second)s' cannot map to the same CSV column."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__commission_amount
+msgid "Commission Amount"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__commission_account_id
+msgid "Commission Expense Account"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Commission amount cannot be negative."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model,name:l10n_do_dgii_reports.model_l10n_do_dgii_reports_report_evaluator
 msgid "Community Declarative Tax Return Evaluator"
 msgstr ""
@@ -1711,6 +1928,7 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__company_id
@@ -1723,6 +1941,12 @@ msgid "Concept"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Configure a default account on bank journal %(journal)s first."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
 msgid "Confirm"
 msgstr ""
@@ -1730,6 +1954,7 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+#: code:addons/l10n_do_dgii_reports/wizards/card_retention_wizard.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Confirm Card Retention"
@@ -1872,7 +2097,8 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
 msgid ""
 "Copy the total from «Norma 08-04» in the DGII Oficina Virtual.\n"
-"                    The 2% estimate is a reference only and is never applied automatically to Box 27."
+"                    The 2% estimate is a reference only and is never applied automatically to Box 27.\n"
+"                    CSV preview only prefills these fields; click Confirm after reviewing against the Oficina Virtual."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -1893,6 +2119,12 @@ msgid "Cost"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Could not detect CSV delimiter (expected ',' or ';')."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_609__country_code
 msgid "Country Code"
 msgstr ""
@@ -1908,6 +2140,7 @@ msgid "Create a new draft revision to amend this filed declaration?"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__create_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__create_uid
@@ -1922,6 +2155,7 @@ msgid "Created by"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__create_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__create_date
@@ -1955,6 +2189,7 @@ msgid "Credit Note (E34)"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__currency_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__currency_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__currency_id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_line_606__currency_id
@@ -1992,6 +2227,11 @@ msgid "D606 Due Date"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d606_filing_obligation
+msgid "D606 Filing Obligation"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d606_row_count
 msgid "D606 Row Count"
 msgstr ""
@@ -2014,6 +2254,11 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d607_due_date
 msgid "D607 Due Date"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d607_filing_obligation
+msgid "D607 Filing Obligation"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2042,6 +2287,11 @@ msgid "D608 Due Date"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d608_filing_obligation
+msgid "D608 Filing Obligation"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d608_row_count
 msgid "D608 Row Count"
 msgstr ""
@@ -2064,6 +2314,11 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d609_due_date
 msgid "D609 Due Date"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__d609_filing_obligation
+msgid "D609 Filing Obligation"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2285,8 +2540,23 @@ msgid "Defective printing"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__date
+msgid "Deposit Date"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+msgid "Deposit Details"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_return_line__name
 msgid "Description"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__csv_acquirer_detected
+msgid "Detected Acquirer"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2296,6 +2566,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__display_name
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__display_name
@@ -2384,6 +2655,14 @@ msgid "Editable"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__book_commission
+msgid ""
+"Enable this option only if you do NOT enter the acquirer's monthly "
+"commission invoice as a vendor bill. Leave it disabled when commissions are "
+"recorded via vendor bills to avoid double-booking the expense."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__date_to
 msgid "End Date"
 msgstr ""
@@ -2391,6 +2670,12 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_return_line__engine
 msgid "Engine"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Enter a deposit date."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -2681,6 +2966,14 @@ msgid "Format 609 has %(count)s rows, exceeding the DGII limit of %(limit)s."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Formula-like characters were sanitized in %(count)s reference value(s) "
+"(first at row %(first_row)s: '%(sample)s')."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid "Generate"
 msgstr ""
@@ -2727,6 +3020,17 @@ msgid "Goods Amount"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__gross_amount
+msgid "Gross Card Sales"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Gross card sales must be greater than zero."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__has_blocking_errors
 msgid "Has Blocking Errors"
 msgstr ""
@@ -2748,6 +3052,7 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__id
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__id
@@ -3055,6 +3360,11 @@ msgid "ITBIS Proportionality"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__retained_amount
+msgid "ITBIS Retained (NG 06-2023)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_line_606_list
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_line_607_list
@@ -3109,6 +3419,14 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__message_has_error
 #: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"In-period totals: Gross %(gross)s, Retained %(retained)s, Commission "
+"%(commission)s"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3172,6 +3490,11 @@ msgid "Ir17 Due Date"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__ir17_filing_obligation
+msgid "Ir17 Filing Obligation"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__ir17_row_count
 msgid "Ir17 Row Count"
 msgstr ""
@@ -3199,6 +3522,11 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__it1_due_date
 msgid "It1 Due Date"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__it1_filing_obligation
+msgid "It1 Filing Obligation"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3241,6 +3569,7 @@ msgid "Know-how transfer"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__write_uid
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__write_uid
@@ -3255,6 +3584,7 @@ msgid "Last Updated by"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_retention_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__write_date
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration_file_wizard__write_date
@@ -3494,6 +3824,19 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__net_amount
+msgid "Net Bank Deposit"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Net bank deposit must be positive after subtracting retained ITBIS and "
+"commission."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__activity_date_deadline
 msgid "Next Activity Deadline"
 msgstr ""
@@ -3569,6 +3912,12 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__filing_obligation__not_due
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d606_filing_obligation__not_due
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d607_filing_obligation__not_due
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d608_filing_obligation__not_due
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d609_filing_obligation__not_due
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__ir17_filing_obligation__not_due
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__it1_filing_obligation__not_due
 msgid "Not Required"
 msgstr ""
 
@@ -3638,6 +3987,20 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_line_608__annulment_reason__07
 msgid "Omission of products"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Only accounting managers can record acquirer card deposits."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+msgid ""
+"Only book acquirer commissions here if you do NOT enter the acquirer's "
+"monthly commission invoice as a vendor bill. Otherwise you will double-book "
+"the commission expense."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3769,6 +4132,11 @@ msgid ""
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__tax_regime__ordinary
+msgid "Ordinary regime"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_line_606_list
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_line_607_list
@@ -3809,6 +4177,11 @@ msgid "Other personnel expenses"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__tax_regime__other
+msgid "Other regime"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__account_move__l10n_do_609_service_detail__54
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__res_partner__l10n_do_609_default_service_detail__54
 msgid "Other representation expenses"
@@ -3818,6 +4191,17 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__account_move__l10n_do_609_service_detail__84
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__res_partner__l10n_do_609_default_service_detail__84
 msgid "Other royalties"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__csv_outside_period_retained
+msgid "Outside-Period Retained"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Outside-period retained excluded: %(amount)s"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3902,11 +4286,41 @@ msgid "Personnel expenses"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+msgid "Post Deposit"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__card_retention_ledger_amount
+msgid ""
+"Posted balance on account 11080301 tagged tax.wh.itbis.card.n0623 for this "
+"period. Reconciled against your confirmed Box 27 value."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Posted card retention in account 11080301 (%(ledger)s) differs from "
+"confirmed Box 27 (%(confirmed)s). Reconcile deposit entries against your "
+"DGII Oficina Virtual «Norma 08-04» report."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 msgid ""
 "Posted documents or payments in this period changed after generation.\n"
 "                        <span invisible=\"state != 'ready'\"> Regenerate before filing.</span>\n"
 "                        <span invisible=\"state != 'filed'\"> Create an amendment if a corrected filing is needed.</span>"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+msgid ""
+"Posts a balanced entry on the selected bank journal debiting Net Bank "
+"Deposit, debiting account 11080301 tagged tax.wh.itbis.card.n0623 for "
+"retained ITBIS, optionally debiting commission expense, and crediting the "
+"clearing account for gross sales."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3919,6 +4333,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_line_609_list
 msgid "Presumed Income"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
+msgid "Preview CSV"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -3976,6 +4396,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_form
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_line_606_list
 msgid "Proportionality"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid "Provide a valid calendar year for the RST annual summary."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4063,6 +4489,20 @@ msgid "Receipt Count"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model,name:l10n_do_dgii_reports.model_l10n_do_dgii_reports_card_deposit_wizard
+msgid "Record Acquirer Card Deposit (Norma General 06-2023)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+#: model:ir.actions.act_window,name:l10n_do_dgii_reports.action_card_deposit_wizard
+#: model:ir.ui.menu,name:l10n_do_dgii_reports.menu_dgii_card_deposit
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+msgid "Record Card Deposit"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration_file_wizard__mode__remittance
@@ -4116,7 +4556,20 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__filing_obligation__required
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d606_filing_obligation__required
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d607_filing_obligation__required
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d608_filing_obligation__required
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d609_filing_obligation__required
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__ir17_filing_obligation__required
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__it1_filing_obligation__required
 msgid "Required"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields,help:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__commission_account_id
+msgid ""
+"Required only when Book Acquirer Commission is enabled. Do not double-book "
+"vendor-billed commissions."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4128,6 +4581,12 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__activity_user_id
 msgid "Responsible User"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Retained ITBIS cannot be negative."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4157,8 +4616,62 @@ msgid "Revision"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Row %(row)s: ambiguous number '%(value)s' for '%(field)s'. Include decimal "
+"digits."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Row %(row)s: expected %(expected)s columns, got %(actual)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Row %(row)s: invalid date '%(value)s'."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Row %(row)s: invalid number '%(value)s' for '%(field)s'."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Row %(row)s: missing numeric value for '%(field)s'."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Row %(row)s: missing transaction date."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Row %(row)s: number '%(value)s' for '%(field)s' exceeds %(limit)s integer "
+"digits."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__row_count
 msgid "Rows"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"Rows: %(total)s total (%(inside)s in period, %(outside)s outside, "
+"%(refunds)s refunds)"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4240,6 +4753,37 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Select a bank journal belonging to %(company)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Select a card clearing account."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Select a commission expense account when booking acquirer commission."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_retention_wizard.py:0
+msgid ""
+"Select a declaration with a valid period before previewing a CSV statement."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Select a deposit date before previewing a CSV statement."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Select a valid card retention source."
 msgstr ""
@@ -4248,6 +4792,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/declaration.py:0
 msgid "Select a valid filing month and year."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Select the card retention account (11080301)."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4299,9 +4849,27 @@ msgid "Services Amount"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_card_deposit_wizard__reference
+msgid "Settlement Reference"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_res_partner__l10n_do_show_609_fields
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_res_users__l10n_do_show_609_fields
 msgid "Show Foreign Payment Fields"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__tax_regime__rst
+msgid "Simplified Tax Regime (RST)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_monthly_close_form
+msgid ""
+"Simplified Tax Regime (RST, Ley 30-26): monthly 606, 607, 608, and IT-1 filings are not due.\n"
+"                        IR-17 and 609 remain active when withholdings or foreign payments exist.\n"
+"                        Card ITBIS retention recovery under RST follows DGII Consulta 16-2024 pending Ley 30-26 Art. 25 regulation."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4423,6 +4991,12 @@ msgid "Start Date"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_deposit_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_card_retention_wizard_form
+msgid "Statement CSV Preview (Optional)"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__state
 #: model_terms:ir.ui.view,arch_db:l10n_do_dgii_reports.view_dgii_declaration_search
 msgid "Status"
@@ -4476,6 +5050,12 @@ msgid "Supporting Document"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Switch to company %(company)s before recording this card deposit."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__attachment_id
 msgid "TXT File"
 msgstr ""
@@ -4513,6 +5093,11 @@ msgid "Tax ID Type"
 msgstr ""
 
 #. module: l10n_do_dgii_reports
+#: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_monthly_close__tax_regime
+msgid "Tax Regime"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_bank_statement_line__l10n_do_r9c_treaty
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_account_move__l10n_do_r9c_treaty
 msgid "Tax Treaty"
@@ -4542,6 +5127,38 @@ msgid ""
 "The DGII labels this «Norma No. 08-04» in the Oficina Virtual. It is "
 "currently governed by Norma General 06-2023 (2% of card sales excluding "
 "ITBIS and legal tip)."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "The bank journal's default account must belong to %(company)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid ""
+"The bank, card retention, clearing, and commission accounts must all be "
+"distinct."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "The card retention account must belong to %(company)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "The clearing account must belong to %(company)s."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "The commission expense account must belong to %(company)s."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4643,6 +5260,33 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
+msgid ""
+"Under RST, card ITBIS retention (Norma General 06-2023) is not automatically"
+" recoverable through IT-1 Box 27. Refer to DGII Consulta 16-2024 and await "
+"the implementing regulation for Ley 30-26 Art. 25."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Under the Simplified Tax Regime (RST, Ley 30-26), monthly %(fmt)s filing is "
+"not required."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/models/declaration.py:0
+msgid ""
+"Under the Simplified Tax Regime (RST, Ley 30-26), monthly IT-1 filing is not"
+" required. Card ITBIS retention (Norma General 06-2023) is not automatically"
+" recoverable through IT-1 Box 27 under RST; refer to DGII Consulta 16-2024 "
+"and await the implementing regulation for Ley 30-26 Art. 25."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/report_evaluator.py:0
 msgid "Unknown DGII report definition: %s"
 msgstr ""
@@ -4671,6 +5315,18 @@ msgstr ""
 msgid ""
 "Upgrades supplier withholding certificates from Provisional to official "
 "Carta de Retención."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Upload an acquirer CSV file before previewing."
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Uploaded CSV file is not valid binary content."
 msgstr ""
 
 #. module: l10n_do_dgii_reports
@@ -4753,6 +5409,12 @@ msgstr ""
 
 #. module: l10n_do_dgii_reports
 #. odoo-python
+#: code:addons/l10n_do_dgii_reports/wizards/card_deposit_wizard.py:0
+msgid "Warning: %(message)s"
+msgstr ""
+
+#. module: l10n_do_dgii_reports
+#. odoo-python
 #: code:addons/l10n_do_dgii_reports/models/event_streams.py:0
 msgid ""
 "Withheld ISR of %(amount).2f maps to IR-17 Box %(box)s (%(label)s), which "
@@ -4810,5 +5472,11 @@ msgstr ""
 #. module: l10n_do_dgii_reports
 #: model:ir.model.fields,field_description:l10n_do_dgii_reports.field_l10n_do_dgii_reports_declaration__is_zero_filing
 #: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_declaration__filing_obligation__zero
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d606_filing_obligation__zero
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d607_filing_obligation__zero
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d608_filing_obligation__zero
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__d609_filing_obligation__zero
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__ir17_filing_obligation__zero
+#: model:ir.model.fields.selection,name:l10n_do_dgii_reports.selection__l10n_do_dgii_reports_monthly_close__it1_filing_obligation__zero
 msgid "Zero Filing"
 msgstr ""

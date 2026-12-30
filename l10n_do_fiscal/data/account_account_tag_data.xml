@@ -358,4 +358,11 @@
         <field name="applicability">taxes</field>
         <field name="country_id" ref="base.do"/>
     </record>
+
+    <!-- Card retention credit (Anexo A Box 27, Norma General 06-2023) -->
+    <record id="tag_tax_wh_itbis_card_n0623" model="account.account.tag">
+        <field name="name">tax.wh.itbis.card.n0623</field>
+        <field name="applicability">taxes</field>
+        <field name="country_id" ref="base.do"/>
+    </record>
 </odoo>

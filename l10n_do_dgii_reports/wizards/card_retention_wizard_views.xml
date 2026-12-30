@@ -8,6 +8,17 @@
                 <field name="declaration_id" invisible="1"/>
                 <field name="company_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
+                <field name="csv_filename" invisible="1"/>
+                <group string="Statement CSV Preview (Optional)">
+                    <field name="csv_file" widget="binary" filename="csv_filename"/>
+                    <div colspan="2">
+                        <button name="action_preview_csv"
+                                type="object"
+                                string="Preview CSV"
+                                class="btn-secondary"/>
+                    </div>
+                    <field name="csv_preview_summary" readonly="1" invisible="not csv_preview_summary"/>
+                </group>
                 <group>
                     <field name="estimate_amount" readonly="1"/>
                     <field name="amount"/>
@@ -17,6 +28,7 @@
                 <div class="text-muted small mb-2">
                     Copy the total from «Norma 08-04» in the DGII Oficina Virtual.
                     The 2% estimate is a reference only and is never applied automatically to Box 27.
+                    CSV preview only prefills these fields; click Confirm after reviewing against the Oficina Virtual.
                 </div>
                 <footer>
                     <button name="action_confirm"

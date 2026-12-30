@@ -338,6 +338,7 @@
                             <field name="card_retention_source" readonly="1"/>
                             <field name="card_retention_confirmed_amount" readonly="1"/>
                             <field name="card_retention_estimate_amount" readonly="1"/>
+                            <field name="card_retention_ledger_amount" readonly="1"/>
                         </group>
                         <group>
                             <field name="card_retention_confirmed_by" readonly="1"/>

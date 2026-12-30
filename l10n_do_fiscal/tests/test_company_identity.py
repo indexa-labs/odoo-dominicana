@@ -138,6 +138,10 @@ class CompanyIdentityTests(TransactionCase):
             branch.l10n_do_fiscal_ecf_only_from = date(2027, 6, 1)
         with self.assertRaisesRegex(UserError, "Tax Filing Unit"):
             branch.l10n_do_fiscal_tax_regime = "rst"
+        with self.assertRaisesRegex(UserError, "Tax Filing Unit"):
+            branch.l10n_do_fiscal_tax_regime_from = date(2027, 1, 1)
+        with self.assertRaisesRegex(UserError, "Tax Filing Unit"):
+            branch.l10n_do_fiscal_tax_regime_history = [{"from": "2027-01-01", "regime": "rst"}]
 
         # Recording a contingency via ecf_contingency syncs to l10n_do_fiscal.contingency and unblocks both.
         wizard = self.env["l10n_do_fiscal.ecf.contingency"].create(

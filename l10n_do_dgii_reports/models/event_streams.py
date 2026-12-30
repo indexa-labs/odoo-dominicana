@@ -5,6 +5,8 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from odoo import api, models
 from odoo.addons.l10n_do_fiscal.models.account_tax import DO_ISC_ADDITIONAL_TAX_CODES
@@ -120,7 +122,14 @@ _WH_ISR_PURCHASE_TAGS = frozenset(
     }
 )
 _WH_ITBIS_SALE_TAGS = frozenset({"tax.wh.itbis.sale"})
+_WH_ITBIS_CARD_TAGS = frozenset({"tax.wh.itbis.card.n0623"})
 _WH_ISR_SALE_TAGS = frozenset({"tax.wh.isr.sale"})
+_CARD_RETENTION_ACCOUNT_CODE = "11080301"
+_RST_INCOME_GENERAL_THRESHOLD = Decimal("30000000.00")
+_RST_INCOME_PROFESSIONAL_THRESHOLD = Decimal("15000000.00")
+_RST_PURCHASES_THRESHOLD = Decimal("60000000.00")
+_RST_QUANT_TWO = Decimal("0.01")
+_RST_ZERO = Decimal("0.00")
 
 _WH_ITBIS_BASE_TO_IT1_BOX = {
     "base.wh.itbis.individual": "IT1_39",
@@ -739,6 +748,8 @@ class DgiiEventStreams(models.AbstractModel):
         unmapped = []
         seen_unmapped = set()
         for line in move.line_ids.filtered("tax_line_id"):
+            if self._aml_tag_names(line) & _WH_ITBIS_CARD_TAGS:
+                continue
             bucket = self._classify_tax_line_607(line)
             if bucket == "unmapped":
                 tax = line.tax_line_id
@@ -1067,13 +1078,16 @@ class DgiiEventStreams(models.AbstractModel):
 
         entries = []
         for tid, tax_amt in tax_totals.items():
+            tax_tags = tax_tags_map.get(tid, set())
+            if tax_tags & _WH_ITBIS_CARD_TAGS:
+                continue
             tax = payment.env["account.tax"].browse(tid)
             entries.append(
                 {
                     "tax": tax,
                     "tax_amount": currency.round(tax_amt),
                     "base_amount": currency.round(base_totals.get(tid, 0.0)),
-                    "tax_tags": tax_tags_map.get(tid, set()),
+                    "tax_tags": tax_tags,
                     "base_tags": base_tags_map.get(tid, set()),
                 }
             )
@@ -2210,6 +2224,81 @@ class DgiiEventStreams(models.AbstractModel):
         }
 
     @api.model
+    def card_retention_ledger_total(self, unit_companies, date_from, date_to, use_sudo=False, stream_cache=None):
+        """Sum posted account 11080301 lines tagged ``tax.wh.itbis.card.n0623`` in ``[date_from, date_to]``."""
+        cache_key = None
+        if stream_cache is not None:
+            cache_key = self._stream_cache_key(
+                "card_retention_ledger_total", unit_companies, date_from, date_to, use_sudo
+            )
+            if cache_key in stream_cache:
+                return stream_cache[cache_key]
+        MoveLine = self._model("account.move.line", use_sudo)
+        lines = MoveLine.search(
+            [
+                ("company_id", "in", list(unit_companies.ids)),
+                ("parent_state", "=", "posted"),
+                ("date", ">=", date_from),
+                ("date", "<=", date_to),
+                ("tax_tag_ids.name", "=", "tax.wh.itbis.card.n0623"),
+            ]
+        )
+        total = 0.0
+        for line in lines:
+            if line.account_id.with_company(line.company_id).code == _CARD_RETENTION_ACCOUNT_CODE:
+                total += line.balance
+        currency = unit_companies[:1].currency_id
+        rounded = currency.round(total) if currency else round(total, 2)
+        if cache_key is not None:
+            stream_cache[cache_key] = rounded
+        return rounded
+
+    @api.model
+    def rst_annual_summary(self, unit_companies, year, use_sudo=False, stream_cache=None):
+        """Compute YTD untaxed sales and purchases against post-Ley 30-26 RST statutory ceilings."""
+        if isinstance(year, bool) or not isinstance(year, int) or year < 1900 or year > 9999:
+            raise UserError(self.env._("Provide a valid calendar year for the RST annual summary."))
+        date_from = date(year, 1, 1)
+        date_to = date(year, 12, 31)
+        docs = self.document_stream(unit_companies, date_from, date_to, use_sudo=use_sudo, stream_cache=stream_cache)
+
+        ytd_sales = _RST_ZERO
+        for move in docs["sales_moves"]:
+            sign = Decimal("-1") if move.move_type == "out_refund" else Decimal("1")
+            ytd_sales += sign * Decimal(str(abs(move.amount_untaxed_signed)))
+
+        ytd_purchases = _RST_ZERO
+        for move in docs["purchase_moves"]:
+            sign = Decimal("-1") if move.move_type == "in_refund" else Decimal("1")
+            ytd_purchases += sign * Decimal(str(abs(move.amount_untaxed_signed)))
+
+        sales_q = ytd_sales.quantize(_RST_QUANT_TWO, rounding=ROUND_HALF_UP)
+        if sales_q == _RST_ZERO:
+            sales_q = _RST_ZERO
+        purchases_q = ytd_purchases.quantize(_RST_QUANT_TWO, rounding=ROUND_HALF_UP)
+        if purchases_q == _RST_ZERO:
+            purchases_q = _RST_ZERO
+
+        return {
+            "year": year,
+            "ytd_sales_untaxed": f"{sales_q:.2f}",
+            "ytd_purchases_untaxed": f"{purchases_q:.2f}",
+            "thresholds_ley_30_26": {
+                "income_general": f"{_RST_INCOME_GENERAL_THRESHOLD:.2f}",
+                "income_professional": f"{_RST_INCOME_PROFESSIONAL_THRESHOLD:.2f}",
+                "purchases": f"{_RST_PURCHASES_THRESHOLD:.2f}",
+            },
+            "exceeds_income_professional": sales_q > _RST_INCOME_PROFESSIONAL_THRESHOLD,
+            "exceeds_income_general": sales_q > _RST_INCOME_GENERAL_THRESHOLD,
+            "exceeds_purchases": purchases_q > _RST_PURCHASES_THRESHOLD,
+            "card_retention_note": self.env._(
+                "Under RST, card ITBIS retention (Norma General 06-2023) is not automatically recoverable "
+                "through IT-1 Box 27. Refer to DGII Consulta 16-2024 and await the implementing regulation "
+                "for Ley 30-26 Art. 25."
+            ),
+        }
+
+    @api.model
     def source_fingerprint(
         self,
         unit_companies,
@@ -2250,6 +2339,9 @@ class DgiiEventStreams(models.AbstractModel):
             "to": str(date_to),
             "anchor": anchor_det.id,
         }
+        tax_regime = anchor_det._l10n_do_tax_unit_tax_regime_for_date(date_to)
+        if tax_regime and tax_regime != "ordinary":
+            payload["tax_regime"] = tax_regime
         if declaration_type in ("606", "607", "608", "609"):
             serializer = env_det["l10n_do_dgii_reports.serializer"]
             builder = getattr(serializer, f"build_{declaration_type}")
@@ -2347,6 +2439,11 @@ class DgiiEventStreams(models.AbstractModel):
                 ]
                 if card_retention_state is not None:
                     payload["card_retention"] = list(card_retention_state)
+                ledger_total = streams_det.card_retention_ledger_total(
+                    full_unit, date_from, date_to, use_sudo=True, stream_cache=stream_cache
+                )
+                if not anchor_det.currency_id.is_zero(ledger_total):
+                    payload["card_retention_ledger_amount"] = float_repr(float(ledger_total), 2)
                 payload["warnings"] = sorted(
                     (str(w.get("code", "")), float_repr(float(w.get("guide_diff", 0.0)), 2))
                     for w in eval_res.get("warnings", [])
@@ -2553,8 +2650,9 @@ class DgiiEventStreams(models.AbstractModel):
         total = 0.0
         for iid, info in wh.get("invoice_withholdings", {}).items():
             inv = Move.browse(iid)
-            if self._move_prefix(inv) not in ("B15", "E45"):
-                total += info.get("itbis_withheld", 0.0)
+            if self._move_prefix(inv) in ("B15", "E45"):
+                continue
+            total += info.get("itbis_withheld", 0.0)
         currency = unit_companies[:1].currency_id
         return currency.round(total) if currency else round(total, 2)
 

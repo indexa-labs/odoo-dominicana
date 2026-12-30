@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError, ValidationError
 
 from ..models.declaration import CARD_RETENTION_SOURCES
+from ..tools.acquirer_csv import parse_acquirer_retention_csv
+from .card_deposit_wizard import _decode_uploaded_csv, _translate_csv_error, format_csv_preview
 
 
 class DgiiCardRetentionWizard(models.TransientModel):
@@ -43,6 +46,9 @@ class DgiiCardRetentionWizard(models.TransientModel):
         default="ofv",
     )
     note = fields.Text()
+    csv_file = fields.Binary(string="Acquirer CSV", attachment=False)
+    csv_filename = fields.Char(string="CSV File Name")
+    csv_preview_summary = fields.Text(string="CSV Preview", readonly=True)
 
     @api.model
     def default_get(self, fields_list):
@@ -68,6 +74,37 @@ class DgiiCardRetentionWizard(models.TransientModel):
                 if decl.exists():
                     vals["company_id"] = decl.company_id.id
         return super().create(vals_list)
+
+    def action_preview_csv(self):
+        self.ensure_one()
+        decl = self.declaration_id
+        if not decl or not decl.period_year or not decl.period_month:
+            raise UserError(self.env._("Select a declaration with a valid period before previewing a CSV statement."))
+        period = f"{decl.period_year:04d}-{int(decl.period_month):02d}"
+        try:
+            raw_bytes = _decode_uploaded_csv(self.env, self.csv_file)
+            parsed = parse_acquirer_retention_csv(raw_bytes, period, translate=self.env._)
+        except ValueError as err:
+            raise ValidationError(_translate_csv_error(self.env, err)) from err
+
+        preview = format_csv_preview(self.env, parsed, period)
+        # Prefill for explicit user review only; never confirm Box 27 automatically.
+        self.write(
+            {
+                "amount": float(parsed["in_period_retained_total"]),
+                "source": "acquirer_statement",
+                "note": preview,
+                "csv_preview_summary": preview,
+            }
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Confirm Card Retention"),
+            "res_model": self._name,
+            "res_id": self.id,
+            "view_mode": "form",
+            "target": "new",
+        }
 
     def action_confirm(self):
         self.ensure_one()

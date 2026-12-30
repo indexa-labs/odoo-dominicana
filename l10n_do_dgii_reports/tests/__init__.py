@@ -3,4 +3,5 @@ from . import (
     test_declarations_and_txt,
     test_golden_months,
     test_returns_and_streams,
+    test_scale_and_coverage,
 )

@@ -1797,6 +1797,12 @@ msgid "Draft"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Each tax regime history entry must be a mapping."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_company_form_l10n_do_fiscal_setup
 msgid "Edit Company Details"
 msgstr ""
@@ -1814,6 +1820,13 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_effective_ecf_only_from
 msgid "Effective e-CF only from"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime_history
+msgid ""
+"Effective-dated history of Dominican tax regime transitions for this tax "
+"unit."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2047,6 +2060,13 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ncf_authorization__starting_number
 msgid "First Number to Issue"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime_from
+msgid ""
+"First date on which the selected tax regime applies to monthly obligations "
+"and declarations."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2376,6 +2396,18 @@ msgstr ""
 msgid ""
 "Invalid supplier NCF %(ncf)s. Enter a full 11-character B-series NCF, a "
 "13-character e-CF, or a 19-character legacy NCF dated before May 1, 2018."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Invalid tax regime history date: %(value)s."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Invalid tax regime in history: %(regime)s."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3771,6 +3803,16 @@ msgid "Tax Filing Unit Company"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime_from
+msgid "Tax Regime Effective From"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_tax_regime_history
+msgid "Tax Regime History"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__tax_unit_access_incomplete
 msgid "Tax Unit Access Incomplete"
 msgstr ""
@@ -3778,6 +3820,30 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_is_tax_unit_branch
 msgid "Tax Unit Branch"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Tax regime history can contain at most one baseline entry."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Tax regime history effective dates must be ISO YYYY-MM-DD strings."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Tax regime history effective dates must use strict YYYY-MM-DD format."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/res_company.py:0
+msgid "Tax regime history must be a list of effective-dated entries."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -5191,6 +5257,11 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_isr_treaty_es
 msgid "tax.wh.isr.treaty_es"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:account.account.tag,name:l10n_do_fiscal.tag_tax_wh_itbis_card_n0623
+msgid "tax.wh.itbis.card.n0623"
 msgstr ""
 
 #. module: l10n_do_fiscal

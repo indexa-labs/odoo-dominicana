@@ -75,6 +75,7 @@ PROTECTED_LIFECYCLE_FIELDS = frozenset(
         "card_retention_source",
         "card_retention_confirmed_amount",
         "card_retention_estimate_amount",
+        "card_retention_ledger_amount",
         "card_retention_confirmed_by",
         "card_retention_confirmed_on",
         "card_retention_note",
@@ -203,6 +204,16 @@ class DgiiDeclaration(models.Model):
         help=(
             "Non-binding 2% reference estimate of card sales excluding ITBIS and legal tip. "
             "Never auto-applied to Anexo A Box 27."
+        ),
+    )
+    card_retention_ledger_amount = fields.Monetary(
+        string="Card Retention in Ledger (11080301)",
+        currency_field="currency_id",
+        readonly=True,
+        copy=False,
+        help=(
+            "Posted balance on account 11080301 tagged tax.wh.itbis.card.n0623 for this period. "
+            "Reconciled against your confirmed Box 27 value."
         ),
     )
     card_retention_confirmed_by = fields.Many2one(
@@ -517,6 +528,7 @@ class DgiiDeclaration(models.Model):
                 "card_retention_source",
                 "card_retention_confirmed_amount",
                 "card_retention_estimate_amount",
+                "card_retention_ledger_amount",
                 "card_retention_confirmed_by",
                 "card_retention_confirmed_on",
                 "card_retention_note",
@@ -560,6 +572,7 @@ class DgiiDeclaration(models.Model):
                     "card_retention_source",
                     "card_retention_confirmed_amount",
                     "card_retention_estimate_amount",
+                    "card_retention_ledger_amount",
                     "card_retention_confirmed_by",
                     "card_retention_confirmed_on",
                     "card_retention_note",
@@ -853,6 +866,7 @@ class DgiiDeclaration(models.Model):
         )
         issues = self._convert_stream_issues(wh_stream.get("issues"), f"{self.declaration_type}_wh")
         issues.update(self._prior_period_warnings(unit_companies, prior, use_sudo=has_archived))
+        is_rst = self.company_id._l10n_do_tax_unit_tax_regime_for_date(self.date_to) == "rst"
         extra_vals = {}
         if self.declaration_type == "it1":
             values_by_code = {line["code"]: float(line.get("amount") or 0.0) for line in lines if line.get("code")}
@@ -871,60 +885,96 @@ class DgiiDeclaration(models.Model):
             estimate = float(card_summary.get("estimate_amount") or 0.0)
             tx_count = int(card_summary.get("tx_count") or 0)
             card_gross = float(card_summary.get("card_gross") or 0.0)
-            extra_vals["card_retention_estimate_amount"] = estimate
-            if self.card_retention_status == "unanswered":
-                anexo_27_line = self.env.ref("l10n_do_dgii_reports.anexo_a_27", raise_if_not_found=False)
-                anexo_27_exprs = (
-                    anexo_27_line.expression_ids.filtered(lambda e: e.label == "balance")
-                    if anexo_27_line
-                    else self.env["account.report.expression"]
+            ledger_amount = float(
+                streams.card_retention_ledger_total(
+                    unit_companies, self.date_from, self.date_to, use_sudo=has_archived, stream_cache=cache
                 )
-                if anexo_27_exprs:
-                    legacy_ext = (
-                        self.env["account.report.external.value"]
-                        .sudo()
-                        .search(
-                            [
-                                ("company_id", "=", self.company_id.id),
-                                ("date", "=", self.date_to),
-                                ("target_report_expression_id", "in", anexo_27_exprs.ids),
-                                ("value", "!=", 0.0),
-                            ],
-                            limit=1,
-                        )
-                    )
-                    if legacy_ext:
-                        issues["legacy_box27_external_value"] = {
-                            "level": "warning",
-                            "message": self.env._(
-                                "A legacy manual Box 27 value (%(amount)s) exists for this period and is not applied. "
-                                "Confirm the figure using «Confirm Card Retention».",
-                                amount=self.currency_id.format(legacy_ext.value),
-                            ),
-                        }
-            if card_gross > 0.0 and self.card_retention_status == "unanswered":
-                issues["card_retention_unanswered"] = {
-                    "level": "danger",
+                or 0.0
+            )
+            extra_vals["card_retention_estimate_amount"] = estimate
+            extra_vals["card_retention_ledger_amount"] = ledger_amount
+            if is_rst:
+                issues["rst_monthly_not_due"] = {
+                    "level": "info",
                     "message": self.env._(
-                        "Card sales were recorded this month. Enter the withholding total from «Norma 08-04» "
-                        "in the DGII Oficina Virtual (or confirm RD$ 0.00)."
+                        "Under the Simplified Tax Regime (RST, Ley 30-26), monthly IT-1 filing is not required. "
+                        "Card ITBIS retention (Norma General 06-2023) is not automatically recoverable through "
+                        "IT-1 Box 27 under RST; refer to DGII Consulta 16-2024 and await the implementing "
+                        "regulation for Ley 30-26 Art. 25."
                     ),
                 }
-            elif self.card_retention_status in ("confirmed", "zero_confirmed") and tx_count > 0:
-                confirmed = float(self.card_retention_confirmed_amount or 0.0)
-                threshold = max(tx_count * 1.0, estimate * 0.05)
-                if abs(confirmed - estimate) > threshold:
-                    currency = self.currency_id
-                    issues["card_retention_variance"] = {
-                        "level": "warning",
+            else:
+                if self.card_retention_status == "unanswered":
+                    anexo_27_line = self.env.ref("l10n_do_dgii_reports.anexo_a_27", raise_if_not_found=False)
+                    anexo_27_exprs = (
+                        anexo_27_line.expression_ids.filtered(lambda e: e.label == "balance")
+                        if anexo_27_line
+                        else self.env["account.report.expression"]
+                    )
+                    if anexo_27_exprs:
+                        legacy_ext = (
+                            self.env["account.report.external.value"]
+                            .sudo()
+                            .search(
+                                [
+                                    ("company_id", "=", self.company_id.id),
+                                    ("date", "=", self.date_to),
+                                    ("target_report_expression_id", "in", anexo_27_exprs.ids),
+                                    ("value", "!=", 0.0),
+                                ],
+                                limit=1,
+                            )
+                        )
+                        if legacy_ext:
+                            issues["legacy_box27_external_value"] = {
+                                "level": "warning",
+                                "message": self.env._(
+                                    "A legacy manual Box 27 value (%(amount)s) exists for this period and is not applied. "
+                                    "Confirm the figure using «Confirm Card Retention».",
+                                    amount=self.currency_id.format(legacy_ext.value),
+                                ),
+                            }
+                if card_gross > 0.0 and self.card_retention_status == "unanswered":
+                    issues["card_retention_unanswered"] = {
+                        "level": "danger",
                         "message": self.env._(
-                            "Confirmed card retention (%(confirmed)s) differs from the 2%% reference estimate "
-                            "(%(estimate)s). Verify the figure against your DGII Oficina Virtual «Norma 08-04» "
-                            "report or acquirer statements.",
-                            confirmed=currency.format(confirmed),
-                            estimate=currency.format(estimate),
+                            "Card sales were recorded this month. Enter the withholding total from «Norma 08-04» "
+                            "in the DGII Oficina Virtual (or confirm RD$ 0.00)."
                         ),
                     }
+                elif self.card_retention_status in ("confirmed", "zero_confirmed") and tx_count > 0:
+                    confirmed = float(self.card_retention_confirmed_amount or 0.0)
+                    threshold = max(tx_count * 1.0, estimate * 0.05)
+                    if abs(confirmed - estimate) > threshold:
+                        currency = self.currency_id
+                        issues["card_retention_variance"] = {
+                            "level": "warning",
+                            "message": self.env._(
+                                "Confirmed card retention (%(confirmed)s) differs from the 2%% reference estimate "
+                                "(%(estimate)s). Verify the figure against your DGII Oficina Virtual «Norma 08-04» "
+                                "report or acquirer statements.",
+                                confirmed=currency.format(confirmed),
+                                estimate=currency.format(estimate),
+                            ),
+                        }
+                if self.currency_id.compare_amounts(ledger_amount, 0.0) > 0:
+                    confirmed_val = (
+                        float(self.card_retention_confirmed_amount or 0.0)
+                        if self.card_retention_status in ("confirmed", "zero_confirmed")
+                        else 0.0
+                    )
+                    if not self.currency_id.is_zero(ledger_amount - confirmed_val):
+                        currency = self.currency_id
+                        issues["card_retention_ledger_mismatch"] = {
+                            "level": "warning",
+                            "message": self.env._(
+                                "Posted card retention in account 11080301 (%(ledger)s) differs from confirmed "
+                                "Box 27 (%(confirmed)s). Reconcile deposit entries against your DGII Oficina "
+                                "Virtual «Norma 08-04» report.",
+                                ledger=currency.format(ledger_amount),
+                                confirmed=currency.format(confirmed_val),
+                            ),
+                        }
         elif self.declaration_type == "ir17":
             ir17_issues = streams.ir17_preflight_issues(
                 unit_companies,
@@ -937,11 +987,14 @@ class DgiiDeclaration(models.Model):
             issues.update(self._convert_stream_issues(ir17_issues, "ir17_preflight"))
 
         blocking = self._has_blocking_errors(issues)
+        filing_obligation = (
+            "not_due" if (is_rst and self.declaration_type == "it1") else ("required" if has_nonzero else "zero")
+        )
         vals = {
             **return_update,
             **extra_vals,
             "row_count": len(lines),
-            "filing_obligation": "required" if has_nonzero else "zero",
+            "filing_obligation": filing_obligation,
             "actionable_errors": issues,
             "evaluator_warnings": warnings_text or False,
             "has_box32_warning": has_box32,
@@ -992,10 +1045,23 @@ class DgiiDeclaration(models.Model):
                 result = builder(
                     decl.company_id, decl.date_from, decl.date_to, require_full_access=True, stream_cache=cache
                 )
-                issues = result.get("issues") or {}
+                issues = dict(result.get("issues") or {})
                 summary = result.get("summary") or {}
                 row_count = summary.get("row_count", len(result["rows"]))
-                if row_count == 0:
+                is_rst_not_due = (
+                    decl.company_id._l10n_do_tax_unit_tax_regime_for_date(decl.date_to) == "rst"
+                    and decl.declaration_type in ("606", "607", "608")
+                )
+                filing_obligation = "not_due" if is_rst_not_due else summary.get("filing_obligation", "required")
+                if is_rst_not_due:
+                    issues["rst_monthly_not_due"] = {
+                        "level": "info",
+                        "message": self.env._(
+                            "Under the Simplified Tax Regime (RST, Ley 30-26), monthly %(fmt)s filing is not required.",
+                            fmt=decl.declaration_type.upper(),
+                        ),
+                    }
+                if row_count == 0 or is_rst_not_due:
                     if decl.attachment_id:
                         decl.attachment_id.sudo().unlink()
                     file_vals = {
@@ -1017,7 +1083,7 @@ class DgiiDeclaration(models.Model):
                 vals = {
                     line_field: [Command.clear(), *(Command.create(d) for d in result["row_dicts"])],
                     "row_count": row_count,
-                    "filing_obligation": summary.get("filing_obligation", "required"),
+                    "filing_obligation": filing_obligation,
                     **file_vals,
                     "actionable_errors": issues,
                     "evaluator_warnings": False,
