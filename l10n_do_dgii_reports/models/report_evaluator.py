@@ -190,6 +190,13 @@ class DgiiReportEvaluator(models.AbstractModel):
             unit_companies, date_from, date_to, use_sudo=effective_sudo, stream_cache=stream_cache
         )
         art338_ids = set(docs["art_338_cn_moves"].ids)
+        anexo_quantities = (
+            streams.anexo_a_quantities(
+                unit_companies, date_from, date_to, use_sudo=effective_sudo, stream_cache=stream_cache
+            )
+            if any(self._report_xml_code(sec) == "report_anexo_a" for sec in sections)
+            else {}
+        )
         method_map = self._custom_method_map()
 
         memo = {}  # (report.id, line_code, expr_label) -> float
@@ -345,6 +352,9 @@ class DgiiReportEvaluator(models.AbstractModel):
                     values_by_code[line.code] = amount
                 section_label = line.parent_id.name if line.parent_id else current_section_name
                 display_seq += 10
+                qty = int(anexo_quantities.get(line.code or "", 0))
+                if line.code == "ANEXO_A_10" and qty == 0 and not anchor_company.currency_id.is_zero(amount):
+                    qty = 1
                 lines_out.append(
                     {
                         "sequence": display_seq,
@@ -355,7 +365,8 @@ class DgiiReportEvaluator(models.AbstractModel):
                         "report_line_id": line.id,
                         "expression_id": bal_expr.id,
                         "engine": bal_expr.engine,
-                        "is_editable": bal_expr.engine == "external",
+                        "is_editable": bal_expr.engine == "external" and line.code != "ANEXO_A_27",
+                        "quantity": qty,
                         "amount": amount,
                     }
                 )

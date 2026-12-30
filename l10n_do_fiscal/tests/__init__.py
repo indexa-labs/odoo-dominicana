@@ -3,6 +3,7 @@ from . import (
     test_batch_post,
     test_buyer_documents,
     test_company_identity,
+    test_compliance_guards,
     test_default_payments,
     test_dgii_reports,
     test_exchange_rate,

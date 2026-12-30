@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_card_retention_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.card.retention.wizard.form</field>
+        <field name="model">l10n_do_dgii_reports.card.retention.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Card Retention">
+                <field name="declaration_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="csv_filename" invisible="1"/>
+                <group string="Statement CSV Preview (Optional)">
+                    <field name="csv_file" widget="binary" filename="csv_filename"/>
+                    <div colspan="2">
+                        <button name="action_preview_csv"
+                                type="object"
+                                string="Preview CSV"
+                                class="btn-secondary"/>
+                    </div>
+                    <field name="csv_preview_summary" readonly="1" invisible="not csv_preview_summary"/>
+                </group>
+                <group>
+                    <field name="estimate_amount" readonly="1"/>
+                    <field name="amount"/>
+                    <field name="source"/>
+                    <field name="note"/>
+                </group>
+                <div class="text-muted small mb-2">
+                    Copy the total from «Consultas» › «Retenciones Compañías Adquirencia» in the DGII Oficina Virtual.
+                    The 2% estimate is a reference only and is never applied automatically to Box 27.
+                    CSV preview only prefills these fields; click Confirm after reviewing against the Oficina Virtual.
+                </div>
+                <footer>
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            data-hotkey="q"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

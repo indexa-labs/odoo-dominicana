@@ -25,10 +25,12 @@ _B_DOCUMENT_TYPES = {
 # DGII Norma General 06-2018, articles 6 and 7(c): B-series sequences follow the 2-calendar-year validity limit.
 # B01 and special/self-issued B types require an explicit expiry date; B02 and B04 default to 31 December of
 # authorized_on.year + 1 and fall back to that same 2-calendar-year limit when left blank. Aviso 20-26
-# (23 December 2026) highlights the 1 January 2027 lapse of unused 2025 sequences.
+# (23 December 2026) explicitly names unused 2025 sequences for the 1 January 2027 lapse; this policy
+# conservatively caps authorizations granted in 2025 or earlier unless overridden.
 _B_REQUIRED_EXPIRY_PREFIXES = {"B01", "B11", "B13", "B14", "B15", "B16", "B17"}
 _B_FALLBACK_EXPIRY_PREFIXES = {"B02", "B04"}
 _AVISO_20_26_GRANT_YEAR = 2025
+_AVISO_20_26_CAP_DATE = date(2026, 12, 31)
 _MAX_NCF_SEQUENCE = 99_999_999
 _SEQUENCE_HELP = (
     "As stated in the DGII's response to your request in the Oficina Virtual (Solicitudes > Comprobantes Fiscales)."
@@ -107,6 +109,12 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         compute="_compute_effective_valid_through",
     )
     aviso_20_26_applies = fields.Boolean(compute="_compute_effective_valid_through")
+    aviso_20_26_override = fields.Boolean(
+        string="Aviso 20-26 Override Recorded",
+        readonly=True,
+        copy=False,
+        help="Set when a documented DGII expiry override extends an authorization granted in 2025 or earlier past December 31, 2026.",
+    )
     authority_reference = fields.Char(string="DGII Reference", readonly=True, copy=False)
     evidence_file = fields.Binary(string="DGII Evidence", copy=False)
     state = fields.Selection(
@@ -177,26 +185,47 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             elif authorization.state == "draft":
                 authorization.valid_through = False
 
-    def _l10n_do_fiscal_effective_valid_through(self):
-        """Return the governing expiry date: explicit valid_through, or Dec 31 of authorized_on.year + 1
-        (DGII Norma General 06-2018, article 6)."""
+    def _l10n_do_fiscal_uncapped_valid_through(self):
+        """Return ``(uncapped_expiry, capped_by_aviso)``.
+
+        Aviso 20-26 explicitly names 2025 authorizations; policy conservatively caps ``authorized_on.year <= 2025``
+        at 2026-12-31 unless a documented DGII expiry override is recorded.
+        """
         self.ensure_one()
         if self.valid_through:
-            return self.valid_through
-        if self.document_type_id.doc_code_prefix in _B_FALLBACK_EXPIRY_PREFIXES and self.authorized_on:
-            return date(self.authorized_on.year + 1, 12, 31)
-        return False
+            uncapped = self.valid_through
+        elif self.document_type_id.doc_code_prefix in _B_FALLBACK_EXPIRY_PREFIXES and self.authorized_on:
+            uncapped = date(self.authorized_on.year + 1, 12, 31)
+        else:
+            uncapped = False
+        capped = bool(
+            uncapped
+            and self.authorized_on
+            and self.authorized_on.year <= _AVISO_20_26_GRANT_YEAR
+            and uncapped > _AVISO_20_26_CAP_DATE
+            and not self.aviso_20_26_override
+        )
+        return uncapped, capped
 
-    @api.depends("valid_through", "document_type_id", "authorized_on")
+    def _l10n_do_fiscal_effective_valid_through(self):
+        """Return the governing expiry date: explicit valid_through, or Dec 31 of authorized_on.year + 1
+        (DGII Norma General 06-2018, article 6), capped conservatively at 2026-12-31 for authorizations granted
+        in 2025 or earlier unless a documented DGII expiry override is recorded."""
+        uncapped, capped = self._l10n_do_fiscal_uncapped_valid_through()
+        return _AVISO_20_26_CAP_DATE if capped else uncapped
+
+    @api.depends("valid_through", "document_type_id", "authorized_on", "aviso_20_26_override")
     def _compute_effective_valid_through(self):
         for authorization in self:
-            authorization.effective_valid_through = authorization._l10n_do_fiscal_effective_valid_through()
-            authorization.aviso_20_26_applies = bool(
+            uncapped, capped_by_aviso = authorization._l10n_do_fiscal_uncapped_valid_through()
+            authorization.effective_valid_through = _AVISO_20_26_CAP_DATE if capped_by_aviso else uncapped
+            blank_2025_fallback = bool(
                 not authorization.valid_through
                 and authorization.document_type_id.doc_code_prefix in _B_FALLBACK_EXPIRY_PREFIXES
                 and authorization.authorized_on
                 and authorization.authorized_on.year == _AVISO_20_26_GRANT_YEAR
             )
+            authorization.aviso_20_26_applies = capped_by_aviso or blank_2025_fallback
 
     @api.depends("sequence_start")
     def _compute_starting_number(self):
@@ -539,6 +568,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             raise ValidationError(
                 self.env._("Odoo assigns the authorization's database. You cannot provide this value.")
             )
+        if "default_aviso_20_26_override" in self.env.context:
+            raise ValidationError(self.env._("Use Record DGII Expiry Override to record an Aviso 20-26 override."))
         prepared_values = []
         for vals in vals_list:
             if (
@@ -546,6 +577,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 or "next_number" in vals
                 or "issuer_rnc" in vals
                 or "owner_database_uuid" in vals
+                or "aviso_20_26_override" in vals
             ):
                 raise ValidationError(
                     self.env._(
@@ -576,6 +608,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
                 }
             )
         authorizations = super().create(prepared_values)
+        if any(authorizations.mapped("aviso_20_26_override")):
+            raise ValidationError(self.env._("Use Record DGII Expiry Override to record an Aviso 20-26 override."))
         # The setup dialog saves and activates in one call, so a refused activation leaves no draft behind.
         if self.env.context.get("l10n_do_fiscal_activate_on_create"):
             authorizations.action_activate()
@@ -664,6 +698,8 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             raise ValidationError(
                 self.env._("Odoo assigns the authorization's database. You cannot provide this value.")
             )
+        if "default_aviso_20_26_override" in self.env.context:
+            raise ValidationError(self.env._("Use Record DGII Expiry Override to record an Aviso 20-26 override."))
         for authorization in self:
             authorization._l10n_do_fiscal_check_anchor_write_access()
             if authorization.state != "draft":
@@ -948,6 +984,12 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             "valid_through": new_date,
             "authority_reference": reference,
         }
+        if (
+            self.authorized_on
+            and self.authorized_on.year <= _AVISO_20_26_GRANT_YEAR
+            and new_date > _AVISO_20_26_CAP_DATE
+        ):
+            update_vals["aviso_20_26_override"] = True
         if not self.evidence_file:
             update_vals["evidence_file"] = evidence_file
         self.sudo().with_context(l10n_do_fiscal_expiry_override=True).write(update_vals)
@@ -989,7 +1031,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
         internal_expiry_override = (
             self.env.su
             and self.env.context.get("l10n_do_fiscal_expiry_override")
-            and vals.keys() <= {"valid_through", "authority_reference", "evidence_file"}
+            and vals.keys() <= {"valid_through", "authority_reference", "evidence_file", "aviso_20_26_override"}
             and all(authorization.state == "active" for authorization in self)
         )
         if internal_expiry_override:
@@ -1019,6 +1061,7 @@ class L10nDoFiscalNcfAuthorization(models.Model):
             "company_id",
             "document_type_id",
             "owner_database_uuid",
+            "aviso_20_26_override",
         } & vals.keys():
             raise AccessError(
                 self.env._(

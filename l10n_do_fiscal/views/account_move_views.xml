@@ -21,6 +21,11 @@
                        widget="filterable_selection"
                        invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund']"
                        readonly="state != 'draft' or posted_before"/>
+                <field name="l10n_do_fiscal_show_external_origin_ncf" invisible="1"/>
+                <field name="l10n_do_external_origin_ncf"
+                       invisible="not l10n_do_fiscal_show_external_origin_ncf"
+                       readonly="state == 'cancel'"
+                       placeholder="B0100000001"/>
                 <field name="l10n_do_fiscal_cancellation_type"
                        invisible="country_code != 'DO' or move_type not in ['out_invoice', 'out_refund'] or state != 'cancel' or l10n_do_fiscal_ncf_number_ids or not l10n_latam_document_number"/>
             </xpath>

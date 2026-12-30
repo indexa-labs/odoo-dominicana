@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 import hashlib
+import math
 from datetime import date
 
 from odoo import Command, api, fields, models
@@ -46,6 +47,18 @@ CSMR_MONETARY_KEYS = (
     "other",
 )
 REMITTANCE_ALLOWED_FIELDS = frozenset({"remitted_on", "evidence_file", "evidence_filename"})
+CARD_RETENTION_STATUSES = [
+    ("unanswered", "Unanswered"),
+    ("confirmed", "Confirmed"),
+    ("zero_confirmed", "Confirmed as Zero"),
+]
+CARD_RETENTION_SOURCES = [
+    ("ofv", "DGII Oficina Virtual (Retenciones Compañías Adquirencia)"),
+    ("acquirer_statement", "Acquirer Statement"),
+    ("exempt_certificate", "Exemption Certificate"),
+    ("no_card_sales", "No Card Sales"),
+]
+_VALID_CARD_RETENTION_SOURCES = frozenset(code for code, _label in CARD_RETENTION_SOURCES)
 PROTECTED_LIFECYCLE_FIELDS = frozenset(
     {
         "state",
@@ -58,6 +71,18 @@ PROTECTED_LIFECYCLE_FIELDS = frozenset(
         "revision",
         "prior_declaration_id",
         "superseded_by_id",
+        "card_retention_status",
+        "card_retention_source",
+        "card_retention_confirmed_amount",
+        "card_retention_estimate_amount",
+        "card_retention_ledger_amount",
+        "card_retention_confirmed_by",
+        "card_retention_confirmed_on",
+        "card_retention_note",
+        "opening_credit_carryforward",
+        "opening_credit_note",
+        "opening_credit_set_by",
+        "opening_credit_set_on",
     }
 )
 
@@ -150,6 +175,80 @@ class DgiiDeclaration(models.Model):
     evaluator_warnings = fields.Text(string="Return Warnings", readonly=True, copy=False)
     has_box32_warning = fields.Boolean(string="IT-1 Box 32 Warning", readonly=True, copy=False)
     box32_warning_message = fields.Text(string="Box 32 Verification Note", readonly=True, copy=False)
+
+    card_retention_status = fields.Selection(
+        CARD_RETENTION_STATUSES,
+        required=True,
+        default="unanswered",
+        tracking=True,
+        copy=False,
+    )
+    card_retention_source = fields.Selection(
+        CARD_RETENTION_SOURCES,
+        copy=False,
+    )
+    card_retention_confirmed_amount = fields.Monetary(
+        string="Confirmed Card Retention",
+        currency_field="currency_id",
+        copy=False,
+        help=(
+            "Total reported under «Consultas» › «Retenciones Compañías Adquirencia» in the DGII Oficina Virtual. "
+            "Currently governed by Norma General 06-2023 (2% of card sales excluding ITBIS and legal tip)."
+        ),
+    )
+    card_retention_estimate_amount = fields.Monetary(
+        string="Estimated Card Retention (2% Hint)",
+        currency_field="currency_id",
+        readonly=True,
+        copy=False,
+        help=(
+            "Non-binding 2% reference estimate of card sales excluding ITBIS and legal tip. "
+            "Never auto-applied to Anexo A Box 27."
+        ),
+    )
+    card_retention_ledger_amount = fields.Monetary(
+        string="Card Retention in Ledger (11080301)",
+        currency_field="currency_id",
+        readonly=True,
+        copy=False,
+        help=(
+            "Posted balance on account 11080301 tagged tax.wh.itbis.card.n0623 for this period. "
+            "Reconciled against your confirmed Box 27 value."
+        ),
+    )
+    card_retention_confirmed_by = fields.Many2one(
+        "res.users",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+    )
+    card_retention_confirmed_on = fields.Date(
+        readonly=True,
+        copy=False,
+    )
+    card_retention_note = fields.Text(
+        copy=False,
+    )
+    opening_credit_carryforward = fields.Monetary(
+        string="Opening Credit Carry-Forward",
+        currency_field="currency_id",
+        copy=False,
+        tracking=True,
+    )
+    opening_credit_note = fields.Text(
+        string="Opening Carry-Forward Note",
+        copy=False,
+    )
+    opening_credit_set_by = fields.Many2one(
+        "res.users",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+    )
+    opening_credit_set_on = fields.Date(
+        readonly=True,
+        copy=False,
+    )
 
     dgii_receipt_number = fields.Char(string="DGII Receipt Number", readonly=True, tracking=True, copy=False)
     filed_on = fields.Date(readonly=True, tracking=True, copy=False)
@@ -281,10 +380,73 @@ class DgiiDeclaration(models.Model):
                 return float(line.amount or 0.0)
         return 0.0
 
-    def _safe_source_fingerprint(self, streams, unit_companies, prior=None, use_sudo=True, stream_cache=None):
+    def _card_retention_fingerprint_state(self):
+        self.ensure_one()
+        if self.declaration_type != "it1":
+            return None
+        return (
+            self.card_retention_status or "unanswered",
+            self.card_retention_source or "",
+            float_repr(self.card_retention_confirmed_amount or 0.0, 2),
+        )
+
+    def _opening_credit_fingerprint_state(self):
+        self.ensure_one()
+        if self.declaration_type not in ("it1", "ir17"):
+            return None
+        if (
+            not self.opening_credit_set_on
+            and not self.opening_credit_set_by
+            and not self.opening_credit_note
+            and self.currency_id.is_zero(self.opening_credit_carryforward)
+        ):
+            return None
+        return (
+            float_repr(self.opening_credit_carryforward or 0.0, 2),
+            self.opening_credit_note or "",
+            self.opening_credit_set_by.id or 0,
+            str(self.opening_credit_set_on or ""),
+        )
+
+    def _external_overrides(self, prior=None):
+        self.ensure_one()
+        overrides = {}
+        if self.declaration_type == "it1":
+            if self.card_retention_status in ("confirmed", "zero_confirmed"):
+                overrides["ANEXO_A_27"] = float(self.card_retention_confirmed_amount or 0.0)
+            else:
+                overrides["ANEXO_A_27"] = 0.0
+        if self.declaration_type in ("it1", "ir17"):
+            prior_decl = self._prior_period_declaration() if prior is None else prior
+            has_opening_override = bool(
+                self.opening_credit_set_on
+                or self.opening_credit_set_by
+                or not self.currency_id.is_zero(self.opening_credit_carryforward)
+            )
+            if not prior_decl and has_opening_override:
+                amount = float(self.opening_credit_carryforward or 0.0)
+                if self.declaration_type == "it1":
+                    overrides["IT1_29"] = amount
+                else:
+                    overrides["IR17_32"] = amount
+                    overrides["IR17_25_29"] = amount
+        return overrides
+
+    def _safe_source_fingerprint(
+        self,
+        streams,
+        unit_companies,
+        prior=None,
+        use_sudo=True,
+        stream_cache=None,
+        card_retention_state=None,
+        opening_credit_state=None,
+    ):
         self.ensure_one()
         prior_decl = self._prior_period_declaration() if prior is None else prior
         cf_amount = self._prior_carryforward_amount(prior=prior_decl)
+        cr_state = self._card_retention_fingerprint_state() if card_retention_state is None else card_retention_state
+        oc_state = self._opening_credit_fingerprint_state() if opening_credit_state is None else opening_credit_state
         return streams.source_fingerprint(
             unit_companies,
             self.declaration_type,
@@ -294,6 +456,9 @@ class DgiiDeclaration(models.Model):
             prior_declaration=prior_decl,
             prior_carryforward_amount=cf_amount,
             stream_cache=stream_cache,
+            card_retention_state=cr_state,
+            external_overrides=self._external_overrides(prior=prior_decl),
+            opening_credit_state=oc_state,
         )
 
     def _compute_source_drifted(self):
@@ -347,6 +512,8 @@ class DgiiDeclaration(models.Model):
                 forbidden.append("state")
             if rec.revision != 1:
                 forbidden.append("revision")
+            if rec.card_retention_status != "unanswered":
+                forbidden.append("card_retention_status")
             for field_name in (
                 "filed_on",
                 "dgii_receipt_number",
@@ -356,6 +523,17 @@ class DgiiDeclaration(models.Model):
                 "file_sha256",
                 "prior_declaration_id",
                 "superseded_by_id",
+                "card_retention_source",
+                "card_retention_confirmed_amount",
+                "card_retention_estimate_amount",
+                "card_retention_ledger_amount",
+                "card_retention_confirmed_by",
+                "card_retention_confirmed_on",
+                "card_retention_note",
+                "opening_credit_carryforward",
+                "opening_credit_note",
+                "opening_credit_set_by",
+                "opening_credit_set_on",
             ):
                 if rec[field_name]:
                     forbidden.append(field_name)
@@ -378,6 +556,8 @@ class DgiiDeclaration(models.Model):
                     forbidden.append("state")
                 if vals.get("revision") not in (None, False, 1):
                     forbidden.append("revision")
+                if vals.get("card_retention_status") not in (None, False, "unanswered"):
+                    forbidden.append("card_retention_status")
                 for field_name in (
                     "filed_on",
                     "dgii_receipt_number",
@@ -387,6 +567,17 @@ class DgiiDeclaration(models.Model):
                     "file_sha256",
                     "prior_declaration_id",
                     "superseded_by_id",
+                    "card_retention_source",
+                    "card_retention_confirmed_amount",
+                    "card_retention_estimate_amount",
+                    "card_retention_ledger_amount",
+                    "card_retention_confirmed_by",
+                    "card_retention_confirmed_on",
+                    "card_retention_note",
+                    "opening_credit_carryforward",
+                    "opening_credit_note",
+                    "opening_credit_set_by",
+                    "opening_credit_set_on",
                 ):
                     if vals.get(field_name):
                         forbidden.append(field_name)
@@ -581,7 +772,34 @@ class DgiiDeclaration(models.Model):
             vals[f"csmr_{key}"] = float(consumer_summary.get(key) or 0.0)
         return vals
 
+    def _period_it1_remitted_on(self):
+        self.ensure_one()
+        it1_decl = (
+            self.env["l10n_do_dgii_reports.declaration"]
+            .sudo()
+            .search(
+                [
+                    ("company_id", "=", self.company_id.id),
+                    ("period_code", "=", self.period_code),
+                    ("declaration_type", "=", "it1"),
+                    ("state", "in", ("filed", "amended")),
+                    ("remitted_on", "!=", False),
+                ],
+                order="revision desc, id desc",
+                limit=1,
+            )
+        )
+        return it1_decl.remitted_on if it1_decl else False
+
+    def _pooled_remittance_totals(self, supplier_summaries):
+        items = supplier_summaries or ()
+        pooled_ir17 = round(sum(float(item.get("isr_withheld") or 0.0) for item in items), 2)
+        pooled_itbis = round(sum(float(item.get("itbis_withheld") or 0.0) for item in items), 2)
+        return pooled_ir17, pooled_itbis
+
     def _build_withholding_summary_commands(self, supplier_summaries):
+        itbis_remitted_on = self._period_it1_remitted_on()
+        pooled_ir17, pooled_itbis = self._pooled_remittance_totals(supplier_summaries)
         commands = [Command.clear()]
         for item in supplier_summaries:
             commands.append(
@@ -591,12 +809,17 @@ class DgiiDeclaration(models.Model):
                         "partner_name": item.get("partner_name") or "",
                         "partner_tax_id": item.get("partner_tax_id") or "",
                         "document_count": int(item.get("document_count") or 0),
+                        "document_rows": item.get("document_rows") or [],
                         "base_amount": float(item.get("base_amount") or 0.0),
+                        "total_paid_amount": float(item.get("total_paid_amount") or 0.0),
                         "itbis_base_amount": float(item.get("itbis_base_amount") or 0.0),
                         "isr_base_amount": float(item.get("isr_base_amount") or 0.0),
                         "itbis_withheld": float(item.get("itbis_withheld") or 0.0),
                         "isr_withheld": float(item.get("isr_withheld") or 0.0),
                         "total_withheld": float(item.get("total_withheld") or 0.0),
+                        "itbis_remitted_on": itbis_remitted_on,
+                        "pooled_ir17_total": pooled_ir17,
+                        "pooled_itbis_total": pooled_itbis,
                     }
                 )
             )
@@ -645,6 +868,7 @@ class DgiiDeclaration(models.Model):
             self.date_to,
             prior_declaration=prior,
             use_sudo=has_archived,
+            external_overrides=self._external_overrides(prior=prior),
             stream_cache=cache,
         )
         lines = report_result.get("lines") or []
@@ -659,7 +883,7 @@ class DgiiDeclaration(models.Model):
             for existing in self.return_line_ids:
                 updated = by_code.get(existing.code)
                 if updated is not None:
-                    write_vals = {"amount": updated["amount"]}
+                    write_vals = {"amount": updated["amount"], "quantity": int(updated.get("quantity", 0))}
                     if existing.code == "ANEXO_A_54":
                         write_vals["ratio_value"] = updated["amount"]
                     existing.sudo().with_context(l10n_do_dgii_internal_write=True).write(write_vals)
@@ -671,6 +895,8 @@ class DgiiDeclaration(models.Model):
         )
         issues = self._convert_stream_issues(wh_stream.get("issues"), f"{self.declaration_type}_wh")
         issues.update(self._prior_period_warnings(unit_companies, prior, use_sudo=has_archived))
+        is_rst = self.company_id._l10n_do_tax_unit_tax_regime_for_date(self.date_to) == "rst"
+        extra_vals = {}
         if self.declaration_type == "it1":
             values_by_code = {line["code"]: float(line.get("amount") or 0.0) for line in lines if line.get("code")}
             it1_issues = streams.it1_preflight_issues(
@@ -682,6 +908,104 @@ class DgiiDeclaration(models.Model):
                 stream_cache=cache,
             )
             issues.update(self._convert_stream_issues(it1_issues, "it1_preflight"))
+            card_summary = streams.card_sales_summary(
+                unit_companies, self.date_from, self.date_to, use_sudo=has_archived, stream_cache=cache
+            )
+            estimate = float(card_summary.get("estimate_amount") or 0.0)
+            tx_count = int(card_summary.get("tx_count") or 0)
+            card_gross = float(card_summary.get("card_gross") or 0.0)
+            ledger_amount = float(
+                streams.card_retention_ledger_total(
+                    unit_companies, self.date_from, self.date_to, use_sudo=has_archived, stream_cache=cache
+                )
+                or 0.0
+            )
+            extra_vals["card_retention_estimate_amount"] = estimate
+            extra_vals["card_retention_ledger_amount"] = ledger_amount
+            if is_rst:
+                issues["rst_monthly_not_due"] = {
+                    "level": "info",
+                    "message": self.env._(
+                        "Under the Simplified Tax Regime (RST, Ley 30-26), monthly IT-1 filing is not required. "
+                        "Card ITBIS retention (Norma General 06-2023) is not automatically recoverable through "
+                        "IT-1 Box 27 under RST; refer to DGII Consulta 16-2024 and await the implementing "
+                        "regulation for Ley 30-26 Art. 25."
+                    ),
+                }
+            else:
+                if self.card_retention_status == "unanswered":
+                    anexo_27_line = self.env.ref("l10n_do_dgii_reports.anexo_a_27", raise_if_not_found=False)
+                    anexo_27_exprs = (
+                        anexo_27_line.expression_ids.filtered(lambda e: e.label == "balance")
+                        if anexo_27_line
+                        else self.env["account.report.expression"]
+                    )
+                    if anexo_27_exprs:
+                        legacy_ext = (
+                            self.env["account.report.external.value"]
+                            .sudo()
+                            .search(
+                                [
+                                    ("company_id", "=", self.company_id.id),
+                                    ("date", "=", self.date_to),
+                                    ("target_report_expression_id", "in", anexo_27_exprs.ids),
+                                    ("value", "!=", 0.0),
+                                ],
+                                limit=1,
+                            )
+                        )
+                        if legacy_ext:
+                            issues["legacy_box27_external_value"] = {
+                                "level": "warning",
+                                "message": self.env._(
+                                    "A legacy manual Box 27 value (%(amount)s) exists for this period "
+                                    "and is not applied. Confirm the figure using «Confirm Card Retention».",
+                                    amount=self.currency_id.format(legacy_ext.value),
+                                ),
+                            }
+                if card_gross > 0.0 and self.card_retention_status == "unanswered":
+                    issues["card_retention_unanswered"] = {
+                        "level": "danger",
+                        "message": self.env._(
+                            "Card sales were recorded this month. Enter the withholding total from "
+                            "«Consultas» › «Retenciones Compañías Adquirencia» "
+                            "in the DGII Oficina Virtual (or confirm RD$ 0.00)."
+                        ),
+                    }
+                elif self.card_retention_status in ("confirmed", "zero_confirmed") and tx_count > 0:
+                    confirmed = float(self.card_retention_confirmed_amount or 0.0)
+                    threshold = max(tx_count * 1.0, estimate * 0.05)
+                    if abs(confirmed - estimate) > threshold:
+                        currency = self.currency_id
+                        issues["card_retention_variance"] = {
+                            "level": "warning",
+                            "message": self.env._(
+                                "Confirmed card retention (%(confirmed)s) differs from the 2%% reference estimate "
+                                "(%(estimate)s). Verify the figure against your DGII Oficina Virtual "
+                                "«Consultas» › «Retenciones Compañías Adquirencia» "
+                                "report or acquirer statements.",
+                                confirmed=currency.format(confirmed),
+                                estimate=currency.format(estimate),
+                            ),
+                        }
+                if self.currency_id.compare_amounts(ledger_amount, 0.0) > 0:
+                    confirmed_val = (
+                        float(self.card_retention_confirmed_amount or 0.0)
+                        if self.card_retention_status in ("confirmed", "zero_confirmed")
+                        else 0.0
+                    )
+                    if not self.currency_id.is_zero(ledger_amount - confirmed_val):
+                        currency = self.currency_id
+                        issues["card_retention_ledger_mismatch"] = {
+                            "level": "warning",
+                            "message": self.env._(
+                                "Posted card retention in account 11080301 (%(ledger)s) differs from confirmed "
+                                "Box 27 (%(confirmed)s). Reconcile deposit entries against your DGII Oficina "
+                                "Virtual «Retenciones Compañías Adquirencia» report.",
+                                ledger=currency.format(ledger_amount),
+                                confirmed=currency.format(confirmed_val),
+                            ),
+                        }
         elif self.declaration_type == "ir17":
             ir17_issues = streams.ir17_preflight_issues(
                 unit_companies,
@@ -694,10 +1018,14 @@ class DgiiDeclaration(models.Model):
             issues.update(self._convert_stream_issues(ir17_issues, "ir17_preflight"))
 
         blocking = self._has_blocking_errors(issues)
+        filing_obligation = (
+            "not_due" if (is_rst and self.declaration_type == "it1") else ("required" if has_nonzero else "zero")
+        )
         vals = {
             **return_update,
+            **extra_vals,
             "row_count": len(lines),
-            "filing_obligation": "required" if has_nonzero else "zero",
+            "filing_obligation": filing_obligation,
             "actionable_errors": issues,
             "evaluator_warnings": warnings_text or False,
             "has_box32_warning": has_box32,
@@ -748,10 +1076,22 @@ class DgiiDeclaration(models.Model):
                 result = builder(
                     decl.company_id, decl.date_from, decl.date_to, require_full_access=True, stream_cache=cache
                 )
-                issues = result.get("issues") or {}
+                issues = dict(result.get("issues") or {})
                 summary = result.get("summary") or {}
                 row_count = summary.get("row_count", len(result["rows"]))
-                if decl.declaration_type in ("606", "607") and row_count == 0:
+                is_rst_not_due = decl.company_id._l10n_do_tax_unit_tax_regime_for_date(
+                    decl.date_to
+                ) == "rst" and decl.declaration_type in ("606", "607", "608")
+                filing_obligation = "not_due" if is_rst_not_due else summary.get("filing_obligation", "required")
+                if is_rst_not_due:
+                    issues["rst_monthly_not_due"] = {
+                        "level": "info",
+                        "message": self.env._(
+                            "Under the Simplified Tax Regime (RST, Ley 30-26), monthly %(fmt)s filing is not required.",
+                            fmt=decl.declaration_type.upper(),
+                        ),
+                    }
+                if row_count == 0 or is_rst_not_due:
                     if decl.attachment_id:
                         decl.attachment_id.sudo().unlink()
                     file_vals = {
@@ -773,7 +1113,7 @@ class DgiiDeclaration(models.Model):
                 vals = {
                     line_field: [Command.clear(), *(Command.create(d) for d in result["row_dicts"])],
                     "row_count": row_count,
-                    "filing_obligation": summary.get("filing_obligation", "required"),
+                    "filing_obligation": filing_obligation,
                     **file_vals,
                     "actionable_errors": issues,
                     "evaluator_warnings": False,
@@ -801,9 +1141,11 @@ class DgiiDeclaration(models.Model):
             or not (self.company_id and self.date_from and self.date_to)
         ):
             return
+        prior = self._prior_period_declaration() if self._origin.id else self.browse()
         overrides = {
             line.code: float(line.amount or 0.0) for line in self.return_line_ids if line.is_editable and line.code
         }
+        overrides.update(self._external_overrides(prior=prior))
         if not overrides:
             return
         evaluator = self.env["l10n_do_dgii_reports.report.evaluator"]
@@ -819,7 +1161,6 @@ class DgiiDeclaration(models.Model):
                     "message": str(err),
                 }
             }
-        prior = self._prior_period_declaration() if self._origin.id else self.browse()
         report_result = evaluator.evaluate_report(
             self._report_xmlid(),
             self.company_id,
@@ -838,6 +1179,95 @@ class DgiiDeclaration(models.Model):
         self.has_box32_warning = has_box32
         self.box32_warning_message = box32_text or False
 
+    def action_open_card_retention_wizard(self):
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.declaration_type != "it1":
+            raise UserError(self.env._("Card retention confirmation applies only to IT-1 declarations."))
+        if self.state in ("filed", "amended"):
+            raise UserError(self.env._("Filed or amended declarations cannot be modified."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Confirm Card Retention"),
+            "res_model": "l10n_do_dgii_reports.card.retention.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_declaration_id": self.id,
+                "default_company_id": self.company_id.id,
+            },
+        }
+
+    def action_confirm_card_retention(self, amount, source, note=None):
+        """Confirm card retention credit for Anexo A Box 27 with provenance and re-evaluate the IT-1 declaration."""
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.declaration_type != "it1":
+            raise UserError(self.env._("Card retention confirmation applies only to IT-1 declarations."))
+        if self.state in ("filed", "amended"):
+            raise UserError(self.env._("Filed or amended declarations cannot be modified."))
+        if isinstance(amount, bool):
+            raise ValidationError(self.env._("Enter a valid non-negative card retention amount."))
+        try:
+            numeric_amount = float(amount)
+        except (TypeError, ValueError) as err:
+            raise ValidationError(self.env._("Enter a valid non-negative card retention amount.")) from err
+        if not math.isfinite(numeric_amount) or numeric_amount < 0.0:
+            raise ValidationError(self.env._("Card retention amount must be zero or positive."))
+        if source not in _VALID_CARD_RETENTION_SOURCES:
+            raise ValidationError(self.env._("Select a valid card retention source."))
+        rounded_amount = self.currency_id.round(numeric_amount)
+        is_zero = self.currency_id.is_zero(rounded_amount)
+        if source == "no_card_sales" and not is_zero:
+            raise ValidationError(self.env._("Card retention must be 0.00 when the source is no card sales."))
+
+        new_status = "zero_confirmed" if is_zero else "confirmed"
+        self.sudo().with_context(l10n_do_dgii_internal_write=True).write(
+            {
+                "card_retention_status": new_status,
+                "card_retention_source": source,
+                "card_retention_confirmed_amount": rounded_amount,
+                "card_retention_confirmed_by": self.env.user.id,
+                "card_retention_confirmed_on": fields.Date.context_today(self),
+                "card_retention_note": note or False,
+            }
+        )
+        return self._refresh_return_evaluation()
+
+    def action_set_opening_carryforward(self, amount, note=None):
+        """Record an opening credit carry-forward when no prior filed return exists and re-evaluate."""
+        self.ensure_one()
+        self._check_anchor_write_access()
+        if self.declaration_type not in ("it1", "ir17"):
+            raise UserError(self.env._("Opening credit carry-forward applies only to IT-1 and IR-17 declarations."))
+        if self.state in ("filed", "amended"):
+            raise UserError(self.env._("Filed or amended declarations cannot be modified."))
+        if self._prior_period_declaration():
+            raise UserError(
+                self.env._(
+                    "Cannot set an opening credit carry-forward when a filed prior-period %(fmt)s declaration exists.",
+                    fmt=self.declaration_type.upper(),
+                )
+            )
+        if isinstance(amount, bool):
+            raise ValidationError(self.env._("Enter a valid non-negative opening carry-forward amount."))
+        try:
+            numeric_amount = float(amount)
+        except (TypeError, ValueError) as err:
+            raise ValidationError(self.env._("Enter a valid non-negative opening carry-forward amount.")) from err
+        if not math.isfinite(numeric_amount) or numeric_amount < 0.0:
+            raise ValidationError(self.env._("Opening carry-forward amount must be zero or positive."))
+        rounded_amount = self.currency_id.round(numeric_amount)
+        self.sudo().with_context(l10n_do_dgii_internal_write=True).write(
+            {
+                "opening_credit_carryforward": rounded_amount,
+                "opening_credit_note": note or False,
+                "opening_credit_set_by": self.env.user.id,
+                "opening_credit_set_on": fields.Date.context_today(self),
+            }
+        )
+        return self._refresh_return_evaluation()
+
     def _refresh_return_evaluation(self, stream_cache=None):
         """Re-evaluate IT-1 / IR-17 boxes, checks, certificates, IR-6 CSV, state, and fingerprint in place."""
         cache = {} if stream_cache is None else stream_cache
@@ -852,7 +1282,11 @@ class DgiiDeclaration(models.Model):
             )
             prior = decl._prior_period_declaration()
             vals = decl._build_return_declaration_vals(
-                unit_companies, has_archived, prior, replace_return_lines=False, stream_cache=cache
+                unit_companies,
+                has_archived,
+                prior,
+                replace_return_lines=not bool(decl.return_line_ids),
+                stream_cache=cache,
             )
             decl.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
         return True
@@ -980,6 +1414,20 @@ class DgiiDeclaration(models.Model):
             vals["evidence_file"] = evidence_file
             vals["evidence_filename"] = evidence_filename or self.evidence_filename or False
         self.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
+        if self.declaration_type == "it1":
+            ir17_summaries = (
+                self.env["l10n_do_dgii_reports.withholding_summary"]
+                .sudo()
+                .search(
+                    [
+                        ("company_id", "=", self.company_id.id),
+                        ("declaration_id.period_code", "=", self.period_code),
+                        ("declaration_id.declaration_type", "=", "ir17"),
+                    ]
+                )
+            )
+            if ir17_summaries:
+                ir17_summaries.with_context(l10n_do_dgii_internal_write=True).write({"itbis_remitted_on": remit_date})
         return True
 
     def action_create_amendment(self):
@@ -990,21 +1438,41 @@ class DgiiDeclaration(models.Model):
             raise UserError(self.env._("Only filed declarations can be amended."))
         if self.superseded_by_id:
             raise UserError(self.env._("This declaration has already been superseded by a newer revision."))
-        new_decl = (
-            self.sudo()
-            .with_context(l10n_do_dgii_internal_write=True)
-            .create(
+        create_vals = {
+            "company_id": self.company_id.id,
+            "period_year": self.period_year,
+            "period_month": self.period_month,
+            "declaration_type": self.declaration_type,
+            "revision": (self.revision or 1) + 1,
+            "prior_declaration_id": self.id,
+            "state": "draft",
+        }
+        if self.declaration_type == "it1" and self.card_retention_status in ("confirmed", "zero_confirmed"):
+            create_vals.update(
                 {
-                    "company_id": self.company_id.id,
-                    "period_year": self.period_year,
-                    "period_month": self.period_month,
-                    "declaration_type": self.declaration_type,
-                    "revision": (self.revision or 1) + 1,
-                    "prior_declaration_id": self.id,
-                    "state": "draft",
+                    "card_retention_status": self.card_retention_status,
+                    "card_retention_source": self.card_retention_source,
+                    "card_retention_confirmed_amount": self.card_retention_confirmed_amount,
+                    "card_retention_confirmed_by": self.card_retention_confirmed_by.id,
+                    "card_retention_confirmed_on": self.card_retention_confirmed_on,
+                    "card_retention_note": self.card_retention_note,
                 }
             )
-        )
+        if self.declaration_type in ("it1", "ir17") and (
+            not self.currency_id.is_zero(self.opening_credit_carryforward)
+            or self.opening_credit_note
+            or self.opening_credit_set_by
+            or self.opening_credit_set_on
+        ):
+            create_vals.update(
+                {
+                    "opening_credit_carryforward": self.opening_credit_carryforward,
+                    "opening_credit_note": self.opening_credit_note,
+                    "opening_credit_set_by": self.opening_credit_set_by.id,
+                    "opening_credit_set_on": self.opening_credit_set_on,
+                }
+            )
+        new_decl = self.sudo().with_context(l10n_do_dgii_internal_write=True).create(create_vals)
         self.sudo().with_context(l10n_do_dgii_internal_write=True).write(
             {
                 "state": "amended",

@@ -17,12 +17,25 @@
                     <field name="period_code" invisible="1"/>
                     <field name="date_from" invisible="1"/>
                     <field name="date_to" invisible="1"/>
+                    <field name="tax_regime" invisible="1"/>
                     <field name="ir17_declaration_id" invisible="1"/>
                     <field name="d606_declaration_id" invisible="1"/>
                     <field name="d607_declaration_id" invisible="1"/>
                     <field name="d608_declaration_id" invisible="1"/>
                     <field name="d609_declaration_id" invisible="1"/>
                     <field name="it1_declaration_id" invisible="1"/>
+                    <field name="ir17_filing_obligation" invisible="1"/>
+                    <field name="d606_filing_obligation" invisible="1"/>
+                    <field name="d607_filing_obligation" invisible="1"/>
+                    <field name="d608_filing_obligation" invisible="1"/>
+                    <field name="d609_filing_obligation" invisible="1"/>
+                    <field name="it1_filing_obligation" invisible="1"/>
+
+                    <div class="alert alert-info" role="alert" invisible="tax_regime != 'rst'">
+                        Simplified Tax Regime (RST, Ley 30-26): monthly 606, 607, 608, and IT-1 filings are not due.
+                        IR-17 and 609 remain active when withholdings or foreign payments exist.
+                        Card ITBIS retention recovery under RST follows DGII Consulta 16-2024 pending Ley 30-26 Art. 25 regulation.
+                    </div>
 
                     <group>
                         <group>
@@ -46,6 +59,7 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <field name="ir17_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <span class="badge text-bg-secondary" invisible="ir17_filing_obligation != 'not_due'">Not Due</span>
                                 <field name="ir17_state"
                                        widget="badge"
                                        decoration-success="ir17_state == 'filed'"
@@ -67,6 +81,7 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <field name="d606_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <span class="badge text-bg-secondary" invisible="d606_filing_obligation != 'not_due'">Not Due</span>
                                 <field name="d606_state"
                                        widget="badge"
                                        decoration-success="d606_state == 'filed'"
@@ -87,6 +102,7 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <field name="d607_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <span class="badge text-bg-secondary" invisible="d607_filing_obligation != 'not_due'">Not Due</span>
                                 <field name="d607_state"
                                        widget="badge"
                                        decoration-success="d607_state == 'filed'"
@@ -107,6 +123,7 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <field name="d608_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <span class="badge text-bg-secondary" invisible="d608_filing_obligation != 'not_due'">Not Due</span>
                                 <field name="d608_state"
                                        widget="badge"
                                        decoration-success="d608_state == 'filed'"
@@ -127,6 +144,7 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <field name="d609_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <span class="badge text-bg-secondary" invisible="d609_filing_obligation != 'not_due'">Not Due</span>
                                 <field name="d609_state"
                                        widget="badge"
                                        decoration-success="d609_state == 'filed'"
@@ -148,6 +166,7 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <field name="it1_count_label" class="text-muted small fw-semibold" readonly="1"/>
+                                <span class="badge text-bg-secondary" invisible="it1_filing_obligation != 'not_due'">Not Due</span>
                                 <field name="it1_state"
                                        widget="badge"
                                        decoration-success="it1_state == 'filed'"

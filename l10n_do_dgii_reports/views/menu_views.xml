@@ -20,4 +20,11 @@
               parent="l10n_do_fiscal.menu_l10n_do_fiscal_reports"
               groups="account.group_account_manager"
               sequence="20"/>
+
+    <menuitem id="menu_dgii_card_deposit"
+              name="Record Card Deposit"
+              action="action_card_deposit_wizard"
+              parent="l10n_do_fiscal.menu_l10n_do_fiscal_reports"
+              groups="account.group_account_manager"
+              sequence="30"/>
 </odoo>

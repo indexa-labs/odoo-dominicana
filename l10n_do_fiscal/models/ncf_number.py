@@ -283,6 +283,31 @@ class L10nDoFiscalNcfNumber(models.Model):
                 )
             )
 
+    def _l10n_do_fiscal_check_contingency_before_annul(self):
+        for number in self:
+            move = number.move_id.sudo()
+            if not move:
+                continue
+            if move.l10n_do_contingency_replacement_state == "accepted":
+                raise UserError(
+                    self.env._(
+                        "Cannot void %(ncf)s because its code-4 replacement e-CF has already been accepted.",
+                        ncf=number.fiscal_number,
+                    )
+                )
+            replacement = move.l10n_do_contingency_replacement_ecf_id
+            if (
+                replacement
+                and replacement.state == "posted"
+                and replacement._l10n_do_dgii_report_eligibility()[0] in ("include", "unresolved")
+            ):
+                raise UserError(
+                    self.env._(
+                        "Cannot void %(ncf)s while its code-4 replacement e-CF is in flight or accepted.",
+                        ncf=number.fiscal_number,
+                    )
+                )
+
     def _l10n_do_fiscal_annul(self, annulled_on, annulment_reason, void_move=None):
         """Transition assigned B-series NCF numbers to voided for Format 608."""
         company = self[:1].company_id if self else None
@@ -290,6 +315,7 @@ class L10nDoFiscalNcfNumber(models.Model):
         if not self:
             return self
         self.check_access("read")
+        self._l10n_do_fiscal_check_contingency_before_annul()
         counts_by_company = defaultdict(int)
         for number in self:
             if number.state != "assigned":
@@ -324,6 +350,7 @@ class L10nDoFiscalNcfNumber(models.Model):
         if void_move:
             vals["void_move_id"] = void_move.id
         self.sudo().with_context(l10n_do_fiscal_internal_annul=True).write(vals)
+        self.env["l10n_do_fiscal.contingency"].invalidate_model(["pending_replacement_count"], flush=False)
         return self
 
     @api.model

@@ -76,6 +76,7 @@ class PosOrder(models.Model):
     @api.depends(
         "account_move.state",
         "account_move.reversed_entry_id",
+        "amount_total",
         "l10n_do_pos_fiscal_family",
         "l10n_do_pos_fiscal_number",
     )
@@ -83,9 +84,14 @@ class PosOrder(models.Model):
         for order in self:
             invoice = order.account_move
             order.l10n_do_pos_modified_ncf = invoice and invoice._l10n_do_fiscal_modified_ncf() or False
+            is_zero_b = (
+                order.l10n_do_pos_fiscal_family == "b"
+                and order.currency_id
+                and order.currency_id.is_zero(order.amount_total)
+            )
             order.l10n_do_pos_fiscal_status_message = (
                 False
-                if order.l10n_do_pos_fiscal_number or order.l10n_do_pos_fiscal_family != "b"
+                if order.l10n_do_pos_fiscal_number or order.l10n_do_pos_fiscal_family != "b" or is_zero_b
                 else self.env._("This sale has no B-series NCF yet, so this receipt is not valid as an invoice.")
             )
 

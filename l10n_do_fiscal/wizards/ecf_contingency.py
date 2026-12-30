@@ -146,7 +146,7 @@ class EcfContingency(models.TransientModel):
                     }
                 )
         elif active:
-            active.write({"state": "closed"})
+            active.action_close()
         # A form button reloads its form when this window closes; an invoice's alert or refusal does not.
         if self.env.context.get("l10n_do_fiscal_reload_on_save"):
             return {"type": "ir.actions.client", "tag": "soft_reload"}

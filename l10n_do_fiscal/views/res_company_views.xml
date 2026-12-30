@@ -16,6 +16,9 @@
                 <field name="l10n_do_fiscal_tax_regime" widget="badges_selection"
                        readonly="l10n_do_is_tax_unit_branch"
                        invisible="country_code != 'DO' or l10n_do_is_tax_unit_branch"/>
+                <field name="l10n_do_fiscal_tax_regime_from"
+                       readonly="l10n_do_is_tax_unit_branch"
+                       invisible="country_code != 'DO' or l10n_do_is_tax_unit_branch"/>
                 <div class="alert alert-info mb-2" role="status" name="l10n_do_dgii_payment_regime_hint"
                      invisible="not l10n_do_dgii_payment_regime_differs">
                     The taxpayer directory lists the payment regime as

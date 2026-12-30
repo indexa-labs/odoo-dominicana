@@ -226,6 +226,7 @@ class DgiiDeclarationReturnLine(models.Model):
     expression_id = fields.Many2one("account.report.expression", ondelete="set null")
     engine = fields.Char()
     is_editable = fields.Boolean(string="Editable")
+    quantity = fields.Integer()
     amount = fields.Monetary(currency_field="currency_id")
     ratio_value = fields.Float(digits=(16, 6))
     copy_amount = fields.Char(string="Copy Value", compute="_compute_copy_amount")
@@ -286,6 +287,8 @@ class DgiiDeclarationReturnLine(models.Model):
                 raise UserError(self.env._("Filed or amended declarations cannot be modified."))
             if set(vals) - {"amount"}:
                 raise UserError(self.env._("Only manual adjustment box amounts can be edited inline."))
+            if "amount" in vals and line.code == "ANEXO_A_27":
+                raise UserError(self.env._("Use card retention confirmation to update Anexo A Box 27."))
             if "amount" in vals and not line.is_editable:
                 raise UserError(self.env._("Only manual adjustment boxes can be edited inline."))
         result = super().write(vals)
@@ -340,13 +343,19 @@ class DgiiDeclarationWithholdingSummary(models.Model):
     partner_address = fields.Char(string="Legal Domicile", compute="_compute_partner_address")
     has_partner_address = fields.Boolean(compute="_compute_partner_address")
     document_count = fields.Integer(string="Documents")
+    document_rows = fields.Json(string="Document Breakdown", readonly=True)
     base_amount = fields.Monetary(string="Taxable Base", currency_field="currency_id")
+    total_paid_amount = fields.Monetary(string="Total Paid", currency_field="currency_id")
     itbis_base_amount = fields.Monetary(string="ITBIS Withholding Base", currency_field="currency_id")
     isr_base_amount = fields.Monetary(string="ISR Withholding Base", currency_field="currency_id")
     itbis_withheld = fields.Monetary(string="ITBIS Withheld", currency_field="currency_id")
     isr_withheld = fields.Monetary(string="ISR Withheld", currency_field="currency_id")
     total_withheld = fields.Monetary(currency_field="currency_id")
     remitted_on = fields.Date(related="declaration_id.remitted_on")
+    itbis_remitted_on = fields.Date(string="ITBIS Paid to DGII On")
+    pooled_ir17_total = fields.Monetary(string="Pooled IR-17 Remittance", currency_field="currency_id")
+    pooled_itbis_total = fields.Monetary(string="Pooled IT-1 Withholding Remittance", currency_field="currency_id")
+    provisional_reasons = fields.Char(compute="_compute_is_provisional")
     is_provisional = fields.Boolean(string="Provisional", compute="_compute_is_provisional")
     certificate_state = fields.Selection(
         [("provisional", "Provisional"), ("official", "Official")],
@@ -376,9 +385,39 @@ class DgiiDeclarationWithholdingSummary(models.Model):
                 (partner.street or "").strip() or (partner.street2 or "").strip() or (partner.city or "").strip()
             )
 
-    @api.depends("remitted_on")
+    @api.depends("remitted_on", "itbis_remitted_on", "itbis_withheld", "isr_withheld", "has_partner_address")
     def _compute_is_provisional(self):
         for summary in self:
-            provisional = not bool(summary.remitted_on)
+            currency = summary.currency_id or summary.company_id.currency_id
+            has_isr = (
+                bool(currency.compare_amounts(summary.isr_withheld or 0.0, 0.0) > 0)
+                if currency
+                else bool(summary.isr_withheld)
+            )
+            has_itbis = (
+                bool(currency.compare_amounts(summary.itbis_withheld or 0.0, 0.0) > 0)
+                if currency
+                else bool(summary.itbis_withheld)
+            )
+            reasons = []
+            if not summary.has_partner_address:
+                reasons.append(self.env._("Missing supplier legal domicile"))
+            if has_isr and not summary.remitted_on:
+                reasons.append(self.env._("IR-17 payment date not recorded"))
+            if has_itbis and not summary.itbis_remitted_on:
+                reasons.append(self.env._("IT-1 payment date not recorded"))
+            if not has_isr and not has_itbis and not summary.remitted_on:
+                reasons.append(self.env._("DGII payment date not recorded"))
+            provisional = bool(reasons)
+            summary.provisional_reasons = "; ".join(reasons) if reasons else False
             summary.is_provisional = provisional
             summary.certificate_state = "provisional" if provisional else "official"
+
+    def _has_recorded_paid_amounts(self):
+        self.ensure_one()
+        return any("paid_amount" in row and row.get("paid_amount") is not None for row in (self.document_rows or ()))
+
+    def _get_certificate_document_rows(self):
+        self.ensure_one()
+        rows = self.document_rows or []
+        return sorted(rows, key=lambda row: (row.get("payment_date") or "", row.get("ncf") or ""))

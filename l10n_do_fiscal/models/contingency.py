@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Domain
 
 CONTINGENCY_TYPES = [
     ("offline_ecf_72h", "72-Hour Offline e-CF"),
@@ -95,14 +96,28 @@ class L10nDoFiscalContingency(models.Model):
     def _l10n_do_fiscal_contingency_moves_domain(self):
         self.ensure_one()
         unit_company_ids = self.company_id._l10n_do_tax_unit_company_ids()
-        return [
-            ("company_id", "in", unit_company_ids),
-            ("state", "=", "posted"),
-            ("move_type", "in", ("out_invoice", "out_refund")),
-            ("invoice_date", ">=", self.date_start),
-            ("invoice_date", "<=", self.date_end),
-            ("l10n_do_fiscal_ncf_number_ids.state", "=", "assigned"),
-        ]
+        base = Domain(
+            [
+                ("company_id", "in", unit_company_ids),
+                ("state", "=", "posted"),
+                ("move_type", "in", ("out_invoice", "out_refund")),
+                ("l10n_latam_document_type_id.doc_code_prefix", "=like", "B%"),
+            ]
+        )
+        # Annulled B-series numbers go to Format 608 and do not require code-4 replacement.
+        not_annulled = Domain("l10n_do_fiscal_ncf_number_ids", "=", False) | Domain(
+            "l10n_do_fiscal_ncf_number_ids.state", "=", "assigned"
+        )
+        linked = Domain("l10n_do_contingency_id", "=", self.id) & not_annulled
+        legacy_window = Domain(
+            [
+                ("l10n_do_contingency_id", "=", False),
+                ("invoice_date", ">=", self.date_start),
+                ("invoice_date", "<=", self.date_end),
+                ("l10n_do_fiscal_ncf_number_ids.state", "=", "assigned"),
+            ]
+        )
+        return list(base & (linked | legacy_window))
 
     @api.depends_context("allowed_company_ids")
     def _compute_tax_unit_access_incomplete(self):
@@ -111,13 +126,25 @@ class L10nDoFiscalContingency(models.Model):
             unit_ids = set(record.company_id._l10n_do_tax_unit_company_ids(include_archived=False))
             record.tax_unit_access_incomplete = bool(unit_ids - allowed_ids)
 
+    def _l10n_do_fiscal_pending_replacement_moves(self):
+        self.ensure_one()
+        if self.contingency_type != "b_series_15d" or not self.date_start or not self.date_end:
+            return self.env["account.move"]
+        candidates = self.env["account.move"].search(self._l10n_do_fiscal_contingency_moves_domain())
+        return candidates.filtered(
+            lambda move: (
+                not (
+                    move.l10n_do_contingency_replacement_state == "accepted"
+                    and (rep := move.l10n_do_contingency_replacement_ecf_id)
+                    and rep.state == "posted"
+                    and rep._l10n_do_dgii_report_eligibility()[0] == "include"
+                )
+            )
+        )
+
     def _compute_pending_replacement_count(self):
-        Move = self.env["account.move"]
         for record in self:
-            if record.contingency_type == "b_series_15d" and record.date_start and record.date_end:
-                record.pending_replacement_count = Move.search_count(record._l10n_do_fiscal_contingency_moves_domain())
-            else:
-                record.pending_replacement_count = 0
+            record.pending_replacement_count = len(record._l10n_do_fiscal_pending_replacement_moves())
 
     @api.depends("contingency_type", "date_start", "authority_reference")
     def _compute_display_name(self):
@@ -139,10 +166,20 @@ class L10nDoFiscalContingency(models.Model):
         return super().create(prepared)
 
     def write(self, vals):
+        Move = self.env["account.move"].sudo()
         if "company_id" in vals and vals["company_id"]:
             anchor_id = self.env["res.company"].browse(vals["company_id"])._l10n_do_tax_unit_anchor_id()
             if not self.env.su and anchor_id not in self.env.companies.ids:
                 raise AccessError(self.env._("You do not have access to the tax-unit anchor company."))
+            for record in self:
+                if record.company_id.id != anchor_id and Move.search_count(
+                    [("l10n_do_contingency_id", "=", record.id)], limit=1
+                ):
+                    raise UserError(
+                        self.env._(
+                            "Cannot change this contingency's tax filing unit because fiscal documents are already linked to it."
+                        )
+                    )
             vals = {**vals, "company_id": anchor_id}
         check_dates = "date_start" in vals or "date_end" in vals
         check_type = "contingency_type" in vals
@@ -162,14 +199,17 @@ class L10nDoFiscalContingency(models.Model):
                 if (
                     old_type == "b_series_15d"
                     and record.contingency_type != "b_series_15d"
-                    and NcfNumber.search_count(
-                        [
-                            ("company_id", "in", unit_ids),
-                            ("state", "in", ("assigned", "annulled")),
-                            ("move_id.invoice_date", ">=", old_start),
-                            ("move_id.invoice_date", "<=", old_end),
-                        ],
-                        limit=1,
+                    and (
+                        Move.search_count([("l10n_do_contingency_id", "=", record.id)], limit=1)
+                        or NcfNumber.search_count(
+                            [
+                                ("company_id", "in", unit_ids),
+                                ("state", "in", ("assigned", "annulled")),
+                                ("move_id.invoice_date", ">=", old_start),
+                                ("move_id.invoice_date", "<=", old_end),
+                            ],
+                            limit=1,
+                        )
                     )
                 ):
                     raise UserError(
@@ -237,17 +277,75 @@ class L10nDoFiscalContingency(models.Model):
                 raise ValidationError(
                     self.env._("A B-series contingency cannot exceed 15 calendar days (Decreto 587-24).")
                 )
+            if (
+                record.contingency_type == "offline_ecf_72h"
+                and record.date_start
+                and record.date_end
+                and (record.date_end - record.date_start).days >= 3
+            ):
+                raise ValidationError(self.env._("A 72-hour offline e-CF contingency cannot exceed 3 calendar days."))
 
-    def action_close(self):
+    def _l10n_do_fiscal_last_issued_date(self):
+        self.ensure_one()
+        if not self.date_start or not self.date_end:
+            return False
+        unit_ids = self.company_id._l10n_do_tax_unit_company_ids()
+        latest = (
+            self.env["account.move"]
+            .sudo()
+            .search(
+                [
+                    ("company_id", "in", unit_ids),
+                    ("l10n_do_fiscal_ncf_number_ids.state", "in", ("assigned", "annulled")),
+                    ("invoice_date", ">=", self.date_start),
+                    ("invoice_date", "<=", self.date_end),
+                ],
+                order="invoice_date desc, id desc",
+                limit=1,
+            )
+        )
+        return latest.invoice_date or False
+
+    def action_close(self, exit_date=None):
         if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
             raise AccessError(self.env._("Only accounting managers can close a contingency."))
-        self.write({"state": "closed"})
+        if exit_date is not None and exit_date is not False:
+            parsed_exit = fields.Date.to_date(exit_date)
+            if not parsed_exit:
+                raise ValidationError(self.env._("Enter a valid contingency exit date."))
+            for record in self:
+                if parsed_exit > record.company_id._l10n_do_fiscal_today():
+                    raise ValidationError(self.env._("The contingency exit date cannot be in the future."))
+                record.write({"state": "closed", "date_end": parsed_exit})
+            return True
+        for record in self:
+            if record.state == "closed":
+                continue
+            today = record.company_id._l10n_do_fiscal_today()
+            target_end = max(today, record.date_start) if record.date_start else today
+            if record.contingency_type == "b_series_15d" and record.date_start:
+                max_end = record.date_start + timedelta(days=_B_SERIES_MAX_DAYS - 1)
+                if record.date_end:
+                    max_end = min(max_end, record.date_end)
+                target_end = min(target_end, max_end)
+                if last_issued := record._l10n_do_fiscal_last_issued_date():
+                    target_end = min(max(target_end, last_issued), max_end)
+            elif record.contingency_type == "offline_ecf_72h" and record.date_start:
+                max_end = record.date_start + timedelta(days=2)
+                if record.date_end:
+                    max_end = min(max_end, record.date_end)
+                target_end = min(target_end, max_end)
+            record.write({"state": "closed", "date_end": target_end} if record.date_start else {"state": "closed"})
         return True
 
     def action_reopen(self):
         if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
             raise AccessError(self.env._("Only accounting managers can reopen a contingency."))
-        self.write({"state": "active"})
+        for record in self:
+            vals = {"state": "active"}
+            if record.contingency_type == "b_series_15d" and record.date_start:
+                vals["date_end"] = record.date_start + timedelta(days=_B_SERIES_MAX_DAYS - 1)
+            record.write(vals)
         return True
 
     def action_view_pending_replacements(self):
@@ -257,6 +355,6 @@ class L10nDoFiscalContingency(models.Model):
             "name": self.env._("Contingency B-Series Invoices"),
             "res_model": "account.move",
             "view_mode": "list,form",
-            "domain": self._l10n_do_fiscal_contingency_moves_domain(),
+            "domain": [("id", "in", self._l10n_do_fiscal_pending_replacement_moves().ids)],
             "context": {"create": False},
         }

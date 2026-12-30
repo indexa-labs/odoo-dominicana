@@ -56,8 +56,8 @@
                     <field name="document_prefix" invisible="1"/>
                     <field name="aviso_20_26_applies" invisible="1"/>
                     <div class="alert alert-warning" role="alert" invisible="not aviso_20_26_applies">
-                        Unused 2025 Factura de Consumo and Nota de Crédito ranges without an expiry date lapse on
-                        January 1, 2027 unless you record a DGII override.
+                        Under DGII Aviso 20-26, authorizations granted in 2025 or earlier are capped at December 31, 2026
+                        unless you record a documented DGII override.
                     </div>
                     <group>
                         <group string="Authorization">

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_card_deposit_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_do_dgii_reports.card.deposit.wizard.form</field>
+        <field name="model">l10n_do_dgii_reports.card.deposit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Record Card Deposit">
+                <field name="company_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="csv_filename" invisible="1"/>
+                <group string="Statement CSV Preview (Optional)">
+                    <group>
+                        <field name="csv_file" widget="binary" filename="csv_filename"/>
+                        <div colspan="2">
+                            <button name="action_preview_csv"
+                                    type="object"
+                                    string="Preview CSV"
+                                    class="btn-secondary"/>
+                        </div>
+                    </group>
+                    <group invisible="not csv_preview_summary">
+                        <field name="csv_acquirer_detected" readonly="1"/>
+                        <field name="csv_outside_period_retained" readonly="1" invisible="not csv_outside_period_retained"/>
+                        <field name="csv_preview_summary" readonly="1" nolabel="1" colspan="2"/>
+                    </group>
+                </group>
+                <group>
+                    <group string="Deposit Details">
+                        <field name="date"/>
+                        <field name="journal_id"/>
+                        <field name="clearing_account_id"/>
+                        <field name="retention_account_id"/>
+                        <field name="reference"/>
+                    </group>
+                    <group string="Amounts">
+                        <field name="gross_amount"/>
+                        <field name="retained_amount"/>
+                        <field name="book_commission" widget="boolean_toggle"/>
+                        <field name="commission_amount" invisible="not book_commission"/>
+                        <field name="commission_account_id" invisible="not book_commission" required="book_commission and commission_amount &gt; 0"/>
+                        <field name="net_amount" readonly="1"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning mb-2" role="alert" invisible="not book_commission">
+                    Only book acquirer commissions here if you do NOT enter the acquirer's monthly commission invoice as a vendor bill. Otherwise you will double-book the commission expense.
+                </div>
+                <div class="text-muted small mb-2">
+                    Posts a balanced entry on the selected bank journal debiting Net Bank Deposit, debiting account 11080301 tagged tax.wh.itbis.card.n0623 for retained ITBIS, optionally debiting commission expense, and crediting the clearing account for gross sales.
+                </div>
+                <footer>
+                    <button name="action_post_deposit"
+                            type="object"
+                            string="Post Deposit"
+                            class="btn-primary"
+                            data-hotkey="q"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_card_deposit_wizard" model="ir.actions.act_window">
+        <field name="name">Record Card Deposit</field>
+        <field name="res_model">l10n_do_dgii_reports.card.deposit.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -8,8 +8,10 @@ from odoo.addons.account.models.company import MONTH_SELECTION
 from odoo.tools import date_utils, format_date
 
 from ..tools.holidays import compute_due_date
+from .declaration import FILING_OBLIGATIONS
 
 OBLIGATION_ORDER = ("ir17", "606", "607", "608", "609", "it1")
+_RST_NOT_DUE_TYPES = frozenset({"606", "607", "608", "it1"})
 OBLIGATION_STATE_SELECTION = [
     ("not_started", "Not Started"),
     ("draft", "Draft"),
@@ -49,10 +51,15 @@ class DgiiMonthlyClose(models.TransientModel):
     period_code = fields.Char(string="Period", compute="_compute_period")
     date_from = fields.Date(compute="_compute_period")
     date_to = fields.Date(compute="_compute_period")
+    tax_regime = fields.Selection(
+        [("ordinary", "Ordinary regime"), ("rst", "Simplified Tax Regime (RST)"), ("other", "Other regime")],
+        compute="_compute_obligations",
+    )
 
     # Day 10: IR-17 + R9C
     ir17_declaration_id = fields.Many2one("l10n_do_dgii_reports.declaration", compute="_compute_obligations")
     ir17_state = fields.Selection(OBLIGATION_STATE_SELECTION, compute="_compute_obligations")
+    ir17_filing_obligation = fields.Selection(FILING_OBLIGATIONS, compute="_compute_obligations")
     ir17_due_date = fields.Date(compute="_compute_obligations")
     ir17_row_count = fields.Integer(compute="_compute_obligations")
     ir17_count_label = fields.Char(compute="_compute_obligations")
@@ -60,24 +67,28 @@ class DgiiMonthlyClose(models.TransientModel):
     # Day 15: 606, 607, 608, 609
     d606_declaration_id = fields.Many2one("l10n_do_dgii_reports.declaration", compute="_compute_obligations")
     d606_state = fields.Selection(OBLIGATION_STATE_SELECTION, compute="_compute_obligations")
+    d606_filing_obligation = fields.Selection(FILING_OBLIGATIONS, compute="_compute_obligations")
     d606_due_date = fields.Date(compute="_compute_obligations")
     d606_row_count = fields.Integer(compute="_compute_obligations")
     d606_count_label = fields.Char(compute="_compute_obligations")
 
     d607_declaration_id = fields.Many2one("l10n_do_dgii_reports.declaration", compute="_compute_obligations")
     d607_state = fields.Selection(OBLIGATION_STATE_SELECTION, compute="_compute_obligations")
+    d607_filing_obligation = fields.Selection(FILING_OBLIGATIONS, compute="_compute_obligations")
     d607_due_date = fields.Date(compute="_compute_obligations")
     d607_row_count = fields.Integer(compute="_compute_obligations")
     d607_count_label = fields.Char(compute="_compute_obligations")
 
     d608_declaration_id = fields.Many2one("l10n_do_dgii_reports.declaration", compute="_compute_obligations")
     d608_state = fields.Selection(OBLIGATION_STATE_SELECTION, compute="_compute_obligations")
+    d608_filing_obligation = fields.Selection(FILING_OBLIGATIONS, compute="_compute_obligations")
     d608_due_date = fields.Date(compute="_compute_obligations")
     d608_row_count = fields.Integer(compute="_compute_obligations")
     d608_count_label = fields.Char(compute="_compute_obligations")
 
     d609_declaration_id = fields.Many2one("l10n_do_dgii_reports.declaration", compute="_compute_obligations")
     d609_state = fields.Selection(OBLIGATION_STATE_SELECTION, compute="_compute_obligations")
+    d609_filing_obligation = fields.Selection(FILING_OBLIGATIONS, compute="_compute_obligations")
     d609_due_date = fields.Date(compute="_compute_obligations")
     d609_row_count = fields.Integer(compute="_compute_obligations")
     d609_count_label = fields.Char(compute="_compute_obligations")
@@ -85,6 +96,7 @@ class DgiiMonthlyClose(models.TransientModel):
     # Day 20: IT-1 + Anexo A
     it1_declaration_id = fields.Many2one("l10n_do_dgii_reports.declaration", compute="_compute_obligations")
     it1_state = fields.Selection(OBLIGATION_STATE_SELECTION, compute="_compute_obligations")
+    it1_filing_obligation = fields.Selection(FILING_OBLIGATIONS, compute="_compute_obligations")
     it1_due_date = fields.Date(compute="_compute_obligations")
     it1_row_count = fields.Integer(compute="_compute_obligations")
     it1_count_label = fields.Char(compute="_compute_obligations")
@@ -136,6 +148,14 @@ class DgiiMonthlyClose(models.TransientModel):
             "it1": "it1",
         }
         for cockpit in self:
+            if cockpit.anchor_company_id and cockpit.date_to:
+                regime = cockpit.anchor_company_id._l10n_do_tax_unit_tax_regime_for_date(cockpit.date_to)
+            elif cockpit.anchor_company_id:
+                regime = cockpit.anchor_company_id.l10n_do_effective_tax_regime
+            else:
+                regime = False
+            cockpit.tax_regime = regime or False
+            is_rst = regime == "rst"
             existing = {}
             if cockpit.anchor_company_id and cockpit.period_code:
                 records = Declaration.search(
@@ -150,8 +170,15 @@ class DgiiMonthlyClose(models.TransientModel):
             for dtype, prefix in field_prefix.items():
                 decl = existing.get(dtype)
                 count = decl.row_count if decl else 0
+                if is_rst and dtype in _RST_NOT_DUE_TYPES and (not decl or decl.state in ("draft", "ready")):
+                    obligation = "not_due"
+                elif decl:
+                    obligation = decl.filing_obligation
+                else:
+                    obligation = "required"
                 cockpit[f"{prefix}_declaration_id"] = decl.id if decl else False
                 cockpit[f"{prefix}_state"] = decl.state if decl else "not_started"
+                cockpit[f"{prefix}_filing_obligation"] = obligation
                 cockpit[f"{prefix}_due_date"] = decl.due_date if decl else cockpit._due_date_for(dtype)
                 cockpit[f"{prefix}_row_count"] = count
                 if dtype in ("ir17", "it1"):
