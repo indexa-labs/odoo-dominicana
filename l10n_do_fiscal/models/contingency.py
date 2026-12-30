@@ -277,6 +277,15 @@ class L10nDoFiscalContingency(models.Model):
                 raise ValidationError(
                     self.env._("A B-series contingency cannot exceed 15 calendar days (Decreto 587-24).")
                 )
+            if (
+                record.contingency_type == "offline_ecf_72h"
+                and record.date_start
+                and record.date_end
+                and (record.date_end - record.date_start).days >= 3
+            ):
+                raise ValidationError(
+                    self.env._("A 72-hour offline e-CF contingency cannot exceed 3 calendar days.")
+                )
 
     def _l10n_do_fiscal_last_issued_date(self):
         self.ensure_one()
@@ -323,6 +332,11 @@ class L10nDoFiscalContingency(models.Model):
                 target_end = min(target_end, max_end)
                 if last_issued := record._l10n_do_fiscal_last_issued_date():
                     target_end = min(max(target_end, last_issued), max_end)
+            elif record.contingency_type == "offline_ecf_72h" and record.date_start:
+                max_end = record.date_start + timedelta(days=2)
+                if record.date_end:
+                    max_end = min(max_end, record.date_end)
+                target_end = min(target_end, max_end)
             record.write({"state": "closed", "date_end": target_end} if record.date_start else {"state": "closed"})
         return True
 

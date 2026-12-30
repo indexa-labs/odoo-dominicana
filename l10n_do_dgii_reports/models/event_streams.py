@@ -273,25 +273,28 @@ class DgiiEventStreams(models.AbstractModel):
         return ncf[:3] if len(ncf) >= 3 and ncf[0] in ("B", "E") else ""
 
     @api.model
+    def _is_matching_contingency_pair(self, orig, repl, annulled_ids=None):
+        if not orig or not repl or orig.state != "posted" or repl.state != "posted":
+            return False
+        if annulled_ids and (orig.id in annulled_ids or repl.id in annulled_ids):
+            return False
+        if orig.move_type not in ("out_invoice", "out_refund") or repl.move_type != orig.move_type:
+            return False
+        expected_repl = _CONTINGENCY_TWIN_PREFIX.get(self._move_prefix(orig))
+        if not expected_repl or self._move_prefix(repl) != expected_repl:
+            return False
+        return repl.company_id._l10n_do_tax_unit_anchor_id() == orig.company_id._l10n_do_tax_unit_anchor_id()
+
+    @api.model
     def _has_validated_contingency_replacement(self, move, annulled_ids=None):
         repl = move.l10n_do_contingency_replacement_ecf_id
-        if not repl or move.state != "posted" or (annulled_ids and move.id in annulled_ids):
+        if move.l10n_do_contingency_replacement_state != "accepted":
             return False
-        if move.move_type not in ("out_invoice", "out_refund"):
-            return False
-        expected_repl = _CONTINGENCY_TWIN_PREFIX.get(self._move_prefix(move))
-        if not expected_repl or move.l10n_do_contingency_replacement_state != "accepted":
+        if not self._is_matching_contingency_pair(move, repl, annulled_ids=annulled_ids):
             return False
         if move._l10n_do_dgii_report_eligibility()[0] != "include":
             return False
-        return (
-            repl.state == "posted"
-            and repl.move_type == move.move_type
-            and self._move_prefix(repl) == expected_repl
-            and not (annulled_ids and repl.id in annulled_ids)
-            and repl.company_id._l10n_do_tax_unit_anchor_id() == move.company_id._l10n_do_tax_unit_anchor_id()
-            and repl._l10n_do_dgii_report_eligibility()[0] == "include"
-        )
+        return repl._l10n_do_dgii_report_eligibility()[0] == "include"
 
     @api.model
     def _is_contingency_b_move(self, move, annulled_ids=None):
@@ -304,20 +307,30 @@ class DgiiEventStreams(models.AbstractModel):
     @api.model
     def _contingency_replacement_ecf_ids(self, unit_companies, annulled_ids=None, use_sudo=False):
         Move = self._model("account.move", use_sudo)
-        domain = [
-            ("company_id", "in", unit_companies.ids),
+        unit_ids = set(unit_companies.ids)
+        base_domain = [
+            ("company_id", "in", list(unit_ids)),
             ("state", "=", "posted"),
             ("move_type", "in", ("out_invoice", "out_refund")),
-            ("l10n_do_contingency_replacement_ecf_id", "!=", False),
         ]
         if annulled_ids:
-            domain.append(("id", "not in", list(annulled_ids)))
-        originals = Move.search(domain)
-        return {
-            move.l10n_do_contingency_replacement_ecf_id.id
-            for move in originals
-            if self._has_validated_contingency_replacement(move, annulled_ids=annulled_ids)
+            base_domain.append(("id", "not in", list(annulled_ids)))
+        originals = Move.search([*base_domain, ("l10n_do_contingency_replacement_ecf_id", "!=", False)])
+        ids = {
+            orig.l10n_do_contingency_replacement_ecf_id.id
+            for orig in originals
+            if self._is_matching_contingency_pair(
+                orig, orig.l10n_do_contingency_replacement_ecf_id, annulled_ids=annulled_ids
+            )
         }
+        origin_linked = Move.search([*base_domain, ("l10n_do_contingency_origin_move_id", "!=", False)])
+        for repl in origin_linked:
+            orig = repl.l10n_do_contingency_origin_move_id
+            if orig.company_id.id in unit_ids and self._is_matching_contingency_pair(
+                orig, repl, annulled_ids=annulled_ids
+            ):
+                ids.add(repl.id)
+        return ids
 
     @api.model
     def _unresolved_move_issue(self, move):

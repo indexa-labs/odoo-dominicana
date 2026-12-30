@@ -1,9 +1,10 @@
 import re
 from collections import defaultdict
+from contextvars import ContextVar
 from datetime import date
 
 import psycopg2.errors
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import format_date
@@ -36,9 +37,16 @@ _CONTINGENCY_REPLACEMENT_TWINS = {
     "B15": "E45",
     "B16": "E46",
 }
+_CONTINGENCY_POSTING_IDS: ContextVar[frozenset[int]] = ContextVar(
+    "l10n_do_fiscal_contingency_posting_ids",
+    default=frozenset(),
+)
 _CONTINGENCY_PROTECTED_FIELDS = frozenset(
     {
         "l10n_do_contingency_id",
+        "l10n_do_contingency_origin_move_id",
+        "l10n_do_contingency_offset_move_id",
+        "l10n_do_is_contingency_offset",
         "l10n_do_contingency_replacement_ncf",
         "l10n_do_contingency_replacement_ecf_id",
         "l10n_do_contingency_replacement_state",
@@ -133,6 +141,29 @@ class AccountMove(models.Model):
         index=True,
         ondelete="restrict",
         check_company=True,
+    )
+    l10n_do_contingency_origin_move_id = fields.Many2one(
+        "account.move",
+        string="Contingency Original Document",
+        readonly=True,
+        copy=False,
+        ondelete="restrict",
+        index="btree_not_null",
+    )
+    l10n_do_contingency_offset_move_id = fields.Many2one(
+        "account.move",
+        string="Contingency Replacement Offset Entry",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+        index="btree_not_null",
+    )
+    l10n_do_is_contingency_offset = fields.Boolean(
+        string="Contingency Replacement Offset",
+        copy=False,
+        readonly=True,
+        default=False,
+        help="Marks journal entries created to offset the general-ledger effect of a code-4 contingency replacement e-CF.",
     )
     l10n_do_contingency_replacement_ncf = fields.Char(
         string="Replacement e-NCF",
@@ -381,10 +412,11 @@ class AccountMove(models.Model):
         # A move holds at most one assignment: its move_id is unique.
         return [("l10n_do_fiscal_ncf_number_ids", operator, value)]
 
-    @api.depends("l10n_do_fiscal_ncf_number_ids")
+    @api.depends("l10n_do_fiscal_ncf_number_ids", "l10n_do_is_contingency_offset")
     def _compute_show_reset_to_draft_button(self):
         result = super()._compute_show_reset_to_draft_button()
         self._l10n_do_fiscal_with_ncf().show_reset_to_draft_button = False
+        self.filtered(lambda move: move.sudo().l10n_do_is_contingency_offset).show_reset_to_draft_button = False
         if self.ids:
             void_ids = set(
                 self.env["l10n_do_fiscal.ncf.number"]
@@ -395,6 +427,15 @@ class AccountMove(models.Model):
             )
             if void_ids:
                 self.filtered(lambda move: move.id in void_ids).show_reset_to_draft_button = False
+            offset_ids = set(
+                self.env["account.move"]
+                .sudo()
+                .search_fetch([("l10n_do_contingency_offset_move_id", "in", self.ids)], ["l10n_do_contingency_offset_move_id"])
+                .mapped("l10n_do_contingency_offset_move_id")
+                .ids
+            )
+            if offset_ids:
+                self.filtered(lambda move: move.id in offset_ids).show_reset_to_draft_button = False
         return result
 
     def _l10n_do_fiscal_is_void_reversal(self):
@@ -403,6 +444,16 @@ class AccountMove(models.Model):
             return False
         return bool(
             self.env["l10n_do_fiscal.ncf.number"].sudo().search_count([("void_move_id", "in", self.ids)], limit=1)
+        )
+
+    def _l10n_do_fiscal_is_contingency_offset(self):
+        """Return True if any move in self is the GL offsetting entry for a code-4 contingency replacement."""
+        if not self.ids:
+            return False
+        if any(self.sudo().mapped("l10n_do_is_contingency_offset")):
+            return True
+        return bool(
+            self.env["account.move"].sudo().search_count([("l10n_do_contingency_offset_move_id", "in", self.ids)], limit=1)
         )
 
     @api.depends("l10n_do_fiscal_ncf_number_ids.state")
@@ -697,6 +748,263 @@ class AccountMove(models.Model):
         self.ensure_one()
         return ("include", None)
 
+    def _l10n_do_fiscal_offsetting_journal(self, company=None):
+        """Return the Miscellaneous journal used for fiscal offsetting entries in `company`."""
+        company = company or self.company_id
+        journal = self.env["account.journal"].search(
+            [("company_id", "parent_of", company.id), ("type", "=", "general")],
+            order="company_id desc, id",
+            limit=1,
+        )
+        if not journal:
+            raise UserError(
+                self.env._(
+                    "Create a Miscellaneous journal in %(company)s to post the offsetting reversal entry.",
+                    company=company.name,
+                )
+            )
+        return journal
+
+    def _l10n_do_fiscal_post_offsetting_entry(self, *, entry_date=None, ref=None):
+        """Post a balanced Miscellaneous entry mirroring all lines of `self` and reconcile reconcilable accounts."""
+        self.ensure_one()
+        journal = self._l10n_do_fiscal_offsetting_journal(self.company_id)
+        reversal_lines = []
+        for line in self.line_ids.filtered(lambda record: record.display_type not in ("line_section", "line_note")):
+            line_vals = {
+                "account_id": line.account_id.id,
+                "partner_id": line.partner_id.id,
+                "name": line.name,
+                "currency_id": line.currency_id.id,
+                "amount_currency": -line.amount_currency,
+                "debit": line.credit,
+                "credit": line.debit,
+                "tax_tag_ids": [Command.set(line.tax_tag_ids.ids)],
+            }
+            if line.analytic_distribution:
+                line_vals["analytic_distribution"] = line.analytic_distribution
+            reversal_lines.append(Command.create(line_vals))
+        offset = (
+            self.env["account.move"]
+            .with_company(self.company_id)
+            .create(
+                {
+                    "move_type": "entry",
+                    "journal_id": journal.id,
+                    "date": entry_date or self.date,
+                    "ref": ref or self.env._("Offsetting entry for %s", self.display_name),
+                    "line_ids": reversal_lines,
+                }
+            )
+        )
+        offset._post(soft=False)
+        for account in self.line_ids.filtered(
+            lambda record: record.account_id.reconcile and not record.reconciled
+        ).account_id:
+            to_reconcile = (self.line_ids | offset.line_ids).filtered(
+                lambda record, acc=account: record.account_id == acc and not record.reconciled
+            )
+            if len(to_reconcile) > 1:
+                to_reconcile.reconcile()
+        return offset
+
+    def _l10n_do_fiscal_ensure_contingency_offset(self, *, validate_already_posted=False):
+        """Ensure each posted contingency replacement in `self` owns a posted GL offset entry."""
+        for move in self.filtered(
+            lambda record: (
+                record.state == "posted"
+                and record.l10n_do_contingency_origin_move_id
+                and record.sudo().l10n_do_contingency_offset_move_id.state != "posted"
+            )
+        ):
+            if validate_already_posted:
+                rp_lines = move.sudo().line_ids.filtered(
+                    lambda line: line.account_id.account_type in ("asset_receivable", "liability_payable")
+                )
+                if move.sudo().matched_payment_ids or any(
+                    line.matched_debit_ids or line.matched_credit_ids for line in rp_lines
+                ):
+                    raise ValidationError(
+                        self.env._(
+                            "Cannot link a posted replacement e-CF that already has payments or reconciliations."
+                        )
+                    )
+                if move._get_violated_lock_dates(move.date, move._affect_tax_report()):
+                    raise ValidationError(
+                        self.env._(
+                            "Cannot post the contingency offset entry because the period of %(date)s is locked.",
+                            date=format_date(self.env, move.date),
+                        )
+                    )
+            orig = move.sudo().l10n_do_contingency_origin_move_id
+            orig_ref = orig._l10n_do_get_ncf() or orig.display_name
+            offset = move.sudo()._l10n_do_fiscal_post_offsetting_entry(
+                entry_date=move.date,
+                ref=self.env._("Contingency replacement offset for %(orig)s", orig=orig_ref),
+            )
+            offset.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {"l10n_do_is_contingency_offset": True}
+            )
+            move.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {"l10n_do_contingency_offset_move_id": offset.id}
+            )
+
+    def _l10n_do_fiscal_check_contingency_draftable(self, *, cancelling=False):
+        """Block drafting or cancelling accepted replacements and non-cancel drafting of superseded ones."""
+        for move in self:
+            orig = move.sudo().l10n_do_contingency_origin_move_id
+            if not orig:
+                continue
+            if orig.l10n_do_contingency_replacement_state == "accepted" and (
+                orig.l10n_do_contingency_replacement_ecf_id == move
+            ):
+                raise UserError(
+                    self.env._("Cannot reset or cancel an accepted code-4 contingency replacement e-CF.")
+                )
+            if not cancelling and orig.l10n_do_contingency_replacement_ecf_id != move:
+                raise UserError(
+                    self.env._("Cannot reset a superseded code-4 contingency replacement e-CF to draft.")
+                )
+
+    def _l10n_do_fiscal_cancel_contingency_offset(self):
+        """Unreconcile, cancel, and unlink any posted GL offset entry owned by contingency replacements in `self`."""
+        for move in self:
+            offset = move.sudo().l10n_do_contingency_offset_move_id.filtered(lambda m: m.state == "posted")
+            if not offset:
+                continue
+            partials = (move.sudo().line_ids.matched_debit_ids | move.sudo().line_ids.matched_credit_ids).filtered(
+                lambda p, off=offset, mv=move.sudo(): (
+                    (p.debit_move_id.move_id == off and p.credit_move_id.move_id == mv)
+                    or (p.credit_move_id.move_id == off and p.debit_move_id.move_id == mv)
+                )
+            )
+            if partials:
+                partials.sudo().with_context(l10n_do_fiscal_contingency_offset_internal=True).unlink()
+            offset_internal = offset.sudo().with_context(l10n_do_fiscal_contingency_offset_internal=True)
+            offset_internal.button_draft()
+            offset_internal.button_cancel()
+            move.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {"l10n_do_contingency_offset_move_id": False}
+            )
+
+    def _l10n_do_fiscal_assert_current_contingency_replacement(self):
+        """Ensure a move linked to a contingency original is still its active replacement."""
+        for move in self:
+            orig = move.sudo().l10n_do_contingency_origin_move_id
+            if not orig:
+                continue
+            if orig.l10n_do_fiscal_ncf_state == "annulled":
+                raise ValidationError(
+                    self.env._("The contingency original document's fiscal number has been voided.")
+                )
+            if orig.l10n_do_contingency_replacement_state == "accepted" and (
+                orig.l10n_do_contingency_replacement_ecf_id != move
+            ):
+                raise ValidationError(
+                    self.env._("The contingency original document already has a different accepted replacement e-CF.")
+                )
+            if orig.l10n_do_contingency_replacement_ecf_id != move:
+                raise ValidationError(
+                    self.env._(
+                        "This replacement e-CF has been superseded by another replacement for the contingency document."
+                    )
+                )
+
+    def _l10n_do_fiscal_register_pending_contingency_replacement(self, replacement_move):
+        """Register a draft or posted twin E-series code-4 replacement for a contingency B-series move.
+
+        Re-registering a different replacement move is allowed only after the previous linked move was
+        cancelled or is posted with DGII report eligibility ``"exclude"`` (such as rejected or closed).
+        """
+        self.ensure_one()
+        replacement_move.ensure_one()
+        if not self.env.su and not self.env.user.has_group("account.group_account_manager"):
+            raise AccessError(self.env._("Only accounting managers can register a contingency replacement e-CF."))
+        if not self.env.su:
+            self.check_access("write")
+            replacement_move.check_access("read")
+        orig_prefix = (self.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+        expected_e_prefix = _CONTINGENCY_REPLACEMENT_TWINS.get(orig_prefix)
+        if (
+            self.country_code != "DO"
+            or self.state != "posted"
+            or self.move_type not in ("out_invoice", "out_refund")
+            or not expected_e_prefix
+            or not self.l10n_do_contingency_id
+        ):
+            raise ValidationError(
+                self.env._("Only a posted outgoing B-series contingency document can register a replacement e-CF.")
+            )
+        if self.l10n_do_fiscal_ncf_state == "annulled":
+            raise ValidationError(self.env._("Cannot register a replacement e-CF for a voided fiscal number."))
+        if self.l10n_do_contingency_replacement_state == "accepted":
+            raise ValidationError(self.env._("This contingency document already has an accepted replacement e-CF."))
+        existing = self.sudo().l10n_do_contingency_replacement_ecf_id
+        if replacement_move.sudo().l10n_do_contingency_origin_move_id == self and existing != replacement_move:
+            raise ValidationError(
+                self.env._(
+                    "This replacement e-CF has been superseded by another replacement for the contingency document."
+                )
+            )
+        if existing and existing != replacement_move:
+            if existing.state == "draft" or (
+                existing.state == "posted" and existing._l10n_do_dgii_report_eligibility()[0] != "exclude"
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "This contingency document already has a replacement e-CF in progress. "
+                        "Cancel or resolve it before registering another one."
+                    )
+                )
+        if replacement_move == self:
+            raise ValidationError(self.env._("A document cannot replace itself."))
+        if replacement_move.company_id._l10n_do_tax_unit_anchor_id() != self.company_id._l10n_do_tax_unit_anchor_id():
+            raise ValidationError(self.env._("The replacement e-CF must belong to the same tax filing unit."))
+        rep_prefix = (replacement_move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+        if (
+            replacement_move.country_code != "DO"
+            or replacement_move.state not in ("draft", "posted")
+            or replacement_move.move_type != self.move_type
+            or rep_prefix != expected_e_prefix
+        ):
+            raise ValidationError(
+                self.env._(
+                    "The replacement for %(orig_prefix)s must be a draft or posted %(expected)s document.",
+                    orig_prefix=orig_prefix,
+                    expected=expected_e_prefix,
+                )
+            )
+        if self.sudo().search_count(
+            [("id", "!=", self.id), ("l10n_do_contingency_replacement_ecf_id", "=", replacement_move.id)],
+            limit=1,
+        ):
+            raise ValidationError(
+                self.env._("This replacement e-CF is already linked to another contingency document.")
+            )
+        if (
+            replacement_move.sudo().l10n_do_contingency_origin_move_id
+            and replacement_move.sudo().l10n_do_contingency_origin_move_id != self
+        ):
+            raise ValidationError(
+                self.env._("This replacement e-CF is already linked to a different contingency document.")
+            )
+        with self.env.cr.savepoint():
+            if replacement_move.sudo().l10n_do_contingency_origin_move_id != self:
+                replacement_move.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                    {"l10n_do_contingency_origin_move_id": self.id}
+                )
+            self.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {
+                    "l10n_do_contingency_replacement_ecf_id": replacement_move.id,
+                    "l10n_do_contingency_replacement_state": "pending",
+                    "l10n_do_contingency_replacement_ncf": False,
+                    "l10n_do_contingency_replacement_accepted_on": False,
+                }
+            )
+            if replacement_move.state == "posted":
+                replacement_move._l10n_do_fiscal_ensure_contingency_offset(validate_already_posted=True)
+        return True
+
     def _l10n_do_fiscal_link_contingency_replacement(self, replacement_move, accepted_on=None):
         """Link a posted eligible twin E-series replacement e-CF to a contingency B-series move."""
         self.ensure_one()
@@ -719,6 +1027,14 @@ class AccountMove(models.Model):
             )
         if self.l10n_do_fiscal_ncf_state == "annulled":
             raise ValidationError(self.env._("Cannot link a replacement e-CF to a voided fiscal number."))
+        if (
+            self.l10n_do_contingency_replacement_state == "accepted"
+            and self.sudo().l10n_do_contingency_replacement_ecf_id
+            and self.sudo().l10n_do_contingency_replacement_ecf_id != replacement_move
+        ):
+            raise ValidationError(
+                self.env._("This contingency document already has an accepted replacement e-CF.")
+            )
         if replacement_move == self:
             raise ValidationError(self.env._("A document cannot replace itself."))
         if replacement_move.company_id._l10n_do_tax_unit_anchor_id() != self.company_id._l10n_do_tax_unit_anchor_id():
@@ -755,19 +1071,33 @@ class AccountMove(models.Model):
             raise ValidationError(
                 self.env._("This replacement e-CF is already linked to another contingency document.")
             )
+        if (
+            replacement_move.sudo().l10n_do_contingency_origin_move_id
+            and replacement_move.sudo().l10n_do_contingency_origin_move_id != self
+        ):
+            raise ValidationError(
+                self.env._("This replacement e-CF is already linked to a different contingency document.")
+            )
+        replacement_move._l10n_do_fiscal_assert_current_contingency_replacement()
         accepted_date = (
             self.company_id._l10n_do_fiscal_today() if accepted_on is None else fields.Date.to_date(accepted_on)
         )
         if not isinstance(accepted_date, date):
             raise ValidationError(self.env._("Enter a valid replacement acceptance date."))
-        self.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
-            {
-                "l10n_do_contingency_replacement_ncf": rep_ncf,
-                "l10n_do_contingency_replacement_ecf_id": replacement_move.id,
-                "l10n_do_contingency_replacement_state": "accepted",
-                "l10n_do_contingency_replacement_accepted_on": accepted_date,
-            }
-        )
+        with self.env.cr.savepoint():
+            if replacement_move.sudo().l10n_do_contingency_origin_move_id != self:
+                replacement_move.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                    {"l10n_do_contingency_origin_move_id": self.id}
+                )
+            self.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {
+                    "l10n_do_contingency_replacement_ncf": rep_ncf,
+                    "l10n_do_contingency_replacement_ecf_id": replacement_move.id,
+                    "l10n_do_contingency_replacement_state": "accepted",
+                    "l10n_do_contingency_replacement_accepted_on": accepted_date,
+                }
+            )
+            replacement_move._l10n_do_fiscal_ensure_contingency_offset(validate_already_posted=True)
         return True
 
     def _l10n_do_fiscal_modified_ncf(self):
@@ -918,9 +1248,15 @@ class AccountMove(models.Model):
         if self.move_type in ("out_invoice", "out_refund"):
             ecf_only_from = self.company_id._l10n_do_fiscal_ecf_only_date()
             numbered_on = self._l10n_do_fiscal_numbered_on() or self.company_id._l10n_do_fiscal_today()
-            if ecf_only_from and max(self.invoice_date, numbered_on) >= ecf_only_from:
+            if (ecf_only_from and max(self.invoice_date, numbered_on) >= ecf_only_from) or (
+                self.company_id.l10n_do_dgii_electronic_issuer
+            ):
                 contingency = self.company_id._l10n_do_fiscal_active_contingency(numbered_on)
-                if contingency and contingency.date_start <= self.invoice_date <= contingency.date_end:
+                if (
+                    contingency
+                    and contingency.date_start <= numbered_on <= contingency.date_end
+                    and contingency.date_start <= self.invoice_date <= contingency.date_end
+                ):
                     cont_vals = {"l10n_do_contingency_id": contingency.id}
                     if self.l10n_do_contingency_replacement_state == "none":
                         cont_vals["l10n_do_contingency_replacement_state"] = "pending"
@@ -957,6 +1293,9 @@ class AccountMove(models.Model):
             for vals in vals_list:
                 if (
                     vals.get("l10n_do_contingency_id")
+                    or vals.get("l10n_do_contingency_origin_move_id")
+                    or vals.get("l10n_do_contingency_offset_move_id")
+                    or vals.get("l10n_do_is_contingency_offset")
                     or vals.get("l10n_do_contingency_replacement_ncf")
                     or vals.get("l10n_do_contingency_replacement_ecf_id")
                     or vals.get("l10n_do_contingency_replacement_accepted_on")
@@ -976,6 +1315,9 @@ class AccountMove(models.Model):
         moves = super().create(vals_list)
         if not internal_cont and any(
             move.l10n_do_contingency_id
+            or move.l10n_do_contingency_origin_move_id
+            or move.l10n_do_contingency_offset_move_id
+            or move.l10n_do_is_contingency_offset
             or move.l10n_do_contingency_replacement_ncf
             or move.l10n_do_contingency_replacement_ecf_id
             or move.l10n_do_contingency_replacement_accepted_on
@@ -1082,6 +1424,47 @@ class AccountMove(models.Model):
             raise UserError(
                 self.env._("The offsetting entry for a voided fiscal number cannot be changed to draft or cancelled.")
             )
+        if vals.get("state") == "posted":
+            linked = self.filtered(
+                lambda move: move.sudo().l10n_do_contingency_origin_move_id and move.state != "posted"
+            )
+            if linked and not set(linked.ids).issubset(_CONTINGENCY_POSTING_IDS.get()):
+                raise UserError(
+                    self.env._("Use the standard posting action to post a code-4 contingency replacement e-CF.")
+                )
+        if vals.get("state") in {"draft", "cancel"}:
+            linked = self.filtered(
+                lambda move: move.sudo().l10n_do_contingency_origin_move_id and move.state != vals["state"]
+            )
+            if linked:
+                if not self.env.context.get("_l10n_do_fiscal_contingency_state_transition"):
+                    raise UserError(
+                        self.env._(
+                            "Use the document actions to reset or cancel a code-4 contingency replacement e-CF."
+                        )
+                    )
+                linked._l10n_do_fiscal_check_contingency_draftable(
+                    cancelling=(
+                        vals["state"] == "cancel"
+                        or bool(self.env.context.get("_l10n_do_fiscal_cancelling_contingency_replacement"))
+                    )
+                )
+                if any(move.sudo().l10n_do_contingency_offset_move_id.state == "posted" for move in linked):
+                    raise UserError(
+                        self.env._(
+                            "Cannot reset or cancel a code-4 contingency replacement e-CF while its offsetting "
+                            "entry is still posted."
+                        )
+                    )
+        internal_offset = self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal")
+        if (
+            not internal_offset
+            and ("state" in vals or {"line_ids", "date", "partner_id", "currency_id"}.intersection(vals))
+            and self._l10n_do_fiscal_is_contingency_offset()
+        ):
+            raise UserError(
+                self.env._("The offsetting entry for a contingency replacement cannot be changed or cancelled.")
+            )
         result = super().write(vals)
         if "state" in vals and vals["state"] != "posted":
             keyed = self.filtered("l10n_do_supplier_ncf_key")
@@ -1098,9 +1481,33 @@ class AccountMove(models.Model):
             self.env["l10n_do_fiscal.contingency"].invalidate_model(["pending_replacement_count"], flush=False)
         return result
 
+    def button_draft(self):
+        cancelling = bool(self.env.context.get("_l10n_do_fiscal_cancelling_contingency_replacement"))
+        self._l10n_do_fiscal_check_contingency_draftable(cancelling=cancelling)
+        self._l10n_do_fiscal_cancel_contingency_offset()
+        return super(
+            AccountMove, self.with_context(_l10n_do_fiscal_contingency_state_transition=True)
+        ).button_draft()
+
+    def button_cancel(self):
+        self._l10n_do_fiscal_check_contingency_draftable(cancelling=True)
+        self._l10n_do_fiscal_cancel_contingency_offset()
+        return super(
+            AccountMove,
+            self.with_context(
+                _l10n_do_fiscal_cancelling_contingency_replacement=True,
+                _l10n_do_fiscal_contingency_state_transition=True,
+            ),
+        ).button_cancel()
+
     def _reverse_moves(self, default_values_list=None, cancel=False):
         if self._l10n_do_fiscal_is_void_reversal():
             raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be reversed."))
+        if (
+            not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
+            and self._l10n_do_fiscal_is_contingency_offset()
+        ):
+            raise UserError(self.env._("The offsetting entry for a contingency replacement cannot be reversed."))
         return super()._reverse_moves(default_values_list=default_values_list, cancel=cancel)
 
     def _check_draftable(self):
@@ -1112,6 +1519,13 @@ class AccountMove(models.Model):
             )
         if self._l10n_do_fiscal_is_void_reversal():
             raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be reset to draft."))
+        if (
+            not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
+            and self._l10n_do_fiscal_is_contingency_offset()
+        ):
+            raise UserError(
+                self.env._("The offsetting entry for a contingency replacement cannot be reset to draft.")
+            )
         return super()._check_draftable()
 
     @api.ondelete(at_uninstall=False)
@@ -1120,6 +1534,11 @@ class AccountMove(models.Model):
             raise UserError(self.env._("An invoice with an assigned NCF cannot be deleted."))
         if self._l10n_do_fiscal_is_void_reversal():
             raise UserError(self.env._("The offsetting entry for a voided fiscal number cannot be deleted."))
+        if (
+            not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
+            and self._l10n_do_fiscal_is_contingency_offset()
+        ):
+            raise UserError(self.env._("The offsetting entry for a contingency replacement cannot be deleted."))
 
     def _l10n_do_fiscal_ensure_exchange_rate(self):
         """Refuse a foreign-currency document whose rate is Odoo's placeholder rather than a real rate.
@@ -1403,6 +1822,15 @@ class AccountMove(models.Model):
             move._l10n_do_fiscal_set_supplier_ncf_key(key, normalized)
 
     def _post(self, soft=True):
+        if (
+            not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
+            and self._l10n_do_fiscal_is_contingency_offset()
+        ):
+            raise UserError(
+                self.env._("The offsetting entry for a contingency replacement cannot be posted again.")
+            )
+        for move in self.filtered("l10n_do_contingency_origin_move_id"):
+            move._l10n_do_fiscal_assert_current_contingency_replacement()
         for move in self.filtered(lambda record: record.country_code == "DO"):
             origin = move.reversed_entry_id or move.debit_origin_id
             if origin and origin.l10n_do_fiscal_ncf_state == "annulled":
@@ -1523,7 +1951,11 @@ class AccountMove(models.Model):
             if not soft or not move.invoice_date or move.date <= today:
                 move._l10n_do_fiscal_check_supplier_ncf_unique(normalized, seen_batch=seen_supplier_ncfs)
 
-        posted_moves = super()._post(soft=soft)
+        token = _CONTINGENCY_POSTING_IDS.set(_CONTINGENCY_POSTING_IDS.get() | frozenset(self.ids))
+        try:
+            posted_moves = super()._post(soft=soft)
+        finally:
+            _CONTINGENCY_POSTING_IDS.reset(token)
         posted_ids = set(posted_moves.ids)
         if reservations.keys() - posted_ids:
             raise UserError(self.env._("The invoice was not posted, so its NCF is still available. Try again later."))
@@ -1542,4 +1974,5 @@ class AccountMove(models.Model):
             self.env["l10n_do_fiscal.ncf.number"].sudo().with_context(l10n_do_fiscal_internal_create=True).create(
                 vals_list
             )
+        posted_moves._l10n_do_fiscal_ensure_contingency_offset()
         return posted_moves

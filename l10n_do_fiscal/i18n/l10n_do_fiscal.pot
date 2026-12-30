@@ -351,6 +351,12 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "A 72-hour offline e-CF contingency cannot exceed 3 calendar days."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
 msgid ""
 "A B-series contingency cannot exceed 15 calendar days (Decreto 587-24)."
 msgstr ""
@@ -1056,7 +1062,51 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot link a posted replacement e-CF that already has payments or "
+"reconciliations."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "Cannot link a replacement e-CF to a voided fiscal number."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot post the contingency offset entry because the period of %(date)s is "
+"locked."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Cannot register a replacement e-CF for a voided fiscal number."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot reset a superseded code-4 contingency replacement e-CF to draft."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot reset or cancel a code-4 contingency replacement e-CF while its "
+"offsetting entry is still posted."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot reset or cancel an accepted code-4 contingency replacement e-CF."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1087,8 +1137,31 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_partial_reconcile.py:0
 msgid ""
+"Cannot unreconcile the offsetting entry of a contingency replacement e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_partial_reconcile.py:0
+msgid ""
 "Cannot unreconcile the offsetting entry of a voided fiscal number. Its "
 "fiscal number is voided in Format 608 and cannot be reopened."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"Cannot void %(ncf)s because its code-4 replacement e-CF has already been "
+"accepted."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/ncf_number.py:0
+msgid ""
+"Cannot void %(ncf)s while its code-4 replacement e-CF is in flight or "
+"accepted."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1296,8 +1369,32 @@ msgid "Contingency B-Series Invoices"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_origin_move_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_origin_move_id
+msgid "Contingency Original Document"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_is_contingency_offset
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_is_contingency_offset
+msgid "Contingency Replacement Offset"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_contingency_offset_move_id
+#: model:ir.model.fields,field_description:l10n_do_fiscal.field_account_move__l10n_do_contingency_offset_move_id
+msgid "Contingency Replacement Offset Entry"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_contingency__contingency_type
 msgid "Contingency Type"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Contingency replacement offset for %(orig)s"
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1321,7 +1418,7 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
-#: code:addons/l10n_do_fiscal/wizards/ncf_annulment.py:0
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
 "Create a Miscellaneous journal in %(company)s to post the offsetting "
 "reversal entry."
@@ -2423,7 +2520,31 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_line.py:0
+msgid ""
+"Lines cannot be added to the offsetting entry of a contingency replacement "
+"e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_line.py:0
 msgid "Lines cannot be deleted from an invoice with an assigned NCF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_line.py:0
+msgid ""
+"Lines cannot be deleted from the offsetting entry of a contingency "
+"replacement e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move_line.py:0
+msgid ""
+"Lines of the offsetting entry of a contingency replacement e-CF cannot be "
+"changed."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2456,6 +2577,14 @@ msgstr ""
 #. module: l10n_do_fiscal
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__l10n_do_fiscal_dgii_report__month__3
 msgid "March"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_bank_statement_line__l10n_do_is_contingency_offset
+#: model:ir.model.fields,help:l10n_do_fiscal.field_account_move__l10n_do_is_contingency_offset
+msgid ""
+"Marks journal entries created to offset the general-ledger effect of a "
+"code-4 contingency replacement e-CF."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2788,6 +2917,12 @@ msgid "Offsetting Entry"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Offsetting entry for %s"
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__contingency_reference
 msgid "Oficina Virtual reference"
 msgstr ""
@@ -2831,6 +2966,14 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Only a posted outgoing B-series contingency document can register a "
+"replacement e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/contingency.py:0
 msgid "Only accounting managers can close a contingency."
 msgstr ""
@@ -2845,6 +2988,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/ncf_authorization.py:0
 msgid "Only accounting managers can record a DGII expiry override."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "Only accounting managers can register a contingency replacement e-CF."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -3811,6 +3960,20 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The contingency original document already has a different accepted "
+"replacement e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The contingency original document's fiscal number has been voided."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/res_partner.py:0
 msgid ""
 "The default fiscal document %(document)s no longer applies to this customer "
@@ -3906,6 +4069,40 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
+"The offsetting entry for a contingency replacement cannot be changed or "
+"cancelled."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The offsetting entry for a contingency replacement cannot be deleted."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The offsetting entry for a contingency replacement cannot be posted again."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The offsetting entry for a contingency replacement cannot be reset to draft."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "The offsetting entry for a contingency replacement cannot be reversed."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
 "The offsetting entry for a voided fiscal number cannot be changed to draft "
 "or cancelled."
 msgstr ""
@@ -3962,6 +4159,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "The replacement e-CF must belong to the same tax filing unit."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"The replacement for %(orig_prefix)s must be a draft or posted %(expected)s "
+"document."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4137,6 +4342,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid ""
+"This contingency document already has a replacement e-CF in progress. Cancel"
+" or resolve it before registering another one."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "This contingency document already has an accepted replacement e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
 "This document type is not eligible for the invoice's customer and "
 "configuration."
 msgstr ""
@@ -4229,6 +4448,21 @@ msgstr ""
 msgid ""
 "This range overlaps another authorization for the same RNC and document "
 "type. Correct the range before activation."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This replacement e-CF has been superseded by another replacement for the "
+"contingency document."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"This replacement e-CF is already linked to a different contingency document."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4349,10 +4583,26 @@ msgstr ""
 
 #. module: l10n_do_fiscal
 #. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Use the document actions to reset or cancel a code-4 contingency replacement"
+" e-CF."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move_withholding.py:0
 msgid ""
 "Use the professional-services tax group with one ITBIS and one ISR "
 "withholding tax."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Use the standard posting action to post a code-4 contingency replacement "
+"e-CF."
 msgstr ""
 
 #. module: l10n_do_fiscal

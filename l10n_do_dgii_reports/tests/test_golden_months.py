@@ -1098,3 +1098,122 @@ class TestGoldenMonths(TransactionCase):
             self.assertEqual(d609_may.filing_obligation, "required")
             self.assertIn(f"unresolved_ecf_{e47_cn.id}", d609_may.actionable_errors or {})
             self.assertEqual(d609_may.actionable_errors[f"unresolved_ecf_{e47_cn.id}"]["level"], "danger")
+
+    def test_pending_and_accepted_cross_month_contingency_single_sale_dedup(self):
+        tax_18_sale = self.chart.ref("tax_18_sale")
+        cont = self.env["l10n_do_fiscal.contingency"].create(
+            {
+                "company_id": self.company.id,
+                "contingency_type": "b_series_15d",
+                "authority_reference": "OFV-CONT-202806",
+                "date_start": "2028-06-01",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="cont3.pdf"),
+            }
+        )
+        auth_b01 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b01.id,
+                "sequence_start": 950,
+                "sequence_end": 960,
+                "authorized_on": "2028-01-01",
+                "valid_through": "2028-12-31",
+                "authority_reference": "DGII-B01-2028B",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="b01_2028b.pdf"),
+            }
+        )
+        auth_b01.action_activate()
+        with (
+            patch.object(type(self.company), "_l10n_do_fiscal_today", lambda comp: date(2028, 6, 5)),
+            patch.object(
+                self.env.registry["account.move"],
+                "_l10n_do_fiscal_e_document_types",
+                lambda move: self.doc_e31,
+            ),
+        ):
+            orig_b01 = self._create_sale(self.customer_rnc, self.doc_b01, False, "2028-06-05", 5000.0, tax=tax_18_sale)
+            repl_e31 = self.env["account.move"].with_company(self.company).create(
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": self.customer_rnc.id,
+                    "company_id": self.company.id,
+                    "invoice_date": "2028-07-02",
+                    "date": "2028-07-02",
+                    "l10n_latam_document_type_id": self.doc_e31.id,
+                    "l10n_latam_document_number": "E310000095001",
+                    "l10n_do_fiscal_income_type": "01",
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Golden sale",
+                                "account_id": self.income_account.id,
+                                "price_unit": 5000.0,
+                                "tax_ids": [Command.set(tax_18_sale.ids)],
+                            }
+                        )
+                    ],
+                }
+            )
+            self.assertEqual(orig_b01.l10n_do_contingency_id, cont)
+            orig_b01._l10n_do_fiscal_register_pending_contingency_replacement(repl_e31)
+            repl_e31.action_post()
+        self.assertEqual(orig_b01.l10n_do_contingency_replacement_state, "pending")
+        offset = repl_e31.l10n_do_contingency_offset_move_id
+        self.assertTrue(offset)
+        self.assertEqual(offset.state, "posted")
+
+        # Verify GL Receivable, Revenue, and ITBIS account balances stay at exact 1x across orig + repl + offset.
+        gl_lines = (orig_b01 | repl_e31 | offset).line_ids.filtered(
+            lambda l: l.display_type not in ("line_section", "line_note")
+        )
+        tax_account_ids = set(orig_b01.line_ids.filtered("tax_line_id").account_id.ids)
+        self.assertAlmostEqual(
+            sum(l.balance for l in gl_lines if l.account_id.account_type == "asset_receivable"), 5900.0, places=2
+        )
+        self.assertAlmostEqual(
+            sum(l.balance for l in gl_lines if l.account_id.account_type == "income"), -5000.0, places=2
+        )
+        self.assertAlmostEqual(
+            sum(l.balance for l in gl_lines if l.account_id.id in tax_account_ids), -900.0, places=2
+        )
+
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        # Real standalone eligibility (no mock): June = 1 sale, July = 0 sales while replacement is pending.
+        jun_standalone = streams.document_stream(self.company, date(2028, 6, 1), date(2028, 6, 30))
+        jul_standalone = streams.document_stream(self.company, date(2028, 7, 1), date(2028, 7, 31))
+        self.assertEqual(jun_standalone["sales_moves"], orig_b01)
+        self.assertFalse(jul_standalone["sales_moves"])
+        self.assertEqual(cont.pending_replacement_count, 1)
+
+        # Pending/unresolved cross-month replacement still surfaces E31 in unresolved_sales.
+        with patch.object(
+            self.env.registry["account.move"],
+            "_l10n_do_dgii_report_eligibility",
+            lambda move: ("unresolved", "queued") if move == repl_e31 else ("include", None),
+        ):
+            jun = streams.document_stream(self.company, date(2028, 6, 1), date(2028, 6, 30))
+            jul = streams.document_stream(self.company, date(2028, 7, 1), date(2028, 7, 31))
+            self.assertEqual(jun["sales_moves"], orig_b01)
+            self.assertFalse(jul["sales_moves"])
+            self.assertEqual([m for m, _r in jul["unresolved_sales"]], [repl_e31])
+
+        # Rejected replacement keeps B01 counted once and leaves pending count at 1.
+        with patch.object(
+            self.env.registry["account.move"],
+            "_l10n_do_dgii_report_eligibility",
+            lambda move: ("exclude", "authority_rejected") if move == repl_e31 else ("include", None),
+        ):
+            jun_rej = streams.document_stream(self.company, date(2028, 6, 1), date(2028, 6, 30))
+            jul_rej = streams.document_stream(self.company, date(2028, 7, 1), date(2028, 7, 31))
+            self.assertEqual(jun_rej["sales_moves"], orig_b01)
+            self.assertFalse(jul_rej["sales_moves"])
+            self.assertEqual(cont.pending_replacement_count, 1)
+
+        # Accepted cross-month replacement still counts B01 once in June and zero in July, and drops pending to 0.
+        orig_b01._l10n_do_fiscal_link_contingency_replacement(repl_e31, accepted_on="2028-07-02")
+        jun_ok = streams.document_stream(self.company, date(2028, 6, 1), date(2028, 6, 30))
+        jul_ok = streams.document_stream(self.company, date(2028, 7, 1), date(2028, 7, 31))
+        self.assertEqual(jun_ok["sales_moves"], orig_b01)
+        self.assertFalse(jul_ok["sales_moves"])
+        self.assertFalse(jul_ok["unresolved_sales"])
+        self.assertEqual(cont.pending_replacement_count, 0)

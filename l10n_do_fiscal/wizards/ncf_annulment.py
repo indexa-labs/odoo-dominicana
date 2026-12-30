@@ -1,4 +1,4 @@
-from odoo import Command, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.misc import format_date
 
@@ -113,19 +113,7 @@ class NcfAnnulment(models.TransientModel):
                 )
 
     def _l10n_do_fiscal_offsetting_journal(self, company):
-        journal = self.env["account.journal"].search(
-            [("company_id", "parent_of", company.id), ("type", "=", "general")],
-            order="company_id desc, id",
-            limit=1,
-        )
-        if not journal:
-            raise UserError(
-                self.env._(
-                    "Create a Miscellaneous journal in %(company)s to post the offsetting reversal entry.",
-                    company=company.name,
-                )
-            )
-        return journal
+        return self.env["account.move"]._l10n_do_fiscal_offsetting_journal(company)
 
     def _l10n_do_fiscal_post_offsetting_reversal(self, move, ncf_number):
         """Post an offsetting miscellaneous entry that balances the voided invoice without consuming a B04 NCF
@@ -133,44 +121,10 @@ class NcfAnnulment(models.TransientModel):
         reason_label = dict(self._fields["annulment_reason"]._description_selection(self.env)).get(
             self.annulment_reason, self.annulment_reason
         )
-        journal = self._l10n_do_fiscal_offsetting_journal(move.company_id)
-        reversal_lines = []
-        for line in move.line_ids.filtered(lambda record: record.display_type not in ("line_section", "line_note")):
-            line_vals = {
-                "account_id": line.account_id.id,
-                "partner_id": line.partner_id.id,
-                "name": line.name,
-                "currency_id": line.currency_id.id,
-                "amount_currency": -line.amount_currency,
-                "debit": line.credit,
-                "credit": line.debit,
-                "tax_tag_ids": [Command.set(line.tax_tag_ids.ids)],
-            }
-            if line.analytic_distribution:
-                line_vals["analytic_distribution"] = line.analytic_distribution
-            reversal_lines.append(Command.create(line_vals))
-        reversal = (
-            self.env["account.move"]
-            .with_company(move.company_id)
-            .create(
-                {
-                    "move_type": "entry",
-                    "journal_id": journal.id,
-                    "date": self.annulled_on,
-                    "ref": self.env._("Voided fiscal number %s", ncf_number.fiscal_number),
-                    "line_ids": reversal_lines,
-                }
-            )
+        reversal = move._l10n_do_fiscal_post_offsetting_entry(
+            entry_date=self.annulled_on,
+            ref=self.env._("Voided fiscal number %s", ncf_number.fiscal_number),
         )
-        reversal._post(soft=False)
-        for account in move.line_ids.filtered(
-            lambda record: record.account_id.reconcile and not record.reconciled
-        ).account_id:
-            to_reconcile = (move.line_ids | reversal.line_ids).filtered(
-                lambda record, acc=account: record.account_id == acc and not record.reconciled
-            )
-            if len(to_reconcile) > 1:
-                to_reconcile.reconcile()
         move.message_post(
             body=self.env._(
                 "Fiscal number %(ncf)s was voided on %(date)s (%(reason)s). Offsetting entry: %(reversal)s.",
@@ -201,6 +155,7 @@ class NcfAnnulment(models.TransientModel):
             ncf_number = move.l10n_do_fiscal_ncf_number_id
             if ncf_number.state != "assigned":
                 raise UserError(self.env._("Fiscal number %(ncf)s is already voided.", ncf=ncf_number.fiscal_number))
+            ncf_number._l10n_do_fiscal_check_contingency_before_annul()
             journal = self._l10n_do_fiscal_offsetting_journal(move.company_id)
             annulled_date = ncf_number._l10n_do_fiscal_check_annulment_rights(
                 self.annulled_on, self.annulment_reason, company=move.company_id

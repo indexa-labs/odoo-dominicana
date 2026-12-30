@@ -114,6 +114,22 @@ class ComplianceGuardsTests(TransactionCase):
         auth.action_activate()
         return auth
 
+    def _post_fake_e_move(self, move, e_ncf, *, status="accepted"):
+        if move.l10n_do_contingency_origin_move_id:
+            move.write({"l10n_latam_document_number": e_ncf})
+            self.env.cr.execute("UPDATE account_move SET state = 'posted' WHERE id = %s", (move.id,))
+            self.env.cr.execute(
+                "UPDATE account_move_line SET parent_state = 'posted' WHERE move_id = %s", (move.id,)
+            )
+            move.invalidate_recordset(["state"])
+            move.line_ids.invalidate_recordset(["parent_state"])
+        else:
+            move.write({"l10n_latam_document_number": e_ncf, "state": "posted"})
+        if "timbro_fiscal_number" in move._fields:
+            move.sudo().with_context(l10n_do_timbro_internal_projection=True).write(
+                {"timbro_fiscal_number": e_ncf, "timbro_invoice_status": status}
+            )
+
     def _sale(self, doc_type, invoice_date, company=None):
         company = company or self.anchor
         return (
@@ -371,7 +387,7 @@ class ComplianceGuardsTests(TransactionCase):
             with self.assertRaisesRegex(ValidationError, "voided"):
                 inv_void.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(draft_e31)
 
-            draft_e31.write({"state": "posted"})
+            self._post_fake_e_move(draft_e31, "E310000000001")
             with (
                 patch.object(
                     type(draft_e31),
@@ -412,6 +428,9 @@ class ComplianceGuardsTests(TransactionCase):
                     "l10n_do_contingency_replacement_state": "none",
                     "l10n_do_contingency_replacement_accepted_on": False,
                 }
+            )
+            draft_e31.sudo().with_context(l10n_do_fiscal_contingency_internal=True).write(
+                {"l10n_do_contingency_origin_move_id": False}
             )
             self.assertEqual(contingency.pending_replacement_count, 1)
             inv_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
@@ -919,3 +938,592 @@ class ComplianceGuardsTests(TransactionCase):
         cn_linked.action_post()
         with self.assertRaisesRegex(UserError, "already linked"):
             cn_linked.write({"l10n_do_external_origin_ncf": "B0100000099"})
+
+    def test_register_pending_contingency_replacement_and_guards(self):
+        self._authorize(self.b01, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        with freeze_time("2026-10-12 16:00:00"):
+            contingency = (
+                self.env["l10n_do_fiscal.contingency"]
+                .with_user(self.manager)
+                .create(
+                    {
+                        "company_id": self.anchor.id,
+                        "contingency_type": "b_series_15d",
+                        "date_start": date(2026, 10, 10),
+                        "authority_reference": "OFV-REG-01",
+                    }
+                )
+            )
+            # Electronic issuer flag alone (without ecf_only_from) triggers contingency linkage.
+            self.anchor.l10n_do_fiscal_ecf_only_from = False
+            self.anchor.partner_id.l10n_do_dgii_electronic_issuer = True
+            try:
+                orig_1 = self._sale(self.b01, date(2026, 10, 12))
+                orig_2 = self._sale(self.b01, date(2026, 10, 12))
+                (orig_1 | orig_2).action_post()
+            finally:
+                self.anchor.partner_id.l10n_do_dgii_electronic_issuer = False
+
+            self.assertEqual(orig_1.l10n_do_contingency_id, contingency)
+            self.assertEqual(orig_1.l10n_do_contingency_replacement_state, "pending")
+
+            # l10n_do_contingency_origin_move_id is protected on create (vals + default_) and write.
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_user(self.manager).create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.anchor.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 13),
+                        "l10n_latam_document_type_id": self.e31.id,
+                        "l10n_do_contingency_origin_move_id": orig_1.id,
+                        "invoice_line_ids": [Command.create({"name": "S", "price_unit": 100.0, "tax_ids": []})],
+                    }
+                )
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_user(self.manager).with_context(
+                    default_l10n_do_contingency_origin_move_id=orig_1.id
+                ).create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.anchor.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 13),
+                        "l10n_latam_document_type_id": self.e31.id,
+                        "invoice_line_ids": [Command.create({"name": "S", "price_unit": 100.0, "tax_ids": []})],
+                    }
+                )
+
+            draft_e31 = self._sale(self.e31, date(2026, 10, 13))
+            draft_e31_b = self._sale(self.e31, date(2026, 10, 13))
+            draft_e32 = self._sale(self.env.ref("l10n_do.ecf_32"), date(2026, 10, 13))
+            sub_e31 = self._sale(self.e31, date(2026, 10, 13), company=self.subsidiary)
+
+            with self.assertRaises(AccessError):
+                draft_e31.with_user(self.manager).write({"l10n_do_contingency_origin_move_id": orig_1.id})
+
+            # Non-manager cannot register pending replacement.
+            with self.assertRaises(AccessError):
+                orig_1.with_user(self.branch_user)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31)
+
+            # Invalid targets refused.
+            with self.assertRaisesRegex(ValidationError, "E31"):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e32)
+            with self.assertRaisesRegex(ValidationError, "same tax filing unit"):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(sub_e31)
+            with self.assertRaisesRegex(ValidationError, "replace itself"):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(orig_1)
+
+            # Cancelled replacement refused.
+            cancelled_e31 = self._sale(self.e31, date(2026, 10, 13))
+            cancelled_e31.button_cancel()
+            with self.assertRaises(ValidationError):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(cancelled_e31)
+
+            # Valid draft registration links both directions in pending state.
+            orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31)
+            self.assertEqual(draft_e31.l10n_do_contingency_origin_move_id, orig_1)
+            self.assertEqual(orig_1.l10n_do_contingency_replacement_ecf_id, draft_e31)
+            self.assertEqual(orig_1.l10n_do_contingency_replacement_state, "pending")
+            self.assertFalse(orig_1.l10n_do_contingency_replacement_ncf)
+            self.assertFalse(orig_1.l10n_do_contingency_replacement_accepted_on)
+            self.assertEqual(contingency.pending_replacement_count, 2)
+
+            # Same replacement cannot be registered on another contingency B-series move.
+            with self.assertRaisesRegex(ValidationError, "another contingency"):
+                orig_2.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31)
+
+            # A second concurrent draft replacement on orig_1 is refused.
+            with self.assertRaisesRegex(ValidationError, "in progress"):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31_b)
+
+            # Cancelling draft_e31 allows re-registering draft_e31_b while preserving draft_e31's origin audit link.
+            draft_e31.button_cancel()
+            orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31_b)
+            self.assertEqual(draft_e31.l10n_do_contingency_origin_move_id, orig_1)
+            self.assertEqual(draft_e31_b.l10n_do_contingency_origin_move_id, orig_1)
+            self.assertEqual(orig_1.l10n_do_contingency_replacement_ecf_id, draft_e31_b)
+
+            # Posted unresolved replacement blocks both re-registration and annulment (wizard + model).
+            self._post_fake_e_move(draft_e31_b, "E310000000010", status="authority_rejected")
+            with patch.object(
+                type(draft_e31_b),
+                "_l10n_do_dgii_report_eligibility",
+                lambda rec: ("unresolved", "queued") if rec == draft_e31_b else ("include", None),
+            ):
+                draft_e31_c = self._sale(self.e31, date(2026, 10, 14))
+                with self.assertRaisesRegex(ValidationError, "in progress"):
+                    orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(
+                        draft_e31_c
+                    )
+                annul_wiz = (
+                    self.env["l10n_do_fiscal.ncf.annulment"]
+                    .with_user(self.manager)
+                    .with_context(active_model="account.move", active_id=orig_1.id)
+                    .create({"annulled_on": date(2026, 10, 12), "annulment_reason": "04"})
+                )
+                with self.assertRaisesRegex(UserError, "in flight or accepted"):
+                    annul_wiz.action_annul()
+                self.assertFalse(orig_1.l10n_do_fiscal_ncf_number_id.void_move_id)
+                with self.assertRaisesRegex(UserError, "in flight or accepted"):
+                    orig_1.l10n_do_fiscal_ncf_number_id.with_user(self.manager)._l10n_do_fiscal_annul(
+                        date(2026, 10, 12), "04"
+                    )
+
+            # Posted excluded replacement allows re-registration.
+            with patch.object(
+                type(draft_e31_b),
+                "_l10n_do_dgii_report_eligibility",
+                lambda rec: ("exclude", "authority_rejected") if rec == draft_e31_b else ("include", None),
+            ):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(draft_e31_c)
+            self.assertEqual(orig_1.l10n_do_contingency_replacement_ecf_id, draft_e31_c)
+            self.assertEqual(draft_e31_c.l10n_do_contingency_origin_move_id, orig_1)
+
+            # Superseded replacement cannot be reset to draft or posted again.
+            with self.assertRaisesRegex(UserError, "superseded"):
+                draft_e31_b.button_draft()
+
+            # Linking draft_e31_c to orig_2 fails because it is already linked to orig_1.
+            self._post_fake_e_move(draft_e31_c, "E310000000011")
+            with self.assertRaisesRegex(ValidationError, "another contingency"):
+                orig_2.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(draft_e31_c)
+
+            # A superseded move (no longer replacement_ecf_id on orig_1) still refuses orig_2 via origin_move_id,
+            # and refuses posting via action_post().
+            with self.assertRaisesRegex(ValidationError, "superseded"):
+                draft_e31.action_post()
+            self._post_fake_e_move(draft_e31, "E310000000013")
+            with self.assertRaisesRegex(ValidationError, "different contingency"):
+                orig_2.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(draft_e31)
+
+            # Accepting draft_e31_c on orig_1 succeeds, blocks re-registration, annulment, overwrite, and reset to draft.
+            orig_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                draft_e31_c, accepted_on=date(2026, 10, 14)
+            )
+            self.assertEqual(orig_1.l10n_do_contingency_replacement_state, "accepted")
+            with self.assertRaisesRegex(UserError, r"Cannot reset (?:an accepted|or cancel)"):
+                draft_e31_c.button_draft()
+            extra_e31 = self._sale(self.e31, date(2026, 10, 14))
+            self._post_fake_e_move(extra_e31, "E310000000014")
+            with self.assertRaisesRegex(ValidationError, "already has an accepted"):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(extra_e31)
+            with self.assertRaisesRegex(ValidationError, "already has an accepted"):
+                orig_1.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(
+                    self._sale(self.e31, date(2026, 10, 14))
+                )
+            with self.assertRaisesRegex(UserError, "already been accepted"):
+                orig_1.l10n_do_fiscal_ncf_number_id.with_user(self.manager)._l10n_do_fiscal_annul(
+                    date(2026, 10, 12), "04"
+                )
+
+            # Direct link sets origin_move_id when unset.
+            direct_e31 = self._sale(self.e31, date(2026, 10, 14))
+            self._post_fake_e_move(direct_e31, "E310000000012")
+            orig_2.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                direct_e31, accepted_on=date(2026, 10, 14)
+            )
+            self.assertEqual(direct_e31.l10n_do_contingency_origin_move_id, orig_2)
+
+        # After contingency window expires, electronic issuer posting does NOT link to the expired fallback window.
+        with freeze_time("2026-10-28 16:00:00"):
+            self.anchor.partner_id.l10n_do_dgii_electronic_issuer = True
+            try:
+                late_b01 = self._sale(self.b01, date(2026, 10, 12))
+                late_b01.action_post()
+            finally:
+                self.anchor.partner_id.l10n_do_dgii_electronic_issuer = False
+            self.assertFalse(late_b01.l10n_do_contingency_id)
+            self.assertEqual(late_b01.l10n_do_contingency_replacement_state, "none")
+
+    def test_contingency_offset_entry_usd_gl_1x_cancel_and_type_a_3_day_cap(self):
+        # Type A (offline_ecf_72h) enforces 3-calendar-day cap on write and on action_close(exit_date=None).
+        with self.assertRaisesRegex(ValidationError, "3 calendar days"):
+            self.env["l10n_do_fiscal.contingency"].with_user(self.manager).create(
+                {
+                    "company_id": self.anchor.id,
+                    "contingency_type": "offline_ecf_72h",
+                    "date_start": date(2026, 11, 1),
+                    "date_end": date(2026, 11, 4),
+                    "authority_reference": "OFV-72H-BAD",
+                }
+            )
+        cont_72h = (
+            self.env["l10n_do_fiscal.contingency"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "company_id": self.anchor.id,
+                    "contingency_type": "offline_ecf_72h",
+                    "date_start": date(2026, 11, 1),
+                    "authority_reference": "OFV-72H-OK",
+                }
+            )
+        )
+        self.assertEqual(cont_72h.date_end, date(2026, 11, 3))
+        with freeze_time("2026-11-10 16:00:00"):
+            cont_72h.action_close()
+        self.assertEqual(cont_72h.date_end, date(2026, 11, 3))
+
+        # l10n_do_contingency_offset_move_id is protected on create (vals + default_) and write.
+        self._authorize(self.b01, 1, 20, authorized_on="2026-01-01", valid_through="2027-12-31")
+        tax_18_sale = self.env["account.chart.template"].with_company(self.anchor).ref("tax_18_sale")
+        usd = self.env.ref("base.USD")
+        usd.active = True
+        with freeze_time("2026-10-12 16:00:00"):
+            self.env["l10n_do_fiscal.contingency"].with_user(self.manager).create(
+                {
+                    "company_id": self.anchor.id,
+                    "contingency_type": "b_series_15d",
+                    "date_start": date(2026, 10, 10),
+                    "authority_reference": "OFV-GL-01",
+                }
+            )
+            self.anchor.l10n_do_fiscal_ecf_only_from = date(2026, 10, 1)
+            orig = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "currency_id": usd.id,
+                    "invoice_currency_rate": 1 / 60.0,
+                    "invoice_date": date(2026, 10, 12),
+                    "l10n_latam_document_type_id": self.b01.id,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "Servicio USD", "price_unit": 100.0, "tax_ids": [Command.set(tax_18_sale.ids)]}
+                        )
+                    ],
+                }
+            )
+            orig.action_post()
+
+            dummy_offset = orig._l10n_do_fiscal_offsetting_journal(self.anchor)
+            self.assertTrue(dummy_offset)
+            with self.assertRaises(AccessError):
+                orig.with_user(self.manager).write({"l10n_do_contingency_offset_move_id": orig.id})
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_user(self.manager).create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.anchor.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 12),
+                        "l10n_latam_document_type_id": self.e31.id,
+                        "l10n_do_contingency_offset_move_id": orig.id,
+                        "invoice_line_ids": [Command.create({"name": "S", "price_unit": 100.0, "tax_ids": []})],
+                    }
+                )
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_user(self.manager).with_context(
+                    default_l10n_do_contingency_offset_move_id=orig.id
+                ).create(
+                    {
+                        "move_type": "out_invoice",
+                        "company_id": self.anchor.id,
+                        "partner_id": self.buyer.id,
+                        "invoice_date": date(2026, 10, 12),
+                        "l10n_latam_document_type_id": self.e31.id,
+                        "invoice_line_ids": [Command.create({"name": "S", "price_unit": 100.0, "tax_ids": []})],
+                    }
+                )
+
+            tax_account_ids = set(orig.line_ids.filtered("tax_line_id").account_id.ids)
+
+            def _balances(moves):
+                lines = moves.line_ids.filtered(lambda l: l.display_type not in ("line_section", "line_note"))
+                rec = sum(l.balance for l in lines if l.account_id.account_type == "asset_receivable")
+                rec_cur = sum(l.amount_currency for l in lines if l.account_id.account_type == "asset_receivable")
+                rev = sum(l.balance for l in lines if l.account_id.account_type == "income")
+                tax = sum(l.balance for l in lines if l.account_id.id in tax_account_ids)
+                return round(rec, 2), round(rec_cur, 2), round(rev, 2), round(tax, 2)
+
+            expected = _balances(orig)
+            self.assertEqual(expected, (7080.0, 118.0, -6000.0, -1080.0))
+
+            # l10n_do_is_contingency_offset is protected on create (vals + default_) and write.
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_user(self.manager).create(
+                    {
+                        "move_type": "entry",
+                        "company_id": self.anchor.id,
+                        "journal_id": dummy_offset.id,
+                        "date": date(2026, 10, 12),
+                        "l10n_do_is_contingency_offset": True,
+                    }
+                )
+            with self.assertRaises(AccessError):
+                self.env["account.move"].with_user(self.manager).with_context(
+                    default_l10n_do_is_contingency_offset=True
+                ).create(
+                    {
+                        "move_type": "entry",
+                        "company_id": self.anchor.id,
+                        "journal_id": dummy_offset.id,
+                        "date": date(2026, 10, 12),
+                    }
+                )
+            with self.assertRaises(AccessError):
+                orig.with_user(self.manager).write({"l10n_do_is_contingency_offset": True})
+
+            repl = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "currency_id": usd.id,
+                    "invoice_currency_rate": 1 / 60.0,
+                    "invoice_date": date(2026, 10, 13),
+                    "l10n_latam_document_type_id": self.e31.id,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "Servicio USD", "price_unit": 100.0, "tax_ids": [Command.set(tax_18_sale.ids)]}
+                        )
+                    ],
+                }
+            )
+            orig.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(repl)
+            # Direct write({"state": "posted"}) is refused even with spoofed context keys.
+            with self.assertRaisesRegex(UserError, "standard posting action"):
+                repl.with_context(
+                    _l10n_do_fiscal_contingency_state_transition=True,
+                    l10n_do_fiscal_contingency_internal=True,
+                ).write({"state": "posted"})
+            self.assertEqual(repl.state, "draft")
+            self.assertEqual(_balances((orig | repl).filtered(lambda m: m.state == "posted")), expected)
+            self.assertFalse(repl.l10n_do_contingency_offset_move_id)
+            with patch.object(
+                type(repl), "_l10n_do_fiscal_e_document_types", lambda rec: self.e31
+            ):
+                if "timbro_invoice_status" in repl._fields:
+                    repl.sudo().with_context(l10n_do_timbro_internal_projection=True).write(
+                        {"timbro_invoice_status": "imported", "timbro_fiscal_number": "E310000000077"}
+                    )
+                else:
+                    repl.write({"l10n_latam_document_number": "E310000000077"})
+                repl.action_post()
+
+            offset = repl.l10n_do_contingency_offset_move_id
+            self.assertTrue(offset)
+            self.assertTrue(offset.l10n_do_is_contingency_offset)
+            self.assertEqual(offset.state, "posted")
+            self.assertEqual(repl.payment_state, "paid")
+            self.assertEqual(_balances(orig | repl | offset), expected)
+
+            # Offset entry is protected across all 5 entrypoints, plus lines and reconciliations.
+            self.assertFalse(offset.show_reset_to_draft_button)
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                offset.button_draft()
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                offset.button_cancel()
+            for bad_vals in (
+                {"state": "draft"},
+                {"state": "cancel"},
+                {"date": date(2026, 10, 14)},
+                {"partner_id": self.vendor.id},
+                {"currency_id": self.env.ref("base.DOP").id},
+                {"line_ids": [Command.clear()]},
+            ):
+                with self.subTest(bad_vals=bad_vals), self.assertRaisesRegex(UserError, "contingency replacement"):
+                    offset.write(bad_vals)
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                offset._reverse_moves(cancel=True)
+            with self.assertRaises(UserError):
+                offset.unlink()
+
+            expense_account = self.env["account.account"].search(
+                [("company_ids", "in", self.anchor.id), ("account_type", "=", "expense")], limit=1
+            )
+            self.assertTrue(expense_account)
+            for user_env in (
+                lambda rec: rec.with_user(self.manager),
+                lambda rec: rec.with_user(self.manager).with_context(l10n_do_fiscal_contingency_offset_internal=True),
+            ):
+                with self.assertRaisesRegex(UserError, "contingency replacement"):
+                    user_env(offset.line_ids[:1]).write({"account_id": expense_account.id})
+                with self.assertRaisesRegex(UserError, "contingency replacement"):
+                    user_env(self.env["account.move.line"]).create(
+                        {
+                            "move_id": offset.id,
+                            "account_id": expense_account.id,
+                            "name": "Extra",
+                            "debit": 0.0,
+                            "credit": 0.0,
+                        }
+                    )
+                with self.assertRaisesRegex(UserError, "contingency replacement"):
+                    user_env(offset.line_ids).remove_move_reconcile()
+            with self.assertRaises(UserError):
+                offset.with_user(self.manager).line_ids[:1].unlink()
+            with self.assertRaises(UserError):
+                offset.with_user(self.manager).with_context(
+                    l10n_do_fiscal_contingency_offset_internal=True
+                ).line_ids[:1].unlink()
+            self.assertEqual(_balances(orig | repl | offset), expected)
+            self.assertEqual(repl.amount_residual, 0.0)
+
+            # Direct state writes (including spoofed context with a posted offset) are blocked on replacements.
+            for bad_state in ("draft", "cancel"):
+                with self.assertRaisesRegex(UserError, "document actions"):
+                    repl.write({"state": bad_state})
+                with self.assertRaisesRegex(UserError, "offsetting entry is still posted"):
+                    repl.with_context(_l10n_do_fiscal_contingency_state_transition=True).write({"state": bad_state})
+            self.assertEqual(repl.state, "posted")
+            self.assertEqual(offset.state, "posted")
+
+            # Cancelling a pending replacement unreconciles, cancels the offset, and clears the link,
+            # while the retired offset remains durably flagged and protected.
+            repl.button_cancel()
+            self.assertEqual(offset.state, "cancel")
+            self.assertFalse(repl.l10n_do_contingency_offset_move_id)
+            self.assertTrue(offset.l10n_do_is_contingency_offset)
+            self.assertEqual(_balances((orig | repl | offset).filtered(lambda m: m.state == "posted")), expected)
+
+            # Direct write({"state": "posted"}) is refused for a cancelled linked replacement too.
+            with self.assertRaisesRegex(UserError, "standard posting action"):
+                repl.with_context(
+                    _l10n_do_fiscal_contingency_state_transition=True,
+                    l10n_do_fiscal_contingency_internal=True,
+                ).write({"state": "posted"})
+            self.assertEqual(repl.state, "cancel")
+
+            # Successor replacement posts and accepts with its own offset; retired offset stays locked down.
+            repl_2 = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "currency_id": usd.id,
+                    "invoice_currency_rate": 1 / 60.0,
+                    "invoice_date": date(2026, 10, 14),
+                    "l10n_latam_document_type_id": self.e31.id,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "Servicio USD", "price_unit": 100.0, "tax_ids": [Command.set(tax_18_sale.ids)]}
+                        )
+                    ],
+                }
+            )
+            orig.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(repl_2)
+            self._post_fake_e_move(repl_2, "E310000000090")
+            orig.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                repl_2, accepted_on=date(2026, 10, 14)
+            )
+            offset_2 = repl_2.l10n_do_contingency_offset_move_id
+            self.assertTrue(offset_2)
+            self.assertTrue(offset_2.l10n_do_is_contingency_offset)
+            self.assertEqual(_balances(orig | repl_2 | offset_2), expected)
+
+            retired_mgr = offset.with_user(self.manager)
+            self.assertFalse(retired_mgr.show_reset_to_draft_button)
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                retired_mgr.button_draft()
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                retired_mgr.action_post()
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                retired_mgr.write({"state": "draft"})
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                retired_mgr.write({"state": "posted"})
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                retired_mgr.line_ids[:1].write({"account_id": expense_account.id})
+            with self.assertRaisesRegex(UserError, "contingency replacement"):
+                retired_mgr.unlink()
+            self.assertEqual(_balances((orig | repl | offset | repl_2 | offset_2).filtered(lambda m: m.state == "posted")), expected)
+
+            # Already-posted direct link creates offset (1x GL, 0 residual) and refuses payments/lock dates.
+            orig_2 = self._sale(self.b01, date(2026, 10, 12))
+            orig_2.action_post()
+            expected_2 = _balances(orig_2)
+            posted_direct = self._sale(self.e31, date(2026, 10, 13))
+            self._post_fake_e_move(posted_direct, "E310000000078")
+            self.assertFalse(posted_direct.l10n_do_contingency_offset_move_id)
+            orig_2.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                posted_direct, accepted_on=date(2026, 10, 14)
+            )
+            direct_offset = posted_direct.l10n_do_contingency_offset_move_id
+            self.assertTrue(direct_offset)
+            self.assertEqual(direct_offset.state, "posted")
+            self.assertEqual(posted_direct.payment_state, "paid")
+            self.assertEqual(_balances(orig_2 | posted_direct | direct_offset), expected_2)
+
+            # Refuse linking an already-posted replacement that has an external payment reconciliation.
+            orig_3 = self._sale(self.b01, date(2026, 10, 12))
+            orig_3.action_post()
+            paid_e31 = self._sale(self.e31, date(2026, 10, 13))
+            self._post_fake_e_move(paid_e31, "E310000000079")
+            bank_journal = self.env["account.journal"].search(
+                [("company_id", "=", self.anchor.id), ("type", "=", "bank")], limit=1
+            )
+            self.env["account.payment.register"].with_company(self.anchor).with_context(
+                active_model="account.move", active_ids=paid_e31.ids
+            ).create({"payment_date": date(2026, 10, 13), "journal_id": bank_journal.id})._create_payments()
+            with self.assertRaisesRegex(ValidationError, "payments or reconciliations"):
+                orig_3.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                    paid_e31, accepted_on=date(2026, 10, 14)
+                )
+            self.assertFalse(orig_3.l10n_do_contingency_replacement_ecf_id)
+            self.assertFalse(paid_e31.l10n_do_contingency_origin_move_id)
+
+            # Refuse linking an already-posted replacement in a locked period.
+            locked_e31 = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "company_id": self.anchor.id,
+                    "partner_id": self.buyer.id,
+                    "invoice_date": date(2026, 10, 13),
+                    "l10n_latam_document_type_id": self.e31.id,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {"name": "Servicio gravado", "price_unit": 100.0, "tax_ids": [Command.set(tax_18_sale.ids)]}
+                        )
+                    ],
+                }
+            )
+            self._post_fake_e_move(locked_e31, "E310000000080")
+            self.anchor.tax_lock_date = date(2026, 10, 31)
+            try:
+                with self.assertRaisesRegex(ValidationError, "locked"):
+                    orig_3.with_user(self.manager)._l10n_do_fiscal_link_contingency_replacement(
+                        locked_e31, accepted_on=date(2026, 10, 14)
+                    )
+            finally:
+                self.anchor.tax_lock_date = False
+            self.assertFalse(orig_3.l10n_do_contingency_replacement_ecf_id)
+            self.assertFalse(locked_e31.l10n_do_contingency_origin_move_id)
+
+            # Superseded replacement cannot be re-registered even after its successor is cancelled and unlinked.
+            orig_4 = self._sale(self.b01, date(2026, 10, 12))
+            orig_4.action_post()
+            rep_a = self._sale(self.e31, date(2026, 10, 13))
+            orig_4.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(rep_a)
+            self._post_fake_e_move(rep_a, "E310000000081")
+            with patch.object(
+                type(rep_a),
+                "_l10n_do_dgii_report_eligibility",
+                lambda rec: ("exclude", "authority_rejected") if rec == rep_a else ("include", None),
+            ):
+                rep_b = self._sale(self.e31, date(2026, 10, 14))
+                orig_4.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(rep_b)
+            rep_b.button_cancel()
+            rep_b.unlink()
+            orig_4.invalidate_recordset(["l10n_do_contingency_replacement_ecf_id"])
+            with self.assertRaisesRegex(ValidationError, "superseded"):
+                orig_4.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(rep_a)
+            rep_c = self._sale(self.e31, date(2026, 10, 15))
+            orig_4.with_user(self.manager)._l10n_do_fiscal_register_pending_contingency_replacement(rep_c)
+            self.assertEqual(orig_4.l10n_do_contingency_replacement_ecf_id, rep_c)
+            self.assertEqual(rep_c.l10n_do_contingency_origin_move_id, orig_4)
+
+            # Accepted replacement rejects direct state writes to draft or cancel.
+            with self.assertRaisesRegex(UserError, "document actions"):
+                posted_direct.write({"state": "draft"})
+            with self.assertRaisesRegex(UserError, "document actions"):
+                posted_direct.write({"state": "cancel"})
+            with self.assertRaisesRegex(UserError, "Cannot reset or cancel"):
+                posted_direct.with_context(_l10n_do_fiscal_contingency_state_transition=True).write(
+                    {"state": "draft"}
+                )
+            with self.assertRaisesRegex(UserError, "Cannot reset or cancel"):
+                posted_direct.with_context(_l10n_do_fiscal_contingency_state_transition=True).write(
+                    {"state": "cancel"}
+                )
