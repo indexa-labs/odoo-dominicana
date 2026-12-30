@@ -642,3 +642,206 @@ class BSeriesPosTourTests(BSeriesPosCommon):
         self.assertEqual(
             (order.l10n_do_pos_fiscal_number, order.account_move.invoice_date), ("B0100000501", date(2026, 10, 31))
         )
+
+    def test_zero_total_b_series_sale_syncs_without_invoice_and_session_closes(self):
+        self._open_session()
+        config = self.main_pos_config
+        session = config.current_session_id
+        product = self.env["product.product"].search([("name", "=", "B-series good")])
+        now = fields.Datetime.to_string(fields.Datetime.now())
+        uuid = "b-zero-total-sale"
+        self.env["pos.order"].with_context(current_order_uuid=uuid).sync_from_ui(
+            [
+                {
+                    "uuid": uuid,
+                    "name": uuid,
+                    "session_id": session.id,
+                    "partner_id": False,
+                    "pricelist_id": config.pricelist_id.id,
+                    "user_id": self.env.uid,
+                    "date_order": now,
+                    "state": "paid",
+                    "amount_paid": 0.0,
+                    "amount_return": 0.0,
+                    "amount_tax": 0.0,
+                    "amount_total": 0.0,
+                    "lines": [
+                        [
+                            0,
+                            0,
+                            {
+                                "uuid": f"{uuid}-line",
+                                "product_id": product.id,
+                                "qty": 1,
+                                "price_unit": 100.0,
+                                "discount": 100.0,
+                                "price_subtotal": 0.0,
+                                "price_subtotal_incl": 0.0,
+                                "tax_ids": [Command.set(product.taxes_id.ids)],
+                            },
+                        ]
+                    ],
+                    "payment_ids": [],
+                }
+            ]
+        )
+        order = self.env["pos.order"].search([("uuid", "=", uuid)])
+        self.assertEqual(order.state, "paid")
+        self.assertFalse(order.to_invoice)
+        self.assertFalse(order.account_move)
+        self.assertFalse(order.l10n_do_pos_fiscal_status_message)
+        session.close_session_from_ui()
+        self.assertEqual(session.state, "closed")
+        self.assertEqual(order.state, "done")
+        self.assertFalse(order._l10n_do_pos_fiscal_series_is_unresolved())
+
+    def test_zero_total_b_series_sale_preserves_extra_closing_entries(self):
+        self._open_session()
+        config = self.main_pos_config
+        session = config.current_session_id
+        company = config.company_id
+        has_pos_stock = bool(
+            self.env["ir.module.module"]
+            .sudo()
+            .search_count([("name", "=", "pos_stock"), ("state", "=", "installed")])
+        )
+        now = fields.Datetime.to_string(fields.Datetime.now())
+        uuid = "b-zero-total-extra-lines"
+        if has_pos_stock:
+            base_product = self.env["product.product"].search([("name", "=", "B-series good")], limit=1)
+            categ = self.env["product.category"].create(
+                {
+                    "name": "B-series Stock Valuation Test",
+                    "property_valuation": "real_time",
+                    "property_cost_method": "standard",
+                }
+            )
+            expense_account = categ.property_account_expense_categ_id
+            stock_account = categ.property_stock_valuation_account_id
+            if not expense_account:
+                expense_account = self.env["account.account"].search(
+                    [("account_type", "=", "expense"), ("company_ids", "in", [company.id])], limit=1
+                )
+                categ.property_account_expense_categ_id = expense_account
+            if not stock_account:
+                stock_account = self.env["account.account"].search(
+                    [("account_type", "=", "asset_current"), ("company_ids", "in", [company.id])], limit=1
+                )
+                categ.property_stock_valuation_account_id = stock_account
+            product = self.env["product.product"].create(
+                {
+                    "name": "B-series storable good",
+                    "available_in_pos": True,
+                    "is_storable": True,
+                    "standard_price": 45.0,
+                    "list_price": 100.0,
+                    "categ_id": categ.id,
+                    "taxes_id": [Command.set(base_product.taxes_id.ids)],
+                }
+            )
+            self.env["pos.order"].with_context(current_order_uuid=uuid).sync_from_ui(
+                [
+                    {
+                        "uuid": uuid,
+                        "name": uuid,
+                        "session_id": session.id,
+                        "partner_id": False,
+                        "pricelist_id": config.pricelist_id.id,
+                        "user_id": self.env.uid,
+                        "date_order": now,
+                        "state": "paid",
+                        "amount_paid": 0.0,
+                        "amount_return": 0.0,
+                        "amount_tax": 0.0,
+                        "amount_total": 0.0,
+                        "lines": [
+                            [
+                                0,
+                                0,
+                                {
+                                    "uuid": f"{uuid}-line",
+                                    "product_id": product.id,
+                                    "qty": 1,
+                                    "price_unit": 100.0,
+                                    "discount": 100.0,
+                                    "price_subtotal": 0.0,
+                                    "price_subtotal_incl": 0.0,
+                                    "tax_ids": [Command.set(product.taxes_id.ids)],
+                                },
+                            ]
+                        ],
+                        "payment_ids": [],
+                    }
+                ]
+            )
+            order = self.env["pos.order"].search([("uuid", "=", uuid)])
+            self.assertEqual(order.state, "paid")
+            self.assertFalse(order.account_move)
+            session.close_session_from_ui()
+            self.assertEqual(session.state, "closed")
+            self.assertEqual(order.state, "done")
+            closing_moves = session.sale_move_ids.filtered(lambda m: m.state == "posted")
+            self.assertTrue(closing_moves, "Expected posted closing entry for real-time stock valuation")
+            lines = closing_moves.line_ids
+            self.assertAlmostEqual(
+                sum(lines.filtered(lambda l: l.account_id == expense_account).mapped("debit")), 45.0, places=2
+            )
+            self.assertAlmostEqual(
+                sum(lines.filtered(lambda l: l.account_id == stock_account).mapped("credit")), 45.0, places=2
+            )
+        else:
+            product = self.env["product.product"].search([("name", "=", "B-series good")], limit=1)
+            expense_account = self.env["account.account"].search(
+                [("account_type", "=", "expense"), ("company_ids", "in", [company.id])], limit=1
+            )
+            asset_account = self.env["account.account"].search(
+                [("account_type", "=", "asset_current"), ("company_ids", "in", [company.id])], limit=1
+            )
+            self.env["pos.order"].with_context(current_order_uuid=uuid).sync_from_ui(
+                [
+                    {
+                        "uuid": uuid,
+                        "name": uuid,
+                        "session_id": session.id,
+                        "partner_id": False,
+                        "pricelist_id": config.pricelist_id.id,
+                        "user_id": self.env.uid,
+                        "date_order": now,
+                        "state": "paid",
+                        "amount_paid": 0.0,
+                        "amount_return": 0.0,
+                        "amount_tax": 0.0,
+                        "amount_total": 0.0,
+                        "lines": [
+                            [
+                                0,
+                                0,
+                                {
+                                    "uuid": f"{uuid}-line",
+                                    "product_id": product.id,
+                                    "qty": 1,
+                                    "price_unit": 100.0,
+                                    "discount": 100.0,
+                                    "price_subtotal": 0.0,
+                                    "price_subtotal_incl": 0.0,
+                                    "tax_ids": [Command.set(product.taxes_id.ids)],
+                                },
+                            ]
+                        ],
+                        "payment_ids": [],
+                    }
+                ]
+            )
+            order = self.env["pos.order"].search([("uuid", "=", uuid)])
+            extra = [
+                Command.create({"name": "COGS test", "account_id": expense_account.id, "debit": 45.0, "credit": 0.0}),
+                Command.create({"name": "Stock test", "account_id": asset_account.id, "debit": 0.0, "credit": 45.0}),
+            ]
+            with patch.object(type(session), "_prepare_session_closing_extra_line_commands", return_value=extra):
+                session.close_session_from_ui()
+            self.assertEqual(session.state, "closed")
+            self.assertEqual(order.state, "done")
+            closing_moves = session.sale_move_ids.filtered(lambda m: m.state == "posted")
+            self.assertTrue(closing_moves)
+            self.assertAlmostEqual(sum(closing_moves.line_ids.mapped("debit")), 45.0, places=2)
+            self.assertAlmostEqual(sum(closing_moves.line_ids.mapped("credit")), 45.0, places=2)

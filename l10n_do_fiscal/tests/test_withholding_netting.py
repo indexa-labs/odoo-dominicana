@@ -285,8 +285,12 @@ class DominicanWithholdingNettingTests(TransactionCase):
                 "l10n_do_fiscal_tax_regime": "rst",
             }
         )
-        bill_rst = self._post_bill(rst_supplier, taxes_30, invoice_date="2026-09-18", doc_type=self.doc_e31)
-        self.assertEqual(self._register_payment(bill_rst, payment_date="2026-09-20").withholding_amount, 54.0)
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        taxes_rst = self.chart.ref("tax_18_purch_serv") | ret_nonformal
+        bill_rst = self._post_bill(rst_supplier, taxes_rst, invoice_date="2026-09-18", doc_type=self.doc_e31)
+        self.assertEqual(self._register_payment(bill_rst, payment_date="2026-09-20").withholding_amount, 180.0)
 
         taxes_np = self.chart.ref("tax_18_purch_serv") | self.chart.ref("ret_100_tax_nonprofit")
         bill_np = self._post_bill(self.corporate_supplier, taxes_np, invoice_date="2026-09-18", doc_type=self.doc_e31)

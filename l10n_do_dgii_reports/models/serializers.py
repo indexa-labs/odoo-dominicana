@@ -6,6 +6,7 @@ import io
 import re
 import unicodedata
 from datetime import date
+from decimal import Decimal, ROUND_DOWN
 
 from odoo import api, fields, models
 from odoo.addons.l10n_do_fiscal.models.account_move import CANCELLATION_TYPES
@@ -70,6 +71,38 @@ def _format_amount(value, blank_if_none=False):
     if value is None and blank_if_none:
         return ""
     return float_repr(round(abs(float(value or 0.0)), 2), 2)
+
+
+def _dotnet_round_2(base_val, rate_val):
+    """Match DGII.PreValidado's .NET Math.Round(double * double, 2) half-to-even rounding."""
+    return round((float(base_val) * float(rate_val)) * 100.0) / 100.0
+
+
+def _truncate_cent(value):
+    """Truncate down to two decimal places (PreValidado enforces strict tip <= 10% of total)."""
+    return float(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_DOWN))
+
+
+def _prevalidator_isr_rate(isr_type, period_code):
+    """Return the exact rate table from DGII.PreValidado GETPercentTIPORETENCION_ISR."""
+    code = _zfill_code(isr_type, 2)
+    after_jun_2026 = bool(period_code and period_code > "202606")
+    if code in ("01", "02", "03"):
+        return Decimal("0.15") if after_jun_2026 else Decimal("0.10")
+    if code == "04":
+        return Decimal("0.03") if after_jun_2026 else Decimal("0.02")
+    if code in ("05", "09"):
+        return Decimal("0.01")
+    if code == "06":
+        return Decimal("0.10")
+    if code in ("07", "08"):
+        return Decimal("0.05")
+    return None
+
+
+_DISALLOWED_606_B_ORIGINS = frozenset({"B02", "B03", "B04", "B12", "B13"})
+_ALLOWED_606_E_ORIGINS = frozenset({"E31", "E33", "E44", "E45"})
+_DISALLOWED_606_EB_ORIGINS = frozenset({"B02", "B04", "B12", "B13"})
 
 
 def _zfill_code(value, width=2):
@@ -264,6 +297,87 @@ class DgiiReportSerializer(models.AbstractModel):
         seen_ids = set()
         seen_supplier_ncfs = {}
 
+        # Pre-index E41/E43 originals in this period so same-period E34 notes net into them (PreValidado rejects E34 -> E41/E43).
+        self_issued_e_by_id = {}
+        self_issued_e_by_ncf = {}
+        for candidate in current_moves:
+            if candidate.move_type == "in_invoice" and _doc_prefix(candidate) in ("E41", "E43"):
+                self_issued_e_by_id[candidate.id] = candidate
+                c_ncf = _full_ncf(candidate)
+                if c_ncf:
+                    self_issued_e_by_ncf[c_ncf] = candidate
+        netted_e41_e43_adjustments = {}
+        skipped_self_issued_cn_ids = set()
+        for candidate in all_moves:
+            if candidate.move_type != "in_refund":
+                continue
+            c_prefix = _doc_prefix(candidate)
+            c_mod_ncf = _modified_ncf(candidate)
+            orig_move = (
+                self_issued_e_by_id.get(candidate.reversed_entry_id.id)
+                if candidate.reversed_entry_id
+                else None
+            )
+            if orig_move is None and c_mod_ncf in self_issued_e_by_ncf:
+                orig_move = self_issued_e_by_ncf[c_mod_ncf]
+            is_e41_e43_target = (
+                orig_move is not None
+                or (
+                    candidate.reversed_entry_id
+                    and _doc_prefix(candidate.reversed_entry_id) in ("E41", "E43")
+                )
+                or c_mod_ncf.startswith(("E41", "E43"))
+            )
+            if not (c_prefix == "E34" and is_e41_e43_target):
+                continue
+            skipped_self_issued_cn_ids.add(candidate.id)
+            if orig_move is not None:
+                c_svc, c_good = _move_service_goods_split(candidate)
+                c_taxes = streams._purchase_tax_amounts(candidate) or {}
+                c_curr = candidate.company_id.currency_id
+                c_ded = c_curr.round(abs(c_taxes.get("itbis_deductible") or 0.0))
+                c_cost = c_curr.round(abs(c_taxes.get("itbis_cost") or 0.0))
+                c_prop = c_curr.round(abs(c_taxes.get("itbis_prop") or 0.0))
+                c_inv = c_curr.round(abs(c_taxes.get("itbis_invoiced") or 0.0)) or c_curr.round(
+                    c_ded + c_cost + c_prop
+                )
+                adj = netted_e41_e43_adjustments.setdefault(
+                    orig_move.id,
+                    {
+                        "service": 0.0,
+                        "good": 0.0,
+                        "itbis_invoiced": 0.0,
+                        "itbis_deductible": 0.0,
+                        "itbis_cost": 0.0,
+                        "itbis_prop": 0.0,
+                        "isc": 0.0,
+                        "other": 0.0,
+                        "tip": 0.0,
+                    },
+                )
+                adj["service"] += c_svc
+                adj["good"] += c_good
+                adj["itbis_invoiced"] += c_inv
+                adj["itbis_deductible"] += c_ded
+                adj["itbis_cost"] += c_cost
+                adj["itbis_prop"] += c_prop
+                adj["isc"] += c_curr.round(abs(c_taxes.get("isc") or 0.0))
+                adj["other"] += c_curr.round(abs(c_taxes.get("other") or 0.0))
+                adj["tip"] += c_curr.round(abs(c_taxes.get("tip") or 0.0))
+            else:
+                issues[f"606_self_issued_cn_prior_period_{candidate.id}"] = _issue_entry(
+                    "warning",
+                    self.env._(
+                        "Credit note %(bill)s (E34) references a prior-period %(origin)s voucher and was "
+                        "omitted from this 606 because DGII rejects E34 notes referencing E41/E43. "
+                        "Rectify the original period's 606 instead.",
+                        bill=candidate.display_name,
+                        origin=c_mod_ncf or "E41/E43",
+                    ),
+                    record=candidate,
+                    action_text=self.env._("Open bill"),
+                )
+
         for raw_issue in [
             *streams._unresolved_eligibility_issues(doc_stream, scope="purchases"),
             *streams._excluded_eligibility_warnings(doc_stream, scope="purchases"),
@@ -293,7 +407,7 @@ class DgiiReportSerializer(models.AbstractModel):
             )
 
         for move in all_moves:
-            if move.id in seen_ids:
+            if move.id in seen_ids or move.id in skipped_self_issued_cn_ids:
                 continue
             seen_ids.add(move.id)
             prefix = _doc_prefix(move)
@@ -395,7 +509,6 @@ class DgiiReportSerializer(models.AbstractModel):
 
             service_amt, good_amt = _move_service_goods_split(move)
             currency = move.company_id.currency_id
-            total_amt = currency.round(service_amt + good_amt)
             taxes = streams._purchase_tax_amounts(move) or {}
             self._record_unmapped_tax_issues(issues, move, taxes, "606")
 
@@ -405,10 +518,43 @@ class DgiiReportSerializer(models.AbstractModel):
             itbis_invoiced = currency.round(abs(taxes.get("itbis_invoiced") or 0.0)) or currency.round(
                 itbis_deductible + itbis_cost + itbis_prop
             )
-            itbis_advance = currency.round(max(0.0, itbis_invoiced - itbis_cost))
             isc_amt = currency.round(abs(taxes.get("isc") or 0.0))
             other_tax_amt = currency.round(abs(taxes.get("other") or 0.0))
             tip_amt = currency.round(abs(taxes.get("tip") or 0.0))
+
+            adj = netted_e41_e43_adjustments.get(move.id)
+            if adj:
+                service_amt = currency.round(max(0.0, service_amt - adj["service"]))
+                good_amt = currency.round(max(0.0, good_amt - adj["good"]))
+                itbis_invoiced = currency.round(max(0.0, itbis_invoiced - adj["itbis_invoiced"]))
+                itbis_deductible = currency.round(max(0.0, itbis_deductible - adj["itbis_deductible"]))
+                itbis_cost = currency.round(max(0.0, itbis_cost - adj["itbis_cost"]))
+                itbis_prop = currency.round(max(0.0, itbis_prop - adj["itbis_prop"]))
+                isc_amt = currency.round(max(0.0, isc_amt - adj["isc"]))
+                other_tax_amt = currency.round(max(0.0, other_tax_amt - adj["other"]))
+                tip_amt = currency.round(max(0.0, tip_amt - adj["tip"]))
+                if currency.compare_amounts(service_amt + good_amt, 0.0) <= 0:
+                    adj_wh = bill_wh.get(move.id) or {}
+                    rem_itbis = currency.round(abs(adj_wh.get("itbis_withheld") or 0.0))
+                    rem_isr = currency.round(abs(adj_wh.get("isr_withheld") or 0.0))
+                    if currency.is_zero(rem_itbis) and currency.is_zero(rem_isr):
+                        continue
+                    issues[f"606_netted_e41_withholding_{move.id}"] = _issue_entry(
+                        "danger",
+                        self.env._(
+                            "Reversed voucher %(bill)s netted to zero after its same-period E34 credit note, "
+                            "but still has withholding recorded (ITBIS %(itbis).2f, ISR %(isr).2f). "
+                            "Reconcile the withholding before filing 606.",
+                            bill=move.name,
+                            itbis=rem_itbis,
+                            isr=rem_isr,
+                        ),
+                        record=move,
+                        action_text=self.env._("Open bill"),
+                    )
+
+            total_amt = currency.round(service_amt + good_amt)
+            itbis_advance = currency.round(max(0.0, itbis_invoiced - itbis_cost))
 
             if is_minor_expense and currency.compare_amounts(itbis_invoiced, 0.0) > 0:
                 issues[f"606_minor_itbis_{move.id}"] = _issue_entry(
@@ -438,6 +584,36 @@ class DgiiReportSerializer(models.AbstractModel):
                 itbis_withheld = currency.round(abs(wh.get("itbis_withheld", 0.0)))
                 isr_withheld = currency.round(abs(wh.get("isr_withheld", 0.0)))
                 isr_type = _zfill_code(wh.get("isr_type"), 2) if isr_withheld else ""
+
+                # PreValidado enforces strict tip <= total * 0.10 (no rounding); cap 1-cent excess safely.
+                if currency.compare_amounts(tip_amt, 0.0) > 0 and currency.compare_amounts(total_amt, 0.0) > 0:
+                    max_tip = _truncate_cent(Decimal(str(total_amt)) * Decimal("0.10"))
+                    if tip_amt - max_tip > 0.0101:
+                        issues[f"606_tip_exceeds_10_pct_{move.id}"] = _issue_entry(
+                            "danger",
+                            self.env._(
+                                "Legal tip on %(bill)s (%(tip).2f) exceeds 10%% of the billed amount (%(cap).2f).",
+                                bill=move.name,
+                                tip=tip_amt,
+                                cap=max_tip,
+                            ),
+                            record=move,
+                            action_text=self.env._("Open bill"),
+                        )
+                    elif tip_amt > max_tip + 0.0001:
+                        issues[f"606_tip_validator_cap_{move.id}"] = _issue_entry(
+                            "warning",
+                            self.env._(
+                                "Legal tip on %(bill)s was rounded down from %(orig).2f to %(cap).2f in column 22 "
+                                "to satisfy DGII's 10%% validator limit.",
+                                bill=move.name,
+                                orig=tip_amt,
+                                cap=max_tip,
+                            ),
+                            record=move,
+                            action_text=self.env._("Open bill"),
+                        )
+                        tip_amt = max_tip
 
                 if isr_type == "09":
                     if period_code < TYPE_09_MIN_PERIOD:
@@ -481,13 +657,13 @@ class DgiiReportSerializer(models.AbstractModel):
                             action_text=self.env._("Open bill"),
                         )
                     else:
-                        max_bovine_isr = currency.round(good_amt * 0.01)
+                        max_bovine_isr = _dotnet_round_2(good_amt, 0.01)
                         if currency.compare_amounts(isr_withheld, max_bovine_isr) > 0:
                             issues[f"bovine_isr_exceeds_1_pct_{move.id}"] = _issue_entry(
                                 "danger",
                                 self.env._(
                                     "ISR withholding type 09 (Norma 04-25) on %(bill)s (%(withheld).2f) exceeds "
-                                    "the 1%% ceiling on goods (%(ceiling).2f).",
+                                    "the DGII validator 1%% half-even ceiling on goods (%(ceiling).2f).",
                                     bill=move.name,
                                     withheld=isr_withheld,
                                     ceiling=max_bovine_isr,
@@ -495,11 +671,132 @@ class DgiiReportSerializer(models.AbstractModel):
                                 record=move,
                                 action_text=self.env._("Open bill"),
                             )
+                elif isr_type and isr_withheld:
+                    rate = _prevalidator_isr_rate(isr_type, period_code)
+                    if rate is not None:
+                        base_for_isr = total_amt if isr_type == "07" else service_amt
+                        if currency.compare_amounts(base_for_isr, 0.0) > 0:
+                            dotnet_ceiling = _dotnet_round_2(base_for_isr, float(rate))
+                            if currency.compare_amounts(isr_withheld, dotnet_ceiling) > 0:
+                                issues[f"606_isr_exceeds_validator_ceiling_{move.id}"] = _issue_entry(
+                                    "danger",
+                                    self.env._(
+                                        "ISR withholding type %(isr_type)s on %(bill)s (%(withheld).2f) exceeds "
+                                        "the DGII validator half-even ceiling (%(ceiling).2f). Reconcile the "
+                                        "rounding difference before filing.",
+                                        isr_type=isr_type,
+                                        bill=move.name,
+                                        withheld=isr_withheld,
+                                        ceiling=dotnet_ceiling,
+                                    ),
+                                    record=move,
+                                    action_text=self.env._("Open bill"),
+                                )
 
                 has_payment_settlement = bool(payment_date) or any(
                     not line.move_id.is_invoice(include_receipts=True)
                     for line, _amt, _direct in streams._settlements(move, date_to)
                 )
+                bill_currency = move.currency_id or currency
+                payment_settled_cmp = (
+                    streams._bill_payment_settlements_in_currency(move, date_to) if has_payment_settlement else 0.0
+                )
+                net_total_cmp = streams._net_bill_total_in_currency(move, date_to=date_to)
+                net_itbis_period = streams._net_bill_itbis(move, date_to=date_to)
+                net_itbis_cmp = streams._net_bill_itbis_in_currency(move, date_to=date_to)
+                cum_itbis_wh_cmp = (
+                    streams._bill_itbis_withheld_up_to(move, date_to, use_sudo=has_archived, in_bill_currency=True)
+                    if has_payment_settlement
+                    else 0.0
+                )
+                is_partial_settlement = (
+                    bill_currency.compare_amounts(payment_settled_cmp, 0.0) > 0
+                    and bill_currency.compare_amounts(payment_settled_cmp, abs(net_total_cmp)) < 0
+                )
+                line_flat_taxes = move.invoice_line_ids.tax_ids.flatten_taxes_hierarchy()
+                has_itbis_wh_tax = any(
+                    tax._l10n_do_fiscal_withholding_kind() == "itbis_withholding"
+                    for tax in line_flat_taxes
+                )
+                doc_date = move.invoice_date or move.date
+                buyer_is_rst = move.company_id._l10n_do_tax_unit_tax_regime_for_date(doc_date) == "rst"
+                if (
+                    move.move_type == "in_invoice"
+                    and not buyer_is_rst
+                    and bill_currency.compare_amounts(net_itbis_cmp, 0.0) > 0
+                ):
+                    if move.commercial_partner_id.l10n_do_fiscal_tax_regime == "rst":
+                        if (
+                            has_payment_settlement
+                            and bill_currency.compare_amounts(cum_itbis_wh_cmp, net_itbis_cmp) < 0
+                        ):
+                            if is_partial_settlement and has_itbis_wh_tax:
+                                issues[f"606_rst_supplier_missing_itbis_wh_{move.id}"] = _issue_entry(
+                                    "warning",
+                                    self.env._(
+                                        "Partially paid bill %(bill)s from RST supplier %(supplier)s has "
+                                        "100%% ITBIS withholding deferred until final settlement.",
+                                        bill=move.name,
+                                        supplier=move.partner_id.display_name,
+                                    ),
+                                    record=move,
+                                    action_text=self.env._("Open bill"),
+                                )
+                            else:
+                                issues[f"606_rst_supplier_missing_itbis_wh_{move.id}"] = _issue_entry(
+                                    "danger",
+                                    self.env._(
+                                        "RST supplier bill %(bill)s carries %(itbis).2f ITBIS and requires 100%% "
+                                        "ITBIS withholding.",
+                                        bill=move.name,
+                                        itbis=net_itbis_period,
+                                    ),
+                                    record=move,
+                                    action_text=self.env._("Open bill"),
+                                )
+                        elif not has_payment_settlement and not has_itbis_wh_tax:
+                            issues[f"606_rst_supplier_missing_itbis_wh_{move.id}"] = _issue_entry(
+                                "danger",
+                                self.env._(
+                                    "RST supplier bill %(bill)s carries %(itbis).2f ITBIS and requires 100%% "
+                                    "ITBIS withholding.",
+                                    bill=move.name,
+                                    itbis=net_itbis_period,
+                                ),
+                                record=move,
+                                action_text=self.env._("Open bill"),
+                            )
+                    elif (
+                        prefix in ("B11", "E41")
+                        and has_payment_settlement
+                        and bill_currency.compare_amounts(cum_itbis_wh_cmp, net_itbis_cmp) < 0
+                    ):
+                        if is_partial_settlement and has_itbis_wh_tax:
+                            issues[f"606_informal_missing_itbis_wh_{move.id}"] = _issue_entry(
+                                "warning",
+                                self.env._(
+                                    "Partially paid informal supplier bill %(bill)s (%(prefix)s) has "
+                                    "100%% ITBIS withholding deferred until final settlement.",
+                                    bill=move.name,
+                                    prefix=prefix,
+                                ),
+                                record=move,
+                                action_text=self.env._("Open bill"),
+                            )
+                        elif bill_currency.compare_amounts(cum_itbis_wh_cmp, 0.0) <= 0:
+                            issues[f"606_informal_missing_itbis_wh_{move.id}"] = _issue_entry(
+                                "danger",
+                                self.env._(
+                                    "Paid informal supplier bill %(bill)s (%(prefix)s) carries %(itbis).2f ITBIS "
+                                    "without ITBIS withholding.",
+                                    bill=move.name,
+                                    prefix=prefix,
+                                    itbis=net_itbis_period,
+                                ),
+                                record=move,
+                                action_text=self.env._("Open bill"),
+                            )
+
                 if (
                     move.move_type == "in_invoice"
                     and len(anchor_rnc) == 9
@@ -508,20 +805,39 @@ class DgiiReportSerializer(models.AbstractModel):
                     and has_payment_settlement
                     and not isr_type
                 ):
-                    issues[f"missing_606_isr_type_individual_service_{move.id}"] = _issue_entry(
-                        "danger",
-                        self.env._(
-                            "Paid service bill %(bill)s from individual %(partner)s "
-                            "is missing an ISR withholding type.",
-                            bill=move.name,
-                            partner=move.partner_id.display_name,
-                        ),
-                        record=move,
-                        action_text=self.env._("Open bill"),
+                    has_isr_wh_tax = any(
+                        tax._l10n_do_fiscal_withholding_kind() == "isr_withholding"
+                        for tax in line_flat_taxes
                     )
+                    is_partial_with_wh = is_partial_settlement and has_isr_wh_tax
+                    if is_partial_with_wh:
+                        issues[f"missing_606_isr_type_individual_service_{move.id}"] = _issue_entry(
+                            "warning",
+                            self.env._(
+                                "Partially paid service bill %(bill)s from individual %(partner)s has ISR "
+                                "withholding deferred until final settlement.",
+                                bill=move.name,
+                                partner=move.partner_id.display_name,
+                            ),
+                            record=move,
+                            action_text=self.env._("Open bill"),
+                        )
+                    else:
+                        issues[f"missing_606_isr_type_individual_service_{move.id}"] = _issue_entry(
+                            "danger",
+                            self.env._(
+                                "Paid service bill %(bill)s from individual %(partner)s "
+                                "is missing an ISR withholding type.",
+                                bill=move.name,
+                                partner=move.partner_id.display_name,
+                            ),
+                            record=move,
+                            action_text=self.env._("Open bill"),
+                        )
 
             payment_form = _zfill_code(streams.resolve_606_payment_type(move, date_to), 2) or "04"
             modified_ncf = _modified_ncf(move)
+            modified_prefix = modified_ncf[:3] if len(modified_ncf) >= 3 else ""
             if prefix in ("B03", "B04", "E33", "E34") and not modified_ncf:
                 issues[f"606_missing_origin_{move.id}"] = _issue_entry(
                     "danger",
@@ -539,12 +855,41 @@ class DgiiReportSerializer(models.AbstractModel):
                 issues[f"606_cross_series_note_{move.id}"] = _issue_entry(
                     "danger",
                     self.env._(
-                        "Paper %(note)s on %(bill)s cannot modify electronic voucher %(origin)s. "
+                        "Non-electronic %(note)s on %(bill)s cannot modify electronic voucher %(origin)s. "
                         "Use %(target)s instead.",
                         note=note_label,
                         bill=move.name,
                         origin=modified_ncf,
                         target=target_label,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open bill"),
+                )
+            elif prefix in ("B03", "B04") and modified_prefix in _DISALLOWED_606_B_ORIGINS:
+                issues[f"606_invalid_origin_type_{move.id}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Purchase note %(bill)s (%(prefix)s) cannot modify %(origin_type)s voucher %(origin)s in 606.",
+                        bill=move.name,
+                        prefix=prefix,
+                        origin_type=modified_prefix,
+                        origin=modified_ncf,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open bill"),
+                )
+            elif prefix in ("E33", "E34") and (
+                (modified_prefix.startswith("E") and modified_prefix not in _ALLOWED_606_E_ORIGINS)
+                or modified_prefix in _DISALLOWED_606_EB_ORIGINS
+            ):
+                issues[f"606_invalid_origin_type_{move.id}"] = _issue_entry(
+                    "danger",
+                    self.env._(
+                        "Purchase note %(bill)s (%(prefix)s) cannot modify %(origin_type)s voucher %(origin)s in 606.",
+                        bill=move.name,
+                        prefix=prefix,
+                        origin_type=modified_prefix,
+                        origin=modified_ncf,
                     ),
                     record=move,
                     action_text=self.env._("Open bill"),
@@ -736,7 +1081,7 @@ class DgiiReportSerializer(models.AbstractModel):
                 issues[f"607_cross_series_note_{move.id}"] = _issue_entry(
                     "danger",
                     self.env._(
-                        "Paper %(note)s on %(inv)s cannot modify electronic voucher %(origin)s. "
+                        "Non-electronic %(note)s on %(inv)s cannot modify electronic voucher %(origin)s. "
                         "Use %(target)s instead.",
                         note=note_label,
                         inv=move.name,
@@ -750,6 +1095,18 @@ class DgiiReportSerializer(models.AbstractModel):
             taxes = streams._sales_tax_amounts(move) or {}
             self._record_unmapped_tax_issues(issues, move, taxes, "607")
             itbis_amt = currency.round(abs(taxes.get("itbis") or 0.0))
+            if prefix == "B16" and currency.compare_amounts(itbis_amt, 0.0) > 0:
+                issues[f"607_b16_with_itbis_{move.id}"] = _issue_entry(
+                    "warning",
+                    self.env._(
+                        "Export invoice %(inv)s (B16) carries ITBIS (%(itbis).2f). Exports are normally exempt "
+                        "or zero-rated; verify the tax before filing.",
+                        inv=move.name,
+                        itbis=itbis_amt,
+                    ),
+                    record=move,
+                    action_text=self.env._("Open document"),
+                )
             isc_amt = currency.round(abs(taxes.get("isc") or 0.0))
             other_tax_amt = currency.round(abs(taxes.get("other") or 0.0))
             tip_amt = currency.round(abs(taxes.get("tip") or 0.0))
@@ -1312,8 +1669,11 @@ class DgiiReportSerializer(models.AbstractModel):
             [
                 "RNC o Cédula",
                 "Nombre o Razón Social",
+                "Dirección",
                 "NCF",
                 "Fecha de Pago",
+                "Referencia de Pago",
+                "Monto Pagado",
                 "Concepto",
                 "Casilla",
                 "Base Imponible",
@@ -1326,8 +1686,11 @@ class DgiiReportSerializer(models.AbstractModel):
                 [
                     row.get("partner_tax_id") or "",
                     _clean_text(row.get("partner_name")),
+                    _clean_text(row.get("partner_address")),
                     row.get("ncf") or "",
                     _format_date(row.get("payment_date")),
+                    _clean_text(row.get("payment_ref")),
+                    float_repr(round(float(row.get("paid_amount") or 0.0), 2), 2),
                     _clean_text(row.get("concept")),
                     row.get("box_code") or "",
                     float_repr(round(float(row.get("base_amount") or 0.0), 2), 2),

@@ -770,10 +770,13 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
                 {
                     "partner_tax_id": VALID_RNC_SUPPLIER,
                     "partner_name": "Proveedor Fiscal SRL",
+                    "partner_address": "Av. Winston Churchill 101, Santo Domingo",
                     "ncf": "B0100000010",
                     "payment_date": date(2026, 8, 22),
-                    "concept": "Honorarios",
-                    "box_code": "05",
+                    "payment_ref": "TRF-001",
+                    "paid_amount": 1180.0,
+                    "concept": "Honorarios por servicios independientes",
+                    "box_code": "02",
                     "base_amount": 1000.0,
                     "rate": 15.0,
                     "isr_withheld": 150.0,
@@ -787,9 +790,13 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             res = self.serializer.build_ir6_csv(decl)
         self.assertEqual(res["file_name"], f"dgii_ir6_{VALID_RNC_ANCHOR}_202608.csv")
         text = res["csv_bytes"].decode("utf-8")
-        self.assertIn("RNC o Cédula,Nombre o Razón Social,NCF,Fecha de Pago", text)
         self.assertIn(
-            f"{VALID_RNC_SUPPLIER},Proveedor Fiscal SRL,B0100000010,20260822,Honorarios,05,1000.00,15.0000,150.00",
+            "RNC o Cédula,Nombre o Razón Social,Dirección,NCF,Fecha de Pago,Referencia de Pago,Monto Pagado",
+            text,
+        )
+        self.assertIn(
+            f'{VALID_RNC_SUPPLIER},Proveedor Fiscal SRL,"Av. Winston Churchill 101, Santo Domingo",'
+            "B0100000010,20260822,TRF-001,1180.00,Honorarios por servicios independientes,02,1000.00,15.0000,150.00",
             text,
         )
 
@@ -973,6 +980,9 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
         self.assertFalse(summary.has_partner_address)
         self.assertEqual(summary.certificate_state, "provisional")
         decl_it1.sudo().with_context(l10n_do_dgii_internal_write=True).write({"remitted_on": date(2026, 9, 10)})
+        self.assertEqual(summary.certificate_state, "provisional")
+        country_only_partner.street = "Calle Central 1"
+        summary.invalidate_recordset()
         self.assertEqual(summary.certificate_state, "official")
 
         # Monthly Close display_name and singular/plural count labels.
@@ -2518,3 +2528,860 @@ class TestDgiiDeclarationsAndTxt(TransactionCase):
             self.assertEqual(decl.opening_credit_set_by, self.env.user)
             self.assertTrue(decl.opening_credit_set_on)
             self.assertFalse(decl.source_drifted)
+
+    def test_track1a_fiscal_and_validator_regressions(self):
+        self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
+        self.supplier_person.l10n_do_fiscal_tax_regime = "ordinary"
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        tax_18_good = self.chart.ref("tax_18_purch")
+        tax_18_serv = self.chart.ref("tax_18_purch_serv")
+        tax_18_sale = self.chart.ref("tax_18_sale")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        prof_group = self.chart.ref("tax_group_person_services_15")
+        ret_bovine = self.chart.ref("l10n_do_fiscal_ret_1_income_bovine")
+        tip_tax = self.chart.ref("tax_tip_purch")
+        doc_e41 = self._doc_type("E41")
+        doc_e43 = self._doc_type("E43")
+        doc_b13 = self._doc_type("B13")
+        doc_b16 = self._doc_type("B16")
+
+        def _pay(bill, pay_date, amount=None, withhold=True):
+            wiz = (
+                self.env["account.payment.register"]
+                .with_company(self.company)
+                .with_context(active_model="account.move", active_ids=[bill.id])
+                .create({"payment_date": pay_date})
+            )
+            if withhold and bill._l10n_do_fiscal_has_withholding():
+                wiz.withhold = "withhold_pay"
+            if amount is not None:
+                wiz.amount = amount
+            return wiz._create_payments()
+
+        # F1: RST supplier ITBIS deductibility follows the 100% ITBIS withholding period.
+        rst_supplier = self.env["res.partner"].create(
+            {
+                "name": "Suplidor RST SRL",
+                "vat": VALID_RNC_SUPPLIER,
+                "country_id": self.do_country.id,
+                "is_company": True,
+                "l10n_do_fiscal_tax_regime": "rst",
+            }
+        )
+        rst_bill = self._create_bill(
+            rst_supplier,
+            self.doc_b01,
+            "B0100009001",
+            date(2026, 3, 10),
+            price_unit=1000.0,
+            tax=tax_18_good | ret_nonformal,
+        )
+        self.assertAlmostEqual(
+            sum(streams._direct_deductible_purchase_itbis(self.company, date(2026, 3, 1), date(2026, 3, 31)).values()),
+            0.0,
+            places=2,
+        )
+        _pay(rst_bill, date(2026, 4, 5))
+        self.assertAlmostEqual(
+            sum(streams._direct_deductible_purchase_itbis(self.company, date(2026, 4, 1), date(2026, 4, 30)).values()),
+            180.0,
+            places=2,
+        )
+
+        # F3: Tip truncation (125.25 -> 12.52, 125.35 -> 12.53), bovine half-even midpoints, and 100.10 * 15%.
+        tip_bill = self._create_bill(
+            self.supplier_rnc,
+            self.doc_b01,
+            "B0100009101",
+            date(2026, 5, 10),
+            price_unit=125.25,
+            tax=tip_tax,
+        )
+        tip_bill_2 = self._create_bill(
+            self.supplier_rnc,
+            self.doc_b01,
+            "B0100009102",
+            date(2026, 5, 11),
+            price_unit=125.35,
+            tax=tip_tax,
+        )
+        res_may = self.serializer.build_606(self.company, date(2026, 5, 1), date(2026, 5, 31))
+        self.assertEqual(res_may["issues"][f"606_tip_validator_cap_{tip_bill.id}"]["level"], "warning")
+        self.assertEqual(res_may["issues"][f"606_tip_validator_cap_{tip_bill_2.id}"]["level"], "warning")
+        row_by_ncf = {r[3]: r for r in res_may["rows"]}
+        self.assertEqual(row_by_ncf["B0100009101"][21], "12.52")
+        self.assertEqual(row_by_ncf["B0100009102"][21], "12.53")
+
+        from odoo.addons.l10n_do_dgii_reports.models.serializers import _dotnet_round_2
+
+        expected_bovine = {
+            102.50: 1.02,
+            104.50: 1.04,
+            106.50: 1.06,
+            1000.50: 10.01,
+            1002.50: 10.02,
+            1004.50: 10.04,
+        }
+        for idx, (amount, expected_cap) in enumerate(expected_bovine.items(), start=1):
+            self.assertEqual(_dotnet_round_2(amount, 0.01), expected_cap)
+            b_bill = self._create_bill(
+                self.supplier_person,
+                doc_e41,
+                f"E4100000091{idx:02d}",
+                date(2026, 6, 5),
+                price_unit=amount,
+                purchase_type="9",
+                item_kind="goods",
+                tax=ret_bovine,
+            )
+            _pay(b_bill, date(2026, 6, 10))
+        fee_bill = self._create_bill(
+            self.supplier_person,
+            self.doc_b01,
+            "B0100009150",
+            date(2026, 7, 5),
+            price_unit=100.10,
+            purchase_type="2",
+            item_kind="service",
+            tax=prof_group,
+        )
+        _pay(fee_bill, date(2026, 7, 10))
+        res_jun = self.serializer.build_606(self.company, date(2026, 6, 1), date(2026, 6, 30))
+        bovine_flagged = [k for k in res_jun["issues"] if k.startswith("bovine_isr_exceeds_1_pct_")]
+        self.assertEqual(len(bovine_flagged), 5)
+        res_jul = self.serializer.build_606(self.company, date(2026, 7, 1), date(2026, 7, 31))
+        self.assertEqual(
+            res_jul["issues"][f"606_isr_exceeds_validator_ceiling_{fee_bill.id}"]["level"],
+            "danger",
+        )
+
+        # F4: Same-period E34 -> E41 partial & E43 full netting, prior-period E34 omission, and withholding guard.
+        e41_partial = self._create_bill(
+            self.supplier_person, doc_e41, "E410000009201", date(2026, 2, 5), price_unit=1000.0, tax=False
+        )
+        self._create_bill(
+            self.supplier_person,
+            self.doc_e34,
+            "E340000009201",
+            date(2026, 2, 10),
+            price_unit=400.0,
+            tax=False,
+            move_type="in_refund",
+            reversed_entry=e41_partial,
+        )
+        e43_void = self._create_bill(
+            self.supplier_person, doc_e43, "E430000009202", date(2026, 2, 6), price_unit=300.0, tax=False
+        )
+        self._create_bill(
+            self.supplier_person,
+            self.doc_e34,
+            "E340000009202",
+            date(2026, 2, 12),
+            price_unit=300.0,
+            tax=False,
+            move_type="in_refund",
+            reversed_entry=e43_void,
+        )
+        res_feb = self.serializer.build_606(self.company, date(2026, 2, 1), date(2026, 2, 28))
+        feb_by_ncf = {r[3]: r for r in res_feb["rows"]}
+        self.assertNotIn("E340000009201", feb_by_ncf)
+        self.assertNotIn("E340000009202", feb_by_ncf)
+        self.assertNotIn("E430000009202", feb_by_ncf)
+        self.assertEqual(feb_by_ncf["E410000009201"][9], "600.00")
+
+        # Prior-period E41 paid in March with an E34 issued in March must NOT net into the resend row.
+        e41_prior = self._create_bill(
+            self.supplier_person, doc_e41, "E410000009203", date(2026, 2, 15), price_unit=500.0, tax=ret_bovine
+        )
+        _pay(e41_prior, date(2026, 3, 12))
+        e34_prior = self._create_bill(
+            self.supplier_person,
+            self.doc_e34,
+            "E340000009203",
+            date(2026, 3, 15),
+            price_unit=100.0,
+            tax=False,
+            move_type="in_refund",
+            reversed_entry=e41_prior,
+        )
+        res_mar = self.serializer.build_606(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertEqual(res_mar["issues"][f"606_self_issued_cn_prior_period_{e34_prior.id}"]["level"], "warning")
+        mar_by_ncf = {r[3]: r for r in res_mar["rows"]}
+        self.assertNotIn("E340000009203", mar_by_ncf)
+        self.assertEqual(mar_by_ncf["E410000009203"][9], "500.00")
+
+        # Same-period E41 netted to 0 with remaining withholding emits danger instead of silently vanishing.
+        e41_wh_zero = self._create_bill(
+            self.supplier_person, doc_e41, "E410000009204", date(2026, 1, 5), price_unit=500.0, tax=ret_bovine
+        )
+        _pay(e41_wh_zero, date(2026, 1, 10))
+        self._create_bill(
+            self.supplier_person,
+            self.doc_e34,
+            "E340000009204",
+            date(2026, 1, 12),
+            price_unit=500.0,
+            tax=False,
+            move_type="in_refund",
+            reversed_entry=e41_wh_zero,
+        )
+        res_jan = self.serializer.build_606(self.company, date(2026, 1, 1), date(2026, 1, 31))
+        self.assertEqual(res_jan["issues"][f"606_netted_e41_withholding_{e41_wh_zero.id}"]["level"], "danger")
+
+        # F5: Partial individual service bill with ISR withholding stays warning even after later-month settlement.
+        ind_bill = self._create_bill(
+            self.supplier_person,
+            self.doc_b01,
+            "B0100009301",
+            date(2026, 8, 5),
+            price_unit=1000.0,
+            tax=prof_group,
+        )
+        _pay(ind_bill, date(2026, 8, 10), amount=500.0, withhold=False)
+        res_aug_before = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        self.assertEqual(
+            res_aug_before["issues"][f"missing_606_isr_type_individual_service_{ind_bill.id}"]["level"],
+            "warning",
+        )
+        _pay(ind_bill, date(2026, 9, 10), withhold=True)
+        res_aug_after = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        self.assertEqual(
+            res_aug_after["issues"][f"missing_606_isr_type_individual_service_{ind_bill.id}"]["level"],
+            "warning",
+        )
+
+        # Individual service bill with ITBIS-only withholding (no ISR) still emits danger.
+        ind_no_isr = self._create_bill(
+            self.supplier_person,
+            self.doc_b01,
+            "B0100009302",
+            date(2026, 8, 6),
+            price_unit=500.0,
+            tax=tax_18_serv | ret_nonformal,
+        )
+        _pay(ind_no_isr, date(2026, 8, 11), amount=200.0, withhold=False)
+        res_aug_no_isr = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        self.assertEqual(
+            res_aug_no_isr["issues"][f"missing_606_isr_type_individual_service_{ind_no_isr.id}"]["level"],
+            "danger",
+        )
+
+        # F9: 609 cumulative rounding across 3 instalments of 333.33 / 333.33 / 333.34 at 50%.
+        foreign_bill = self._create_bill(
+            self.supplier_foreign,
+            self.doc_b17,
+            False,
+            date(2026, 1, 5),
+            price_unit=1000.0,
+            tax=False,
+        )
+        foreign_bill.write(
+            {
+                "l10n_do_609_presumption_rate": 0.5,
+                "l10n_do_609_service_type": "2",
+                "l10n_do_609_service_detail": "21",
+            }
+        )
+        _pay(foreign_bill, date(2026, 1, 10), amount=333.33, withhold=False)
+        _pay(foreign_bill, date(2026, 2, 10), amount=333.33, withhold=False)
+        _pay(foreign_bill, date(2026, 3, 10), amount=333.34, withhold=False)
+        p_jan = streams.withholding_stream(self.company, date(2026, 1, 1), date(2026, 1, 31))["foreign_609_events"]
+        p_feb = streams.withholding_stream(self.company, date(2026, 2, 1), date(2026, 2, 28))["foreign_609_events"]
+        p_mar = streams.withholding_stream(self.company, date(2026, 3, 1), date(2026, 3, 31))["foreign_609_events"]
+        tot_presumed = (
+            [e["presumed_income"] for e in p_jan if e["move_id"] == foreign_bill.id][0]
+            + [e["presumed_income"] for e in p_feb if e["move_id"] == foreign_bill.id][0]
+            + [e["presumed_income"] for e in p_mar if e["move_id"] == foreign_bill.id][0]
+        )
+        self.assertAlmostEqual(tot_presumed, 500.00, places=2)
+
+        # F10: Orphan R9C treaty box or treaty without box raises ValidationError.
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            foreign_bill.write({"l10n_do_r9c_treaty": False, "l10n_do_r9c_box": "6"})
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            foreign_bill.write({"l10n_do_r9c_treaty": "es", "l10n_do_r9c_box": False})
+
+        # F11: ANEXO_A_10 non-zero manual adjustment sets quantity to 1.
+        it1_oct = self.Declaration.create(
+            {"company_id": self.company.id, "period_year": 2026, "period_month": "10", "declaration_type": "it1"}
+        )
+        it1_oct.action_generate()
+        anexo_10 = it1_oct.return_line_ids.filtered(lambda ln: ln.code == "ANEXO_A_10")
+        self.assertTrue(anexo_10)
+        anexo_10.write({"amount": 100.0})
+        it1_oct.action_generate()
+        self.assertEqual(
+            it1_oct.return_line_ids.filtered(lambda ln: ln.code == "ANEXO_A_10").quantity,
+            1,
+        )
+
+        # F6 + F12: Direct bill-level withholding populates non-zero paid_amount and IR-6 extra columns.
+        tag_tax = self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_fees")
+        direct_isr_tax = (
+            self.env["account.tax"]
+            .with_company(self.company)
+            .create(
+                {
+                    "name": "Direct ISR 10% Test",
+                    "amount_type": "percent",
+                    "amount": -10.0,
+                    "type_tax_use": "purchase",
+                    "is_withholding_tax": False,
+                    "tax_group_id": self.chart.ref("tax_group_isr").id,
+                    "repartition_line_ids": [
+                        Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "invoice",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([tag_tax.id])],
+                            }
+                        ),
+                        Command.create({"repartition_type": "base", "document_type": "refund"}),
+                        Command.create(
+                            {
+                                "repartition_type": "tax",
+                                "document_type": "refund",
+                                "account_id": self.chart.ref("l10n_do_21030307").id,
+                                "tag_ids": [Command.set([tag_tax.id])],
+                            }
+                        ),
+                    ],
+                }
+            )
+        )
+        self.supplier_person.street = "Av. Libertad 42"
+        direct_bill = self._create_bill(
+            self.supplier_person,
+            self.doc_b01,
+            "B0100009401",
+            date(2026, 4, 8),
+            price_unit=1000.0,
+            tax=direct_isr_tax,
+        )
+        wh_apr = streams.withholding_stream(self.company, date(2026, 4, 1), date(2026, 4, 30))
+        direct_rows = [r for r in wh_apr["ir6_rows"] if r["ncf"] == "B0100009401"]
+        self.assertEqual(len(direct_rows), 1)
+        self.assertAlmostEqual(direct_rows[0]["paid_amount"], 900.0, places=2)
+        self.assertIn("Av. Libertad 42", direct_rows[0]["partner_address"])
+        direct_bill_sum = [s for s in wh_apr["supplier_summaries"] if s["partner_id"] == self.supplier_person.id]
+        self.assertTrue(direct_bill_sum)
+        self.assertGreater(direct_bill_sum[0]["total_paid_amount"], 0.0)
+
+        # F13: Legacy cancelled B13 in 608 and B16 with ITBIS emits 607 warning.
+        cancelled_b13 = self._create_bill(
+            self.supplier_rnc,
+            doc_b13,
+            "B1300000999",
+            date(2026, 11, 10),
+            price_unit=100.0,
+            tax=False,
+            post=False,
+        )
+        cancelled_b13.l10n_do_fiscal_cancellation_type = "02"
+        cancelled_b13.button_cancel()
+        ann_608 = streams.annulment_stream(self.company, date(2026, 11, 1), date(2026, 11, 30))
+        self.assertIn("B1300000999", {e["ncf"] for e in ann_608["entries"]})
+
+        auth_b16 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": doc_b16.id,
+                "sequence_start": 1,
+                "sequence_end": 10,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B16-TR1A",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b16.action_activate()
+        b16_sale = self._create_sale(
+            self.customer_foreign,
+            doc_b16,
+            False,
+            date(2026, 11, 15),
+            price_unit=1000.0,
+            tax=tax_18_sale,
+            post=True,
+        )
+        res_607 = self.serializer.build_607(self.company, date(2026, 11, 1), date(2026, 11, 30))
+        self.assertEqual(res_607["issues"][f"607_b16_with_itbis_{b16_sale.id}"]["level"], "warning")
+
+        # F13: Retenciones Compañías Adquirencia label.
+        self.assertIn(
+            "Retenciones Compañías Adquirencia",
+            self.env["l10n_do_dgii_reports.card.retention.wizard"]._description,
+        )
+
+    def test_rst_credit_notes_and_untagged_fallback(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        tax_18_good = self.chart.ref("tax_18_purch")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        rst_supplier = self.env["res.partner"].create(
+            {
+                "name": "Suplidor RST CN SRL",
+                "vat": VALID_RNC_SUPPLIER,
+                "country_id": self.do_country.id,
+                "is_company": True,
+                "l10n_do_fiscal_tax_regime": "rst",
+            }
+        )
+
+        def _pay(bill, pay_date):
+            wiz = (
+                self.env["account.payment.register"]
+                .with_company(self.company)
+                .with_context(active_model="account.move", active_ids=[bill.id])
+                .create({"payment_date": pay_date})
+            )
+            if bill._l10n_do_fiscal_has_withholding():
+                wiz.withhold = "withhold_pay"
+            return wiz._create_payments()
+
+        def _ded(d1, d2):
+            tagged = sum(streams._direct_deductible_purchase_itbis(self.company, d1, d2).values())
+            untagged = sum(streams._untagged_purchase_itbis_totals(self.company, d1, d2).values())
+            return tagged + untagged
+
+        # Case 1: Same-month partial B04 (100 + 18) paid with 162 withheld -> +162 deductible, no 606 danger.
+        b1 = self._create_bill(rst_supplier, self.doc_b01, "B0100008101", date(2026, 1, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        self._create_bill(rst_supplier, self.doc_b04, "B0400008101", date(2026, 1, 10), 100.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b1)
+        _pay(b1, date(2026, 1, 15))
+        self.assertAlmostEqual(_ded(date(2026, 1, 1), date(2026, 1, 31)), 162.0, places=2)
+        jan_606 = self.serializer.build_606(self.company, date(2026, 1, 1), date(2026, 1, 31))
+        self.assertNotIn(f"606_rst_supplier_missing_itbis_wh_{b1.id}", jan_606["issues"])
+
+        # Case 2: Same-month full reversal -> 0 deductible.
+        b2 = self._create_bill(rst_supplier, self.doc_b01, "B0100008102", date(2026, 2, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        self._create_bill(rst_supplier, self.doc_b04, "B0400008102", date(2026, 2, 10), 1000.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b2)
+        self.assertAlmostEqual(_ded(date(2026, 2, 1), date(2026, 2, 28)), 0.0, places=2)
+
+        # Case 3: March unpaid bill reversed in April -> 0 in March and 0 in April.
+        b3 = self._create_bill(rst_supplier, self.doc_b01, "B0100008103", date(2026, 3, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        self._create_bill(rst_supplier, self.doc_b04, "B0400008103", date(2026, 4, 5), 1000.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b3)
+        self.assertAlmostEqual(_ded(date(2026, 3, 1), date(2026, 3, 31)), 0.0, places=2)
+        self.assertAlmostEqual(_ded(date(2026, 4, 1), date(2026, 4, 30)), 0.0, places=2)
+
+        # Case 4: May paid bill (180 wh), June partial B04 (100 + 18) -> +180 in May, -18 in June.
+        b4 = self._create_bill(rst_supplier, self.doc_b01, "B0100008104", date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        _pay(b4, date(2026, 5, 10))
+        self._create_bill(rst_supplier, self.doc_b04, "B0400008104", date(2026, 6, 5), 100.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b4)
+        self.assertAlmostEqual(_ded(date(2026, 5, 1), date(2026, 5, 31)), 180.0, places=2)
+        self.assertAlmostEqual(_ded(date(2026, 6, 1), date(2026, 6, 30)), -18.0, places=2)
+
+        # Case 5: July bill + July B04 unpaid in July, settled in August -> 0 in July, +162 in August.
+        b5 = self._create_bill(rst_supplier, self.doc_b01, "B0100008105", date(2026, 7, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        self._create_bill(rst_supplier, self.doc_b04, "B0400008105", date(2026, 7, 10), 100.0, tax=tax_18_good, move_type="in_refund", reversed_entry=b5)
+        self.assertAlmostEqual(_ded(date(2026, 7, 1), date(2026, 7, 31)), 0.0, places=2)
+        _pay(b5, date(2026, 8, 5))
+        self.assertAlmostEqual(_ded(date(2026, 8, 1), date(2026, 8, 31)), 162.0, places=2)
+
+        # Case 6: Untagged ITBIS 18% on unpaid RST bill is also excluded from IT-1 fallback.
+        untagged_18 = self.env["account.tax"].with_company(self.company).create(
+            {
+                "name": "Untagged 18% RST Test",
+                "amount": 18.0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": self.chart.ref("tax_group_itbis_18").id,
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create({"repartition_type": "tax", "document_type": "invoice"}),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create({"repartition_type": "tax", "document_type": "refund"}),
+                ],
+            }
+        )
+        self._create_bill(rst_supplier, self.doc_b01, "B0100008106", date(2026, 9, 5), 1000.0, tax=untagged_18 | ret_nonformal)
+        self.assertAlmostEqual(
+            sum(streams._untagged_purchase_itbis_totals(self.company, date(2026, 9, 1), date(2026, 9, 30)).values()),
+            0.0,
+            places=2,
+        )
+
+    def test_partial_settlement_deferral_and_later_credit(self):
+        self.company.partner_id.l10n_do_fiscal_tax_regime = "ordinary"
+        self.supplier_person.l10n_do_fiscal_tax_regime = "ordinary"
+        tax_18_good = self.chart.ref("tax_18_purch")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        prof_group = self.chart.ref("tax_group_person_services_15")
+        doc_e41 = self._doc_type("E41")
+        rst_supplier = self.env["res.partner"].create(
+            {
+                "name": "Suplidor RST Partial SRL",
+                "vat": VALID_RNC_SUPPLIER,
+                "country_id": self.do_country.id,
+                "is_company": True,
+                "l10n_do_fiscal_tax_regime": "rst",
+            }
+        )
+
+        def _pay(bill, pay_date, amount, withhold=False):
+            wiz = (
+                self.env["account.payment.register"]
+                .with_company(self.company)
+                .with_context(active_model="account.move", active_ids=[bill.id])
+                .create({"payment_date": pay_date, "amount": amount})
+            )
+            if withhold and bill._l10n_do_fiscal_has_withholding():
+                wiz.withhold = "withhold_pay"
+            return wiz._create_payments()
+
+        rst_bill = self._create_bill(rst_supplier, self.doc_b01, "B0100008201", date(2026, 3, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        _pay(rst_bill, date(2026, 3, 20), 500.0)
+        e41_bill = self._create_bill(self.supplier_person, doc_e41, "E410000008202", date(2026, 3, 6), 1000.0, tax=tax_18_good | ret_nonformal)
+        _pay(e41_bill, date(2026, 3, 20), 500.0)
+        res_mar = self.serializer.build_606(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertEqual(res_mar["issues"][f"606_rst_supplier_missing_itbis_wh_{rst_bill.id}"]["level"], "warning")
+        self.assertEqual(res_mar["issues"][f"606_informal_missing_itbis_wh_{e41_bill.id}"]["level"], "warning")
+
+        # Partial individual service bill in August + later credit note in September keeps August as warning.
+        ind_bill = self._create_bill(self.supplier_person, self.doc_b01, "B0100008203", date(2026, 8, 5), 1000.0, tax=prof_group)
+        _pay(ind_bill, date(2026, 8, 10), 500.0)
+        self._create_bill(self.supplier_person, self.doc_b04, "B0400008203", date(2026, 9, 5), 600.0, tax=False, move_type="in_refund", reversed_entry=ind_bill)
+        res_aug = self.serializer.build_606(self.company, date(2026, 8, 1), date(2026, 8, 31))
+        self.assertEqual(
+            res_aug["issues"][f"missing_606_isr_type_individual_service_{ind_bill.id}"]["level"],
+            "warning",
+        )
+
+    def test_art77_cash_disbursed_and_direct_credit_paid_amount(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        tax_18_good = self.chart.ref("tax_18_purch")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        auth_b11 = self.env["l10n_do_fiscal.ncf.authorization"].create(
+            {
+                "company_id": self.company.id,
+                "document_type_id": self.doc_b11.id,
+                "sequence_start": 1,
+                "sequence_end": 10,
+                "authorized_on": "2026-01-01",
+                "valid_through": "2027-12-31",
+                "authority_reference": "DGII-B11-ART77",
+                "evidence_file": BinaryBytes(b"%PDF-1.4", filename="dgii.pdf"),
+            }
+        )
+        auth_b11.action_activate()
+        b11 = self._create_bill(self.supplier_person, self.doc_b11, False, date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal)
+        wiz = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=[b11.id])
+            .create({"payment_date": date(2026, 5, 10)})
+        )
+        wiz.withhold = "withhold_pay"
+        wiz._create_payments()
+        wh_may = streams.withholding_stream(self.company, date(2026, 5, 1), date(2026, 5, 31))
+        may_sum = [s for s in wh_may["supplier_summaries"] if s["partner_id"] == self.supplier_person.id]
+        self.assertEqual(len(may_sum), 1)
+        self.assertAlmostEqual(may_sum[0]["total_paid_amount"], 1000.0, places=2)
+        self.assertAlmostEqual(may_sum[0]["document_rows"][0]["paid_amount"], 1000.0, places=2)
+
+        # Direct bill-level withholding with same-date credit note subtracts cleanly in summary and IR-6.
+        tag_tax = self.env.ref("l10n_do_fiscal.tag_tax_wh_isr_fees")
+        direct_isr = self.env["account.tax"].with_company(self.company).create(
+            {
+                "name": "Direct ISR 10% CN Test",
+                "amount_type": "percent",
+                "amount": -10.0,
+                "type_tax_use": "purchase",
+                "is_withholding_tax": False,
+                "tax_group_id": self.chart.ref("tax_group_isr").id,
+                "repartition_line_ids": [
+                    Command.create({"repartition_type": "base", "document_type": "invoice"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "invoice",
+                            "account_id": self.chart.ref("l10n_do_21030307").id,
+                            "tag_ids": [Command.set([tag_tax.id])],
+                        }
+                    ),
+                    Command.create({"repartition_type": "base", "document_type": "refund"}),
+                    Command.create(
+                        {
+                            "repartition_type": "tax",
+                            "document_type": "refund",
+                            "account_id": self.chart.ref("l10n_do_21030307").id,
+                            "tag_ids": [Command.set([tag_tax.id])],
+                        }
+                    ),
+                ],
+            }
+        )
+        direct_b = self._create_bill(self.supplier_rnc, self.doc_b01, "B0100008301", date(2026, 6, 8), 1000.0, tax=direct_isr)
+        self._create_bill(self.supplier_rnc, self.doc_b04, "B0400008301", date(2026, 6, 8), 200.0, tax=direct_isr, move_type="in_refund", reversed_entry=direct_b)
+        wh_jun = streams.withholding_stream(self.company, date(2026, 6, 1), date(2026, 6, 30))
+        jun_sum = [s for s in wh_jun["supplier_summaries"] if s["partner_id"] == self.supplier_rnc.id]
+        self.assertEqual(len(jun_sum), 1)
+        self.assertAlmostEqual(jun_sum[0]["total_paid_amount"], 720.0, places=2)
+        self.assertAlmostEqual(jun_sum[0]["document_rows"][0]["paid_amount"], 720.0, places=2)
+        jun_ir6 = [r for r in wh_jun["ir6_rows"] if r["ncf"] == "B0100008301"]
+        self.assertEqual(len(jun_ir6), 1)
+        self.assertAlmostEqual(jun_ir6[0]["paid_amount"], 720.0, places=2)
+
+    def test_grouped_rst_payment_not_distorted_by_later_credit_note(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        serializer = self.env["l10n_do_dgii_reports.serializer"]
+        tax_18_good = self.chart.ref("tax_18_purch")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        rst_supplier = self.env["res.partner"].create(
+            {
+                "name": "Suplidor RST Agrupado SRL",
+                "vat": VALID_RNC_SUPPLIER,
+                "country_id": self.do_country.id,
+                "is_company": True,
+                "l10n_do_fiscal_tax_regime": "rst",
+            }
+        )
+        b1 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008401", date(2026, 5, 5), 1000.0, tax=tax_18_good | ret_nonformal
+        )
+        b2 = self._create_bill(
+            rst_supplier, self.doc_b01, "B0100008402", date(2026, 5, 6), 1000.0, tax=tax_18_good | ret_nonformal
+        )
+        wiz = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=[b1.id, b2.id])
+            .create({"payment_date": date(2026, 5, 20), "group_payment": True})
+        )
+        wiz.withhold = "withhold_pay"
+        wiz._create_payments()
+
+        def _may_snapshot():
+            res = serializer.build_606(self.company, date(2026, 5, 1), date(2026, 5, 31))
+            wh = streams.withholding_stream(self.company, date(2026, 5, 1), date(2026, 5, 31))
+            ded = streams._direct_deductible_purchase_itbis(self.company, date(2026, 5, 1), date(2026, 5, 31))
+            b1_wh = wh["bill_withholdings"][b1.id]["itbis_withheld"]
+            b2_wh = wh["bill_withholdings"][b2.id]["itbis_withheld"]
+            missing = [
+                k for k in res["issues"] if k.startswith("606_rst_supplier_missing_itbis_wh_")
+            ]
+            return b1_wh, b2_wh, sum(ded.values()), missing
+
+        before = _may_snapshot()
+        self.assertAlmostEqual(before[0], 180.0, places=2)
+        self.assertAlmostEqual(before[1], 180.0, places=2)
+        self.assertAlmostEqual(before[2], 360.0, places=2)
+        self.assertEqual(before[3], [])
+
+        # Post a June credit note against the first bill; May's grouped withholding must NOT shift.
+        self._create_bill(
+            rst_supplier,
+            self.doc_b04,
+            "B0400008401",
+            date(2026, 6, 10),
+            100.0,
+            tax=tax_18_good | ret_nonformal,
+            move_type="in_refund",
+            reversed_entry=b1,
+        )
+        after = _may_snapshot()
+        self.assertAlmostEqual(after[0], 180.0, places=2)
+        self.assertAlmostEqual(after[1], 180.0, places=2)
+        self.assertAlmostEqual(after[2], 360.0, places=2)
+        self.assertEqual(after[3], [])
+
+    def test_usd_rst_bill_fx_strengthening_and_under_withholding(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        serializer = self.env["l10n_do_dgii_reports.serializer"]
+        usd = self.env.ref("base.USD")
+        usd.sudo().active = True
+        Rate = self.env["res.currency.rate"].sudo()
+        Rate.search([("currency_id", "=", usd.id), ("company_id", "=", self.company.id)]).unlink()
+        Rate.create(
+            [
+                {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 1, 1), "rate": 1.0 / 60.0},
+                {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 2, 1), "rate": 1.0 / 59.0},
+                {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 3, 1), "rate": 1.0 / 62.0},
+            ]
+        )
+        usd_bank = self.env["account.journal"].with_company(self.company).create(
+            {
+                "name": "USD Bank RST Test",
+                "code": "UBRST",
+                "type": "bank",
+                "currency_id": usd.id,
+                "company_id": self.company.id,
+            }
+        )
+        tax_18_good = self.chart.ref("tax_18_purch")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        rst_supplier = self.env["res.partner"].create(
+            {
+                "name": "Suplidor RST USD SRL",
+                "vat": VALID_RNC_SUPPLIER,
+                "country_id": self.do_country.id,
+                "is_company": True,
+                "l10n_do_fiscal_tax_regime": "rst",
+            }
+        )
+        # Bill invoiced in Jan at 60 DOP/USD (ITBIS = USD 180 = DOP 10,800).
+        usd_bill = self._create_bill(
+            rst_supplier,
+            self.doc_b01,
+            "B0100008411",
+            date(2026, 1, 15),
+            1000.0,
+            tax=tax_18_good | ret_nonformal,
+            post=False,
+        )
+        usd_bill.write({"currency_id": usd.id})
+        usd_bill.action_post()
+
+        jan_ded = streams._direct_deductible_purchase_itbis(self.company, date(2026, 1, 1), date(2026, 1, 31))
+        self.assertAlmostEqual(sum(jan_ded.values()), 0.0, places=2)
+
+        # Paid in full in Feb at 59 DOP/USD (withheld = USD 180 = DOP 10,620 < DOP 10,800).
+        wiz = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=[usd_bill.id])
+            .create({"payment_date": date(2026, 2, 15), "journal_id": usd_bank.id, "currency_id": usd.id})
+        )
+        wiz.withhold = "withhold_pay"
+        wiz._create_payments()
+
+        feb_res = serializer.build_606(self.company, date(2026, 2, 1), date(2026, 2, 28))
+        self.assertNotIn(f"606_rst_supplier_missing_itbis_wh_{usd_bill.id}", feb_res["issues"])
+        feb_ded = streams._direct_deductible_purchase_itbis(self.company, date(2026, 2, 1), date(2026, 2, 28))
+        self.assertAlmostEqual(sum(feb_ded.values()), 10800.0, places=2)
+
+        # Under-withheld in USD at weaker peso (62 DOP/USD: USD 175 = DOP 10,850 > DOP 10,800) must still block.
+        usd_bill_under = self._create_bill(
+            rst_supplier,
+            self.doc_b01,
+            "B0100008412",
+            date(2026, 1, 20),
+            1000.0,
+            tax=tax_18_good | ret_nonformal,
+            post=False,
+        )
+        usd_bill_under.write({"currency_id": usd.id})
+        usd_bill_under.action_post()
+        wiz_u = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=[usd_bill_under.id])
+            .create({"payment_date": date(2026, 3, 15), "journal_id": usd_bank.id, "currency_id": usd.id})
+        )
+        wiz_u.withhold = "withhold_pay"
+        itbis_wl = wiz_u.withholding_line_ids.filtered(
+            lambda wl: wl.tax_id._l10n_do_fiscal_withholding_kind() == "itbis_withholding"
+        )
+        itbis_wl.write({"amount": 175.0})
+        wiz_u._create_payments()
+
+        mar_res = serializer.build_606(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        issue_key = f"606_rst_supplier_missing_itbis_wh_{usd_bill_under.id}"
+        self.assertIn(issue_key, mar_res["issues"])
+        self.assertEqual(mar_res["issues"][issue_key]["level"], "danger")
+        mar_ded = streams._direct_deductible_purchase_itbis(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertAlmostEqual(sum(mar_ded.values()), 0.0, places=2)
+
+    def test_grouped_usd_rst_bills_different_invoice_rates(self):
+        streams = self.env["l10n_do_dgii_reports.event.streams"]
+        serializer = self.env["l10n_do_dgii_reports.serializer"]
+        usd = self.env.ref("base.USD")
+        usd.sudo().active = True
+        Rate = self.env["res.currency.rate"].sudo()
+        Rate.search([("currency_id", "=", usd.id), ("company_id", "=", self.company.id)]).unlink()
+        Rate.create(
+            [
+                {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 1, 1), "rate": 1.0 / 60.0},
+                {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 2, 1), "rate": 1.0 / 59.0},
+                {"currency_id": usd.id, "company_id": self.company.id, "name": date(2026, 3, 1), "rate": 1.0 / 62.0},
+            ]
+        )
+        usd_bank = self.env["account.journal"].with_company(self.company).create(
+            {
+                "name": "USD Bank Grouped RST Test",
+                "code": "UBGRP",
+                "type": "bank",
+                "currency_id": usd.id,
+                "company_id": self.company.id,
+            }
+        )
+        tax_18_good = self.chart.ref("tax_18_purch")
+        ret_nonformal = self.chart.ref("ret_100_tax_nonformal", raise_if_not_found=False) or self.chart.ref(
+            "ret_75_tax_nonformal"
+        )
+        rst_supplier = self.env["res.partner"].create(
+            {
+                "name": "Suplidor RST USD Agrupado SRL",
+                "vat": VALID_RNC_SUPPLIER,
+                "country_id": self.do_country.id,
+                "is_company": True,
+                "l10n_do_fiscal_tax_regime": "rst",
+            }
+        )
+        b1 = self._create_bill(
+            rst_supplier,
+            self.doc_b01,
+            "B0100008421",
+            date(2026, 1, 15),
+            1000.0,
+            tax=tax_18_good | ret_nonformal,
+            post=False,
+        )
+        b1.write({"currency_id": usd.id})
+        b1.action_post()
+        b2 = self._create_bill(
+            rst_supplier,
+            self.doc_b01,
+            "B0100008422",
+            date(2026, 2, 15),
+            1000.0,
+            tax=tax_18_good | ret_nonformal,
+            post=False,
+        )
+        b2.write({"currency_id": usd.id})
+        b2.action_post()
+
+        wiz = (
+            self.env["account.payment.register"]
+            .with_company(self.company)
+            .with_context(active_model="account.move", active_ids=[b1.id, b2.id])
+            .create(
+                {
+                    "payment_date": date(2026, 3, 15),
+                    "journal_id": usd_bank.id,
+                    "currency_id": usd.id,
+                    "group_payment": True,
+                }
+            )
+        )
+        wiz.withhold = "withhold_pay"
+        wiz._create_payments()
+
+        self.assertAlmostEqual(
+            streams._bill_itbis_withheld_up_to(b1, date(2026, 3, 31), in_bill_currency=True), 180.0, places=2
+        )
+        self.assertAlmostEqual(
+            streams._bill_itbis_withheld_up_to(b2, date(2026, 3, 31), in_bill_currency=True), 180.0, places=2
+        )
+        wh = streams.withholding_stream(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertAlmostEqual(wh["bill_withholdings"][b1.id]["itbis_withheld"], 11160.0, places=2)
+        self.assertAlmostEqual(wh["bill_withholdings"][b2.id]["itbis_withheld"], 11160.0, places=2)
+        mar_ded = streams._direct_deductible_purchase_itbis(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertAlmostEqual(sum(mar_ded.values()), 21420.0, places=2)
+        mar_res = serializer.build_606(self.company, date(2026, 3, 1), date(2026, 3, 31))
+        self.assertFalse(
+            [k for k in mar_res["issues"] if k.startswith("606_rst_supplier_missing_itbis_wh_")],
+            mar_res["issues"],
+        )

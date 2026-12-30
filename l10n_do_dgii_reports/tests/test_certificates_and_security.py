@@ -215,7 +215,14 @@ class TestCertificatesAndSecurity(TransactionCase):
         self.assertIn("2026-08-05", provisional_html)
         self.assertIn("2026-08-10", provisional_html)
         self.assertIn("Constancia Provisional de Retención", provisional_html)
-        self.assertIn("PROVISIONAL: DGII Payment Date Not Yet Recorded", provisional_html)
+        self.assertIn("PROVISIONAL:", provisional_html)
+        self.assertIn("IR-17 payment date not recorded", provisional_html)
+        self.assertIn("IT-1 payment date not recorded", provisional_html)
+        self.assertIn("Missing supplier legal domicile", provisional_html)
+        self.assertIn("Amount Paid", provisional_html)
+        self.assertIn("Total Amount Paid", provisional_html)
+        self.assertIn("Pooled IR-17 Remittance Total", provisional_html)
+        self.assertIn("Pooled IT-1 Withholding Remittance Total", provisional_html)
         self.assertIn("Grupo Anchor SRL", provisional_html)
         self.assertIn(ANCHOR_RNC, provisional_html)
         self.assertIn("Av. Winston Churchill 101", provisional_html)
@@ -260,22 +267,11 @@ class TestCertificatesAndSecurity(TransactionCase):
         self.assertEqual(remit_wizard.mode, "remittance")
         remit_wizard.action_confirm()
         self.assertEqual(decl.remitted_on, date(2026, 9, 10))
-        self.assertFalse(with_addr.is_provisional)
-        self.assertFalse(no_addr.is_provisional)
-        self.assertEqual(with_addr.certificate_state, "official")
-        self.assertEqual(no_addr.certificate_state, "official")
-
-        official_html = (
-            self.env["ir.actions.report"]
-            ._render_qweb_html("l10n_do_dgii_reports.action_report_carta_retencion", with_addr.ids)[0]
-            .decode("utf-8")
-        )
-        self.assertIn("Carta de Retención", official_html)
-        self.assertNotIn("Constancia Provisional de Retención", official_html)
-        self.assertNotIn("PROVISIONAL: DGII Payment Date Not Yet Recorded", official_html)
-        self.assertIn("OFV-IR17-202608", official_html)
-        self.assertIn("2,000.00", official_html)
-        self.assertNotIn("4,000.00", official_html)
+        # Both rows also carry ITBIS withheld, so they remain provisional until IT-1 remittance is recorded.
+        self.assertTrue(with_addr.is_provisional)
+        self.assertIn("IT-1 payment date not recorded", with_addr.provisional_reasons)
+        self.assertTrue(no_addr.is_provisional)
+        self.assertIn("Missing supplier legal domicile", no_addr.provisional_reasons)
 
         # IT-1 wizard defaults lock_tax_period to True.
         it1_decl = (
@@ -301,6 +297,34 @@ class TestCertificatesAndSecurity(TransactionCase):
         it1_wizard.action_confirm()
         self.assertEqual(self.anchor.tax_lock_date, date(2026, 8, 31))
         self.assertEqual(self.branch_1.tax_lock_date, date(2026, 8, 31))
+
+        # Recording IT-1 remittance promotes only the supplier with a legal domicile to official.
+        it1_decl.action_record_remittance(remitted_on=date(2026, 9, 10))
+        with_addr.invalidate_recordset()
+        no_addr.invalidate_recordset()
+        self.assertFalse(with_addr.is_provisional)
+        self.assertEqual(with_addr.certificate_state, "official")
+        self.assertTrue(no_addr.is_provisional)
+        self.assertEqual(no_addr.certificate_state, "provisional")
+        self.assertEqual(no_addr.provisional_reasons, "Missing supplier legal domicile")
+
+        official_html = (
+            self.env["ir.actions.report"]
+            ._render_qweb_html("l10n_do_dgii_reports.action_report_carta_retencion", with_addr.ids)[0]
+            .decode("utf-8")
+        )
+        self.assertIn("Carta de Retención", official_html)
+        self.assertNotIn("Constancia Provisional de Retención", official_html)
+        self.assertNotIn("PROVISIONAL:", official_html)
+        self.assertIn("OFV-IR17-202608", official_html)
+        self.assertIn("2,000.00", official_html)
+        self.assertNotIn("4,000.00", official_html)
+
+        # Filling the missing legal domicile promotes the second supplier certificate to official.
+        self.supplier_no_address.street = "Calle Sol 10"
+        no_addr.invalidate_recordset()
+        self.assertFalse(no_addr.is_provisional)
+        self.assertEqual(no_addr.certificate_state, "official")
 
     def test_branch_only_manager_can_read_anchor_declarations_but_cannot_mutate(self):
         taxes = (

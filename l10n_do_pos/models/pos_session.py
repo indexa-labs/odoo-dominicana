@@ -52,3 +52,21 @@ class PosSession(models.Model):
                 values["pos_session_sales_id"] = self.id
             values["l10n_latam_document_type_id"] = False
         return values
+
+    def _create_session_account_move(self, orders):
+        if (
+            orders
+            and self.l10n_do_pos_fiscal_family == "b"
+            and all(
+                order.currency_id
+                and order.currency_id.is_zero(order.amount_total)
+                and all(order.currency_id.is_zero(line.price_subtotal_incl) for line in order.lines)
+                and all(order.currency_id.is_zero(payment.amount) for payment in order.payment_ids)
+                for order in orders
+            )
+            and not self._prepare_session_closing_extra_line_commands(
+                orders, orders[0].is_refund_or_negative(), []
+            )
+        ):
+            return self.env["account.move"]
+        return super()._create_session_account_move(orders)

@@ -1,7 +1,7 @@
 {
     "name": "DGII Monthly Reports",
     "summary": "Community-first DGII 606, 607, 608, 609, Anexo A, IT-1, R9C, IR-17, IR-6, and Art. 77 certificates",
-    "version": "20.0.1.4.0",
+    "version": "20.0.1.5.0",
     "category": "Accounting/Localizations/Reporting",
     "author": "INDEXA SRL",
     "license": "LGPL-3",

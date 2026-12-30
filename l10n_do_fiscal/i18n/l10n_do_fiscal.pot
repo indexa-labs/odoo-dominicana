@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 20.0\n"
+"Project-Id-Version: Odoo Server 20.0-20261016\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -340,6 +340,12 @@ msgstr ""
 msgid ""
 "A %(note)s (%(paper)s) cannot modify an electronic document (%(origin)s). "
 "Use an electronic %(note)s (%(electronic)s) instead."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "A %(note)s cannot reference a %(origin_type)s document (%(origin)s)."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -1071,6 +1077,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "Cannot link a replacement e-CF to a voided fiscal number."
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot post %(doc)s with a zero total amount. Enter a positive amount or "
+"cancel the document."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -2379,6 +2393,14 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__account_move__l10n_do_fiscal_income_type__05
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__05
 msgid "Income from sale of depreciable assets"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Informal supplier bill %(bill)s (%(prefix)s) carries ITBIS and requires "
+"100%% ITBIS withholding before posting."
 msgstr ""
 
 #. module: l10n_do_fiscal
@@ -4709,6 +4731,14 @@ msgid "Valid Through"
 msgstr ""
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Vendor bill %(bill)s from RST supplier %(supplier)s carries ITBIS and "
+"requires 100%% ITBIS withholding before posting."
+msgstr ""
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_income_type
 msgid "Void Fiscal Number"
 msgstr ""
@@ -5081,6 +5111,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_l10n_do_fiscal_ecf_contingency__ecf_only_from
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_ecf_only_from
 msgid "e-CF only from"
+msgstr ""
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "id"
 msgstr ""
 
 #. module: l10n_do_fiscal

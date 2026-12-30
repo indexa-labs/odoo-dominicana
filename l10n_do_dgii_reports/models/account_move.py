@@ -143,6 +143,10 @@ class AccountMove(models.Model):
                 raise ValidationError(self.env._("The 609 service detail does not match the selected service type."))
             if not (0.0 <= move.l10n_do_609_presumption_rate <= 1.0):
                 raise ValidationError(self.env._("The taxable presumption rate must be between 0% and 100%."))
+            if bool(move.l10n_do_r9c_treaty) != bool(move.l10n_do_r9c_box):
+                raise ValidationError(
+                    self.env._("Select both the R9C tax treaty and its treaty box, or leave both empty.")
+                )
             if move.l10n_do_r9c_box:
                 if move.l10n_do_r9c_treaty == "es" and move.l10n_do_r9c_box not in R9C_ES_BOX_CODES:
                     raise ValidationError(self.env._("Select a Spain treaty box (1 to 16)."))

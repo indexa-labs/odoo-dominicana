@@ -331,7 +331,7 @@
                         </group>
                     </group>
 
-                    <group string="Card Retentions (Norma No. 08-04)"
+                    <group string="Card Retentions (Retenciones Compañías Adquirencia)"
                            invisible="declaration_type != 'it1'">
                         <group>
                             <field name="card_retention_status" readonly="1"/>

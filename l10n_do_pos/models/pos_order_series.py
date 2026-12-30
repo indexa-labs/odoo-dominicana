@@ -284,6 +284,12 @@ class PosOrder(models.Model):
         # Every path that pays an order, including a return made from the back office, invoices it here.
         if self.l10n_do_pos_fiscal_family:
             to_invoice = self._l10n_do_pos_invoices(self.l10n_do_pos_fiscal_family, self._l10n_do_pos_is_return())
+            if (
+                self.l10n_do_pos_fiscal_family == "b"
+                and self.currency_id
+                and self.currency_id.is_zero(self.amount_total)
+            ):
+                to_invoice = False
             if self.to_invoice != to_invoice:
                 self.to_invoice = to_invoice
         return super()._generate_order_invoice()

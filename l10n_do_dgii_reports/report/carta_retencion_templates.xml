@@ -7,7 +7,7 @@
             <t t-set="anchor_tax_id" t-value="anchor.vat or anchor.partner_id._l10n_do_domestic_tax_id() or ''"/>
             <div class="page">
                 <div t-if="o.is_provisional" class="alert alert-warning text-center fw-bold mb-4" role="status">
-                    PROVISIONAL: DGII Payment Date Not Yet Recorded
+                    PROVISIONAL: <span t-out="o.provisional_reasons or 'DGII Payment Date Not Yet Recorded'"/>
                 </div>
 
                 <div class="mb-4">
@@ -34,22 +34,28 @@
                 </div>
 
                 <div class="row mb-4">
-                    <div class="col-4">
+                    <div class="col">
                         <div class="text-uppercase text-muted small fw-bold">Period</div>
                         <div t-out="o.declaration_id.period_code"/>
                     </div>
-                    <div class="col-4">
-                        <div class="text-uppercase text-muted small fw-bold">Paid to DGII On</div>
+                    <div t-if="o.isr_withheld &gt; 0 or not o.itbis_withheld" class="col">
+                        <div class="text-uppercase text-muted small fw-bold">IR-17 Paid to DGII</div>
                         <div t-if="o.remitted_on" t-field="o.remitted_on"/>
                         <div t-else="" class="text-muted">Pending</div>
                     </div>
-                    <div class="col-4">
+                    <div t-if="o.itbis_withheld &gt; 0" class="col">
+                        <div class="text-uppercase text-muted small fw-bold">IT-1 Paid to DGII</div>
+                        <div t-if="o.itbis_remitted_on" t-field="o.itbis_remitted_on"/>
+                        <div t-else="" class="text-muted">Pending</div>
+                    </div>
+                    <div class="col">
                         <div class="text-uppercase text-muted small fw-bold">Documents</div>
                         <div t-out="o.document_count"/>
                     </div>
                 </div>
 
                 <t t-set="doc_rows" t-value="o._get_certificate_document_rows()"/>
+                <t t-set="show_paid_col" t-value="o._has_recorded_paid_amounts()"/>
                 <table t-if="doc_rows" class="table table-sm o_main_table mb-4">
                     <thead>
                         <tr>
@@ -57,6 +63,7 @@
                             <th>Invoice Date</th>
                             <th>Payment Date</th>
                             <th>Concept</th>
+                            <th t-if="show_paid_col" class="text-end">Amount Paid</th>
                             <th class="text-end">Base</th>
                             <th class="text-end">ITBIS Withheld</th>
                             <th class="text-end">ISR Withheld</th>
@@ -68,6 +75,10 @@
                             <td t-out="row.get('invoice_date') or ''"/>
                             <td t-out="row.get('payment_date') or ''"/>
                             <td t-out="row.get('concept') or ''"/>
+                            <td t-if="show_paid_col" class="text-end">
+                                <span t-if="'paid_amount' in row and row.get('paid_amount') is not None" t-out="row.get('paid_amount')" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                <span t-else="">—</span>
+                            </td>
                             <td class="text-end">
                                 <span t-out="row.get('base_amount') or 0.0" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
                             </td>
@@ -89,6 +100,12 @@
                         </tr>
                     </thead>
                     <tbody>
+                        <tr t-if="o.total_paid_amount or show_paid_col">
+                            <td>Total Amount Paid</td>
+                            <td class="text-end">
+                                <span t-field="o.total_paid_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
                         <t t-if="o.itbis_base_amount &gt; 0 and o.isr_base_amount &gt; 0 and o.itbis_base_amount != o.isr_base_amount">
                             <tr>
                                 <td>ITBIS Withholding Base</td>
@@ -125,6 +142,18 @@
                             <td>Total Withheld</td>
                             <td class="text-end">
                                 <span t-field="o.total_withheld" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                        <tr t-if="o.isr_withheld &gt; 0 and o.pooled_ir17_total">
+                            <td>Pooled IR-17 Remittance Total</td>
+                            <td class="text-end">
+                                <span t-field="o.pooled_ir17_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                        <tr t-if="o.itbis_withheld &gt; 0 and o.pooled_itbis_total">
+                            <td>Pooled IT-1 Withholding Remittance Total</td>
+                            <td class="text-end">
+                                <span t-field="o.pooled_itbis_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
                             </td>
                         </tr>
                     </tbody>

@@ -1806,6 +1806,40 @@ class AccountMove(models.Model):
                         ncf=normalized,
                     )
                 )
+            origin_prefix = normalized[:3]
+            if move.move_type in ("in_invoice", "in_refund"):
+                if doc_prefix in ("B03", "B04") and origin_prefix in ("B02", "B03", "B04", "B12", "B13"):
+                    raise ValidationError(
+                        self.env._(
+                            "A %(note)s cannot reference a %(origin_type)s document (%(origin)s).",
+                            note=doc_prefix,
+                            origin_type=origin_prefix,
+                            origin=normalized,
+                        )
+                    )
+                if doc_prefix in ("E33", "E34"):
+                    if origin_prefix.startswith("E") and origin_prefix not in (
+                        ("E31", "E33", "E44", "E45")
+                        if doc_prefix == "E33"
+                        else ("E31", "E33", "E41", "E43", "E44", "E45")
+                    ):
+                        raise ValidationError(
+                            self.env._(
+                                "A %(note)s cannot reference a %(origin_type)s document (%(origin)s).",
+                                note=doc_prefix,
+                                origin_type=origin_prefix,
+                                origin=normalized,
+                            )
+                        )
+                    if origin_prefix in ("B02", "B04", "B12", "B13"):
+                        raise ValidationError(
+                            self.env._(
+                                "A %(note)s cannot reference a %(origin_type)s document (%(origin)s).",
+                                note=doc_prefix,
+                                origin_type=origin_prefix,
+                                origin=normalized,
+                            )
+                        )
 
     @api.constrains("state", "name", "l10n_latam_document_type_id", "invoice_date", "partner_id", "company_id")
     def _check_l10n_do_supplier_ncf(self):
@@ -1821,6 +1855,10 @@ class AccountMove(models.Model):
             key = move._l10n_do_fiscal_supplier_ncf_key(normalized)
             move._l10n_do_fiscal_set_supplier_ncf_key(key, normalized)
 
+    def _l10n_do_fiscal_allows_zero_total(self):
+        self.ensure_one()
+        return False
+
     def _post(self, soft=True):
         if (
             not (self.env.su and self.env.context.get("l10n_do_fiscal_contingency_offset_internal"))
@@ -1832,6 +1870,120 @@ class AccountMove(models.Model):
         for move in self.filtered("l10n_do_contingency_origin_move_id"):
             move._l10n_do_fiscal_assert_current_contingency_replacement()
         for move in self.filtered(lambda record: record.country_code == "DO"):
+            if (
+                move.l10n_latam_use_documents
+                and move.move_type in ("out_invoice", "out_refund", "in_invoice", "in_refund")
+                and not move._l10n_do_fiscal_is_contingency_offset()
+                and not move._l10n_do_fiscal_allows_zero_total()
+                and move.currency_id
+                and move.currency_id.is_zero(move.amount_total)
+            ):
+                raise UserError(
+                    self.env._(
+                        "Cannot post %(doc)s with a zero total amount. Enter a positive amount or cancel the document.",
+                        doc=move.display_name,
+                    )
+                )
+            if move.move_type == "in_invoice" and move.l10n_latam_use_documents:
+                doc_date = move.invoice_date or move.date or fields.Date.context_today(self)
+                buyer_is_rst = move.company_id._l10n_do_tax_unit_tax_regime_for_date(doc_date) == "rst"
+                if not buyer_is_rst:
+                    prefix = (move.l10n_latam_document_type_id.doc_code_prefix or "").upper()
+                    is_rst_supplier = move.commercial_partner_id.l10n_do_fiscal_tax_regime == "rst"
+                    if is_rst_supplier or prefix in ("B11", "E41"):
+                        def _is_positive_itbis(tax):
+                            return (
+                                not tax.is_withholding_tax
+                                and tax.amount > 0
+                                and tax.l10n_do_additional_tax_code
+                                not in ("001", "002", "003", "004", "005", "023", "024", "025", "036", "039")
+                                and (
+                                    tax.l10n_do_invoicing_indicator in ("1", "2")
+                                    or any(
+                                        "itbis" in (tag.name or "").lower()
+                                        for tag in tax.repartition_line_ids.tag_ids
+                                    )
+                                    or "itbis" in (tax.name or "").lower()
+                                )
+                            )
+
+                        active_tax_ids = {
+                            line.tax_line_id.id
+                            for line in move.line_ids
+                            if line.tax_line_id
+                            and move.company_id.currency_id.compare_amounts(abs(line.balance), 0.0) > 0
+                        }
+                        missing_full_itbis_wh = False
+                        for inv_line in move.invoice_line_ids.filtered(
+                            lambda line: line.display_type == "product"
+                            and move.currency_id
+                            and not move.currency_id.is_zero(line.price_subtotal)
+                        ):
+                            line_flat = inv_line.tax_ids.flatten_taxes_hierarchy()
+                            line_itbis = line_flat.filtered(
+                                lambda tax: tax.id in active_tax_ids and _is_positive_itbis(tax)
+                            )
+                            if not line_itbis:
+                                continue
+                            line_wh = line_flat.filtered(
+                                lambda tax: tax._l10n_do_fiscal_withholding_kind() == "itbis_withholding"
+                            )
+                            if not line_wh:
+                                missing_full_itbis_wh = True
+                                break
+                            if all(t.amount_type == "percent" for t in line_itbis | line_wh):
+                                itbis_rate = sum(t.amount for t in line_itbis)
+                                wh_rate = sum(abs(t.amount) for t in line_wh)
+                                if abs(wh_rate - itbis_rate) > 0.01:
+                                    missing_full_itbis_wh = True
+                                    break
+                            else:
+                                AccountTax = self.env["account.tax"]
+                                base_line = AccountTax._prepare_base_line_for_taxes_computation(
+                                    inv_line,
+                                    price_unit=inv_line.price_unit,
+                                    quantity=inv_line.quantity,
+                                    discount=inv_line.discount,
+                                    tax_ids=inv_line.tax_ids,
+                                    currency_id=move.currency_id,
+                                    calculate_withholding_taxes=True,
+                                )
+                                AccountTax._add_tax_details_in_base_line(base_line, move.company_id)
+                                AccountTax._round_base_lines_tax_details([base_line], move.company_id)
+                                taxes_data = base_line.get("tax_details", {}).get("taxes_data", [])
+                                itbis_tax_ids = set(line_itbis.ids)
+                                wh_tax_ids = set(line_wh.ids)
+                                itbis_amt = sum(
+                                    abs(td.get("tax_amount_currency", 0.0))
+                                    for td in taxes_data
+                                    if td.get("tax") and td["tax"].id in itbis_tax_ids
+                                )
+                                wh_amt = sum(
+                                    abs(td.get("tax_amount_currency", 0.0))
+                                    for td in taxes_data
+                                    if td.get("tax") and td["tax"].id in wh_tax_ids
+                                )
+                                if abs(wh_amt - itbis_amt) > 0.01:
+                                    missing_full_itbis_wh = True
+                                    break
+                        if missing_full_itbis_wh:
+                            if is_rst_supplier:
+                                raise UserError(
+                                    self.env._(
+                                        "Vendor bill %(bill)s from RST supplier %(supplier)s carries ITBIS and requires "
+                                        "100%% ITBIS withholding before posting.",
+                                        bill=move.display_name,
+                                        supplier=move.commercial_partner_id.display_name,
+                                    )
+                                )
+                            raise UserError(
+                                self.env._(
+                                    "Informal supplier bill %(bill)s (%(prefix)s) carries ITBIS and requires "
+                                    "100%% ITBIS withholding before posting.",
+                                    bill=move.display_name,
+                                    prefix=prefix,
+                                )
+                            )
             origin = move.reversed_entry_id or move.debit_origin_id
             if origin and origin.l10n_do_fiscal_ncf_state == "annulled":
                 raise UserError(

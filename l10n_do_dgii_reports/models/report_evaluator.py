@@ -352,6 +352,9 @@ class DgiiReportEvaluator(models.AbstractModel):
                     values_by_code[line.code] = amount
                 section_label = line.parent_id.name if line.parent_id else current_section_name
                 display_seq += 10
+                qty = int(anexo_quantities.get(line.code or "", 0))
+                if line.code == "ANEXO_A_10" and qty == 0 and not anchor_company.currency_id.is_zero(amount):
+                    qty = 1
                 lines_out.append(
                     {
                         "sequence": display_seq,
@@ -363,7 +366,7 @@ class DgiiReportEvaluator(models.AbstractModel):
                         "expression_id": bal_expr.id,
                         "engine": bal_expr.engine,
                         "is_editable": bal_expr.engine == "external" and line.code != "ANEXO_A_27",
-                        "quantity": int(anexo_quantities.get(line.code or "", 0)),
+                        "quantity": qty,
                         "amount": amount,
                     }
                 )

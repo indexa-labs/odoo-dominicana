@@ -799,6 +799,14 @@ msgstr ""
 #. module: l10n_do_fiscal
 #. odoo-python
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid "A %(note)s cannot reference a %(origin_type)s document (%(origin)s)."
+msgstr ""
+"Un documento %(note)s no puede referenciar un comprobante %(origin_type)s "
+"(%(origin)s)."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "A %(note)s cannot reference an electronic document (%(origin)s)."
 msgstr ""
 "Una %(note)s no puede referenciar un documento electrónico (%(origin)s)."
@@ -1629,6 +1637,16 @@ msgstr ""
 #: code:addons/l10n_do_fiscal/models/account_move.py:0
 msgid "Cannot link a replacement e-CF to a voided fiscal number."
 msgstr "No puedes vincular un e-CF de reemplazo a un número fiscal anulado."
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Cannot post %(doc)s with a zero total amount. Enter a positive amount or "
+"cancel the document."
+msgstr ""
+"No se puede contabilizar %(doc)s con un monto total en cero. Ingresa un "
+"monto positivo o anula el documento."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -3038,6 +3056,16 @@ msgstr "Tipo de ingreso"
 #: model:ir.model.fields.selection,name:l10n_do_fiscal.selection__res_company__l10n_do_fiscal_default_income_type__05
 msgid "Income from sale of depreciable assets"
 msgstr "Ingresos por venta de activos depreciables"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Informal supplier bill %(bill)s (%(prefix)s) carries ITBIS and requires 100%"
+"% ITBIS withholding before posting."
+msgstr ""
+"La factura de proveedor informal %(bill)s (%(prefix)s) incluye ITBIS y "
+"requiere retención del 100%% del ITBIS antes de contabilizarse."
 
 #. module: l10n_do_fiscal
 #. odoo-python
@@ -5684,6 +5712,16 @@ msgid "Valid Through"
 msgstr "Válida hasta"
 
 #. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/account_move.py:0
+msgid ""
+"Vendor bill %(bill)s from RST supplier %(supplier)s carries ITBIS and "
+"requires 100%% ITBIS withholding before posting."
+msgstr ""
+"La factura de suplidor %(bill)s del suplidor RST %(supplier)s incluye ITBIS "
+"y requiere retención del 100%% del ITBIS antes de contabilizarse."
+
+#. module: l10n_do_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_do_fiscal.view_move_form_income_type
 msgid "Void Fiscal Number"
 msgstr "Anular número fiscal"
@@ -6075,6 +6113,12 @@ msgstr "Fecha de solo e-CF y contingencia ante la DGII"
 #: model:ir.model.fields,field_description:l10n_do_fiscal.field_res_company__l10n_do_fiscal_ecf_only_from
 msgid "e-CF only from"
 msgstr "Solo e-CF desde"
+
+#. module: l10n_do_fiscal
+#. odoo-python
+#: code:addons/l10n_do_fiscal/models/contingency.py:0
+msgid "id"
+msgstr "id"
 
 #. module: l10n_do_fiscal
 #. odoo-python

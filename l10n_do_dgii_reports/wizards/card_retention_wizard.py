@@ -11,7 +11,7 @@ from .card_deposit_wizard import _decode_uploaded_csv, _translate_csv_error, for
 
 class DgiiCardRetentionWizard(models.TransientModel):
     _name = "l10n_do_dgii_reports.card.retention.wizard"
-    _description = "Confirm Card Retention (Norma 08-04 / NG 06-2023)"
+    _description = "Confirm Card Retention (Retenciones Compañías Adquirencia / NG 06-2023)"
 
     declaration_id = fields.Many2one(
         "l10n_do_dgii_reports.declaration",
@@ -36,7 +36,8 @@ class DgiiCardRetentionWizard(models.TransientModel):
         currency_field="currency_id",
         required=True,
         help=(
-            "Total reported under «Norma 08-04» in the DGII Oficina Virtual "
+            "Total reported under «Consultas» › «Retenciones Compañías Adquirencia» "
+            "in the DGII Oficina Virtual "
             "(currently governed by Norma General 06-2023)."
         ),
     )

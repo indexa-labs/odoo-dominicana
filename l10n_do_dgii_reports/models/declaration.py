@@ -53,7 +53,7 @@ CARD_RETENTION_STATUSES = [
     ("zero_confirmed", "Confirmed as Zero"),
 ]
 CARD_RETENTION_SOURCES = [
-    ("ofv", "DGII Oficina Virtual (Norma 08-04)"),
+    ("ofv", "DGII Oficina Virtual (Retenciones Compañías Adquirencia)"),
     ("acquirer_statement", "Acquirer Statement"),
     ("exempt_certificate", "Exemption Certificate"),
     ("no_card_sales", "No Card Sales"),
@@ -192,8 +192,8 @@ class DgiiDeclaration(models.Model):
         currency_field="currency_id",
         copy=False,
         help=(
-            "The DGII labels this «Norma No. 08-04» in the Oficina Virtual. It is currently governed by "
-            "Norma General 06-2023 (2% of card sales excluding ITBIS and legal tip)."
+            "Total reported under «Consultas» › «Retenciones Compañías Adquirencia» in the DGII Oficina Virtual. "
+            "Currently governed by Norma General 06-2023 (2% of card sales excluding ITBIS and legal tip)."
         ),
     )
     card_retention_estimate_amount = fields.Monetary(
@@ -774,7 +774,30 @@ class DgiiDeclaration(models.Model):
             vals[f"csmr_{key}"] = float(consumer_summary.get(key) or 0.0)
         return vals
 
+    def _period_it1_remitted_on(self):
+        self.ensure_one()
+        it1_decl = self.env["l10n_do_dgii_reports.declaration"].sudo().search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("period_code", "=", self.period_code),
+                ("declaration_type", "=", "it1"),
+                ("state", "in", ("filed", "amended")),
+                ("remitted_on", "!=", False),
+            ],
+            order="revision desc, id desc",
+            limit=1,
+        )
+        return it1_decl.remitted_on if it1_decl else False
+
+    def _pooled_remittance_totals(self, supplier_summaries):
+        items = supplier_summaries or ()
+        pooled_ir17 = round(sum(float(item.get("isr_withheld") or 0.0) for item in items), 2)
+        pooled_itbis = round(sum(float(item.get("itbis_withheld") or 0.0) for item in items), 2)
+        return pooled_ir17, pooled_itbis
+
     def _build_withholding_summary_commands(self, supplier_summaries):
+        itbis_remitted_on = self._period_it1_remitted_on()
+        pooled_ir17, pooled_itbis = self._pooled_remittance_totals(supplier_summaries)
         commands = [Command.clear()]
         for item in supplier_summaries:
             commands.append(
@@ -786,11 +809,15 @@ class DgiiDeclaration(models.Model):
                         "document_count": int(item.get("document_count") or 0),
                         "document_rows": item.get("document_rows") or [],
                         "base_amount": float(item.get("base_amount") or 0.0),
+                        "total_paid_amount": float(item.get("total_paid_amount") or 0.0),
                         "itbis_base_amount": float(item.get("itbis_base_amount") or 0.0),
                         "isr_base_amount": float(item.get("isr_base_amount") or 0.0),
                         "itbis_withheld": float(item.get("itbis_withheld") or 0.0),
                         "isr_withheld": float(item.get("isr_withheld") or 0.0),
                         "total_withheld": float(item.get("total_withheld") or 0.0),
+                        "itbis_remitted_on": itbis_remitted_on,
+                        "pooled_ir17_total": pooled_ir17,
+                        "pooled_itbis_total": pooled_itbis,
                     }
                 )
             )
@@ -938,7 +965,8 @@ class DgiiDeclaration(models.Model):
                     issues["card_retention_unanswered"] = {
                         "level": "danger",
                         "message": self.env._(
-                            "Card sales were recorded this month. Enter the withholding total from «Norma 08-04» "
+                            "Card sales were recorded this month. Enter the withholding total from "
+                            "«Consultas» › «Retenciones Compañías Adquirencia» "
                             "in the DGII Oficina Virtual (or confirm RD$ 0.00)."
                         ),
                     }
@@ -951,7 +979,8 @@ class DgiiDeclaration(models.Model):
                             "level": "warning",
                             "message": self.env._(
                                 "Confirmed card retention (%(confirmed)s) differs from the 2%% reference estimate "
-                                "(%(estimate)s). Verify the figure against your DGII Oficina Virtual «Norma 08-04» "
+                                "(%(estimate)s). Verify the figure against your DGII Oficina Virtual "
+                                "«Consultas» › «Retenciones Compañías Adquirencia» "
                                 "report or acquirer statements.",
                                 confirmed=currency.format(confirmed),
                                 estimate=currency.format(estimate),
@@ -970,7 +999,7 @@ class DgiiDeclaration(models.Model):
                             "message": self.env._(
                                 "Posted card retention in account 11080301 (%(ledger)s) differs from confirmed "
                                 "Box 27 (%(confirmed)s). Reconcile deposit entries against your DGII Oficina "
-                                "Virtual «Norma 08-04» report.",
+                                "Virtual «Retenciones Compañías Adquirencia» report.",
                                 ledger=currency.format(ledger_amount),
                                 confirmed=currency.format(confirmed_val),
                             ),
@@ -1384,6 +1413,18 @@ class DgiiDeclaration(models.Model):
             vals["evidence_file"] = evidence_file
             vals["evidence_filename"] = evidence_filename or self.evidence_filename or False
         self.sudo().with_context(l10n_do_dgii_internal_write=True).write(vals)
+        if self.declaration_type == "it1":
+            ir17_summaries = self.env["l10n_do_dgii_reports.withholding_summary"].sudo().search(
+                [
+                    ("company_id", "=", self.company_id.id),
+                    ("declaration_id.period_code", "=", self.period_code),
+                    ("declaration_id.declaration_type", "=", "ir17"),
+                ]
+            )
+            if ir17_summaries:
+                ir17_summaries.with_context(l10n_do_dgii_internal_write=True).write(
+                    {"itbis_remitted_on": remit_date}
+                )
         return True
 
     def action_create_amendment(self):
